@@ -32,8 +32,8 @@
     // V760: small registered machine photo on each machine card. Upload permission
     // is enforced by the API; Technician/customer/admin pages share the same photo.
     await loadScript('/machine-card-photo-v760.js?v=81-machine-photo-upload');
-    await loadScript('/shared-machine-card-v827.js?v=83-photo-led-card');
-    await loadScript('/malfunction-report-button.js?v=55-report-it');
+    await loadScript('/shared-machine-card-v827.js?v=902-machine-page');
+    await loadScript('/malfunction-report-button.js?v=902-machine-page');
   }
 
   async function bootNonCritical(){
@@ -53,8 +53,8 @@
         loadScript('/machine-status-row-v554.js?v=658-lazy'),
         loadScript('/cwm-machine-brand-v619.js?v=658-lazy'),
         loadScript('/machine-card-photo-v760.js?v=81-machine-photo-upload'),
-        loadScript('/shared-machine-card-v827.js?v=83-photo-led-card'),
-        loadScript('/malfunction-report-button.js?v=55-report-it')
+        loadScript('/shared-machine-card-v827.js?v=902-machine-page'),
+        loadScript('/malfunction-report-button.js?v=902-machine-page')
       ]);
     }
   }

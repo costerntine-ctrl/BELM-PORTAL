@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Machine Details — BELM</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#071526;color:#fff;font-family:Arial,Helvetica,sans-serif}
+.top{display:flex;align-items:center;gap:12px;padding:12px 20px;background:#081d36;border-bottom:1px solid rgba(61,140,230,.35)}
+.top a,.top button{color:#9fd0ff;background:none;border:0;font:700 13px Arial;cursor:pointer;text-decoration:none}
+main{max-width:1000px;margin:0 auto;padding:18px}
+h1{margin:0 0 4px;font-size:24px}.sub{color:#afc7e1;margin:0 0 16px;font-size:14px}
+.tabs{display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap}
+.tab{padding:11px 18px;border-radius:10px;border:1px solid rgba(61,140,230,.4);background:#0a2240;color:#fff;font-weight:700;cursor:pointer}
+.tab.on{background:#1f6fd6;border-color:#4aa3ff}.tab.rep.on{background:#c0372e;border-color:#ff7a70}
+.card{padding:18px;border:1px solid rgba(61,140,230,.35);border-radius:14px;background:#0a2240;margin-bottom:14px}
+.card h2{margin:0 0 12px;font-size:16px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.f span{display:block;color:#f4c51c;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}.f b{display:block;margin-top:3px;font-size:16px;word-break:break-word}
+table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:#afc7e1;padding:8px;background:#0b2b4e}td{padding:9px 8px;border-top:1px solid rgba(255,255,255,.08)}
+.pill{padding:3px 10px;border-radius:99px;font-size:12px;font-weight:800;background:#3b5f86}.GREEN{background:#1ea45a}.YELLOW{background:#c9a23a;color:#111}.RED{background:#d23b32}
+textarea{width:100%;min-height:140px;padding:12px;border-radius:10px;border:1px solid #3b5f86;background:#071e38;color:#fff;font:15px Arial}
+.btn{display:inline-block;padding:12px 20px;border:0;border-radius:10px;background:#1f6fd6;color:#fff;font-weight:800;text-decoration:none;cursor:pointer}.btn.red{background:#c0372e}.btn[disabled]{opacity:.6}
+.msg{min-height:20px;margin-top:10px;font-size:14px}.muted{color:#afc7e1}
+.hid{display:none}
+</style>
+</head>
+<body>
+<div class="top"><button id="back" type="button">← Back</button><span class="muted">Machine Details</span></div>
+<main>
+<h1 id="title">Loading…</h1><p class="sub" id="sub"></p>
+<div class="tabs"><button class="tab rep" data-t="report" type="button">Report It</button><button class="tab" data-t="checkup" type="button">Machine Check-up</button><button class="tab" data-t="details" type="button">View Details</button></div>
+<section id="p-details" class="hid"><div class="card"><h2>Registration</h2><div class="facts" id="reg"></div></div><div class="card"><h2>Today</h2><div class="facts" id="live"></div></div></section>
+<section id="p-checkup" class="hid"><div class="card"><h2>Latest check-up</h2><div class="facts" id="lastchk"></div><p><a class="btn" id="doCheck" href="#">Do Machine Check-up</a></p></div><div class="card"><h2>Check-up history</h2><div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Condition</th><th>Hour meter</th><th>Checked by</th></tr></thead><tbody id="chkRows"></tbody></table></div></div></section>
+<section id="p-report" class="hid"><div class="card"><h2>Report a machine problem</h2><form id="rf"><textarea id="rd" maxlength="2000" required placeholder="Write the machine problem (e.g. engine oil is low)"></textarea><p><button class="btn red" type="submit">Send report</button></p><div class="msg" id="rmsg" role="status"></div></form><p class="muted">The Workshop Manager is alerted and creates a Job Card.</p></div><div class="card"><h2>Previous reports</h2><div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Problem</th><th>By</th><th>Status</th></tr></thead><tbody id="repRows"></tbody></table></div></div></section>
+</main>
+<script>
+(function(){
+var q=new URLSearchParams(location.search),id=q.get('machine')||'',tab=q.get('tab')||'details';
+function g(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
+var active=g('belm_active_account_type');
+var order=active==='operator'?['operator']:active==='customer'?['customer']:active==='technician'?['tech']:['operator','customer','tech','admin'];
+var kind='',token='';for(var i=0;i<order.length;i++){var t=g('belm_'+order[i]+'_token');if(t){token=t;kind=order[i];break}}
+if(!token){location.replace('/login');return}
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]})}
+function fmt(v){if(!v)return '—';var d=new Date(v);return isNaN(d)?esc(v):d.toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}
+function fact(l,v){return '<div class="f"><span>'+l+'</span><b>'+esc(v==null||v===''?'Not recorded':v)+'</b></div>'}
+function show(t){tab=t;['details','checkup','report'].forEach(function(x){document.getElementById('p-'+x).classList.toggle('hid',x!==t)});
+  document.querySelectorAll('.tab').forEach(function(b){b.classList.toggle('on',b.dataset.t===t)});
+  var u=new URL(location.href);u.searchParams.set('tab',t);history.replaceState(null,'',u)}
+document.querySelectorAll('.tab').forEach(function(b){b.onclick=function(){show(b.dataset.t)}});
+document.getElementById('back').onclick=function(){var r=q.get('returnTo');if(r&&r.charAt(0)==='/'&&r.charAt(1)!=='/')location.href=r;else if(history.length>1)history.back();else location.href='/'};
+var checkHref=kind==='customer'?'/customer-checkup/':kind==='operator'?'/operator/':'/concept-dashboards/02-technician/customer-machines.php?view=checklist';
+document.getElementById('doCheck').href=checkHref;
+async function load(){
+  if(!id){document.getElementById('title').textContent='No machine selected';return}
+  var r=await fetch('/api/machine-profile?id='+encodeURIComponent(id),{cache:'no-store',headers:{Authorization:'Bearer '+token}});
+  var d=await r.json().catch(function(){return null});
+  if(!r.ok||!d){document.getElementById('title').textContent='Machine unavailable';document.getElementById('sub').textContent=(d&&d.error)||('Error '+r.status);return}
+  var m=d.machine,l=d.live;
+  document.title=(m.fleet||m.model)+' — Machine Details';
+  document.getElementById('title').textContent=(m.type||'Machine')+(m.fleet?' · '+String(m.fleet).toUpperCase():'');
+  document.getElementById('sub').textContent=[m.brand,m.model].filter(Boolean).join(' ')+' — '+m.customer;
+  document.getElementById('reg').innerHTML=fact('Customer',m.customer)+fact('Machine type',m.type)+fact('Brand',m.brand)+fact('Model',m.model)+fact('Fleet number',m.fleet)+fact('Serial number',m.serial)+fact('Registration',m.reg)+fact('Capacity',m.capacity)+fact('Location',m.location||m.customerAddress)+fact('Activity status',m.operationalStatus)+fact('Service interval (hours)',m.serviceIntervalHours)+fact('Last service (hours)',m.lastServiceHours);
+  var cond=l.condition?({GREEN:'Green — Normal',YELLOW:'Yellow — Attention',RED:'Red — Critical'}[l.condition]||l.condition):'Not checked';
+  document.getElementById('live').innerHTML=fact('Hour meter',l.hourMeter!=null?l.hourMeter+' h':null)+fact('Condition',cond+(l.checkedAt&&!l.checkedToday?' (last check)':''))+fact('Operator on shift',l.operatorOnShift||'Not assigned')+fact('Last checked',fmt(l.checkedAt))+fact('Checked by',l.checkedBy);
+  document.getElementById('lastchk').innerHTML=fact('Date',fmt(l.checkedAt))+fact('Condition',cond)+fact('Hour meter',l.hourMeter!=null?l.hourMeter+' h':null)+fact('Checked by',l.checkedBy);
+  document.getElementById('chkRows').innerHTML=d.checkups.length?d.checkups.map(function(c){return '<tr><td>'+fmt(c.created_at)+'</td><td><span class="pill '+esc(c.overall_status)+'">'+esc(c.overall_status)+'</span></td><td>'+esc(c.hour_meter_reading)+'</td><td>'+esc(c.filled_by)+'</td></tr>'}).join(''):'<tr><td colspan="4">No check-up recorded yet.</td></tr>';
+  document.getElementById('repRows').innerHTML=d.reports.length?d.reports.map(function(x){return '<tr><td>'+fmt(x.created_at)+'</td><td>'+esc(x.description)+'</td><td>'+esc(x.reporter_name)+'</td><td><span class="pill">'+esc(x.job_card_no?'Job Card '+x.job_card_no:String(x.status).replace(/_/g,' '))+'</span></td></tr>'}).join(''):'<tr><td colspan="4">No problem reported for this machine.</td></tr>';
+  window.__mp=d;
+}
+document.getElementById('rf').onsubmit=async function(e){
+  e.preventDefault();var b=this.querySelector('button'),m=document.getElementById('rmsg');b.disabled=true;m.style.color='#9fd0ff';m.textContent='Sending…';
+  try{var r=await fetch('/api/malfunction-reports/report',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({machineId:id,description:document.getElementById('rd').value.trim()})});
+    var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.error||'Could not send the report.');
+    m.style.color='#4be08a';m.textContent='Sent. The Workshop Manager has been alerted.';document.getElementById('rd').value='';await load()}
+  catch(err){m.style.color='#ff8a80';m.textContent=err.message}b.disabled=false};
+show(['details','checkup','report'].indexOf(tab)>-1?tab:'details');load();
+})();
+</script>
+</body>
+</html>

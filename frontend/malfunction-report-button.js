@@ -44,7 +44,7 @@
     const b=document.createElement('button');
     b.type='button';b.className='belm-report-it-btn';b.textContent='Report It';
     b.style.cssText='min-height:44px;padding:8px 14px;border:0;border-radius:8px;background:#b42318;color:#fff;font-weight:600;font-size:14px;cursor:pointer;width:100%;margin-top:8px';
-    b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();openForm(machineId,label)});
+    b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(machineId)location.href='/machine-profile/?machine='+encodeURIComponent(machineId)+'&tab=report&returnTo='+encodeURIComponent(location.pathname+location.search);else openForm(machineId,label)});
     return b;
   }
   function decorate(){

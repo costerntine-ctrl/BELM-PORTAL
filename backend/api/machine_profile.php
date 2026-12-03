@@ -1,0 +1,63 @@
+<?php
+// GET /api/machine-profile?id=<machineId>
+// Full-page machine data: registration, today's live status, recent check-ups and reports.
+require_once __DIR__.'/../config/helpers.php';
+if ($_SERVER['REQUEST_METHOD'] !== 'GET') json_error('Method not allowed', 405);
+$p = current_token_payload(); if (!$p) json_error('Not authenticated', 401);
+$ids = [trim((string)($_GET['id'] ?? ''))];
+if ($ids[0] === '') json_error('Machine id required', 422);
+
+$where = ['m.deleted_at IS NULL']; $args = [];
+$in = implode(',', array_fill(0, count($ids), '?')); $where[] = "m.id IN ($in)"; $args = $ids;
+if ($p['type'] === 'staff') {
+    $u = require_auth(); $role = strtolower(trim((string)$u['roleName']));
+    $belm = empty($u['isCustomerManaged']);
+    if (!$belm) { $cid = (string)($u['assignedCustomerId'] ?? ''); if ($cid === '') json_error('No assigned customer', 403); $where[] = 'm.customer_id=?'; $args[] = $cid; }
+    elseif ($role === 'technician') {
+        $where[] = "(EXISTS (SELECT 1 FROM machine_technician_assignments a WHERE a.machine_id=m.id AND a.technician_id=? AND a.ended_at IS NULL) OR EXISTS (SELECT 1 FROM digital_job_cards j WHERE j.machine_id=m.id AND j.technician_id=? AND j.status NOT IN ('COMPLETED','CANCELLED')))";
+        $args[] = (string)$u['id']; $args[] = (string)$u['id'];
+    }
+} elseif ($p['type'] === 'customer') {
+    $u = require_customer_auth(); $where[] = 'm.customer_id=?'; $args[] = (string)$u['id'];
+} elseif ($p['type'] === 'operator') {
+    $s = db()->prepare('SELECT machine_id FROM machine_operators WHERE id=?'); $s->execute([$p['id'] ?? '']); $row = $s->fetch();
+    if (!$row) json_error('Operator unavailable', 401); $where[] = 'm.id=?'; $args[] = $row['machine_id'];
+} else json_error('Not allowed', 403);
+
+$s = db()->prepare('SELECT m.*, c.name AS customer_name, c.address AS customer_address FROM machines m JOIN customers c ON c.id=m.customer_id WHERE ' . implode(' AND ', $where));
+$s->execute($args);
+$m = $s->fetch();
+if (!$m) json_error('Machine not found or not available for your account', 404);
+$id = $m['id'];
+$tz = 'Africa/Dar_es_Salaam';
+$c = db()->prepare("SELECT id, overall_status, hour_meter_reading, filled_by, created_at,
+    ((created_at AT TIME ZONE '$tz')::date = (NOW() AT TIME ZONE '$tz')::date) AS is_today
+    FROM checklist_reports WHERE machine_id=? ORDER BY created_at DESC LIMIT 15");
+$c->execute([$id]); $checks = $c->fetchAll();
+$o = db()->prepare("SELECT o.name, s.signed_in_at FROM machine_operator_shifts s JOIN machine_operators o ON o.id=s.operator_id
+    WHERE s.machine_id=? AND s.signed_out_at IS NULL AND s.status='OPEN' ORDER BY s.signed_in_at DESC LIMIT 1");
+$o->execute([$id]); $op = $o->fetch() ?: null;
+$r = db()->prepare("SELECT r.id, r.description, r.status, r.reporter_name, r.created_at, j.job_card_no
+    FROM machine_malfunction_reports r LEFT JOIN digital_job_cards j ON j.id=r.job_card_id
+    WHERE r.machine_id=? ORDER BY r.created_at DESC LIMIT 15");
+$r->execute([$id]); $reports = $r->fetchAll();
+$last = $checks[0] ?? null;
+json_out([
+    'machine' => [
+        'id' => $id, 'customer' => $m['customer_name'], 'customerAddress' => $m['customer_address'],
+        'type' => $m['machine_type'], 'brand' => $m['brand'], 'model' => $m['model'],
+        'fleet' => $m['fleet_number'], 'serial' => $m['serial_number'], 'reg' => $m['reg_number'],
+        'capacity' => $m['capacity'] ?? null, 'location' => $m['location'] ?? null,
+        'operationalStatus' => $m['operational_status'] ?? null, 'operationalNote' => $m['operational_status_note'] ?? null,
+        'serviceIntervalHours' => $m['service_interval_hours'], 'lastServiceHours' => $m['last_service_hours'],
+    ],
+    'live' => [
+        'hourMeter' => $last ? (float)$last['hour_meter_reading'] : null,
+        'condition' => $last ? strtoupper((string)$last['overall_status']) : null,
+        'checkedAt' => $last['created_at'] ?? null, 'checkedBy' => $last['filled_by'] ?? null,
+        'checkedToday' => $last ? (bool)$last['is_today'] : false,
+        'operatorOnShift' => $op['name'] ?? null, 'shiftStartedAt' => $op['signed_in_at'] ?? null,
+    ],
+    'checkups' => $checks,
+    'reports' => $reports,
+]);

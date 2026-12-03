@@ -525,14 +525,16 @@
     const checkupButton = summary.querySelector('.belm-shared-checkup-v901');
     checkupButton.hidden = !checkup;
     checkupButton.disabled = !checkup;
-    checkupButton.onclick = (event) => { event.preventDefault(); event.stopPropagation(); invoke(checkup); };
+    const profileId = card.dataset.machineId || card.dataset.belmMachineId || '';
+    const profileUrl = (tab) => '/machine-profile/?machine=' + encodeURIComponent(profileId) + '&tab=' + tab + '&returnTo=' + encodeURIComponent(location.pathname + location.search);
+    checkupButton.onclick = (event) => { event.preventDefault(); event.stopPropagation(); if (profileId) location.href = profileUrl('checkup'); else invoke(checkup); };
     primaryButton.disabled = !primary || Boolean(primary.element.disabled || primary.element.getAttribute('aria-disabled') === 'true');
-    primaryButton.onclick = (event) => { event.preventDefault(); event.stopPropagation(); invoke(primary); };
+    primaryButton.onclick = (event) => { event.preventDefault(); event.stopPropagation(); if (profileId && primary && primary.kind === 'report') location.href = profileUrl('report'); else if (profileId && primary && primary.kind === 'checkup') location.href = profileUrl('checkup'); else invoke(primary); };
     const machineId=card.dataset.machineId||card.dataset.belmMachineId||'';
     const customerContext=localStorage.getItem('belm_customer_token')&&(location.pathname==='/portal/dashboard'||localStorage.getItem('belm_active_account_type')==='customer');
     if(machineId&&customerContext){
       const current=summary.querySelector('.belm-shared-view-v827');
-      const url=new URL('/machine-reports/',location.origin);url.searchParams.set('machine',machineId);url.searchParams.set('returnTo',location.pathname+location.search);
+      const url=new URL('/machine-profile/',location.origin);url.searchParams.set('machine',machineId);url.searchParams.set('tab','details');url.searchParams.set('returnTo',location.pathname+location.search);
       if(current?.tagName!=='A'){const link=document.createElement('a');link.className='belm-shared-view-v827';link.textContent='View Details';link.href=url.pathname+url.search;link.addEventListener('click',event=>event.stopPropagation());current?.replaceWith(link);}else if(current.getAttribute('href')!==url.pathname+url.search)current.href=url.pathname+url.search;
       if(card.classList.contains('belm-shared-actions-open'))card.classList.remove('belm-shared-actions-open');
     }

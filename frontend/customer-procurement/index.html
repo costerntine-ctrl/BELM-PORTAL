@@ -4,10 +4,10 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Procurement — BELM Customer Portal</title>
-  <link rel="stylesheet" href="/customer-machine-expenses/expenses.css?v=629-procurement-clean">
-  <link rel="stylesheet" href="/theme-global.css?v=485-display-fit"><script src="/theme-manager.js?v=54"></script>
-  <link rel="stylesheet" href="/password-visibility.css?v=209-eye-toggle"><script defer src="/password-visibility.js?v=209-eye-toggle"></script>
-<script src="/navigation-context-v763.js?v=20261203-back-session"></script><script defer src="/customer-belm-shell-v770.js?v=770-belm-shell-parity"></script><script defer src="/language-preferences.js?v=54"></script>
+  <link rel="stylesheet" href="/customer-machine-expenses/expenses.css?v=917-unified">
+  <link rel="stylesheet" href="/theme-global.css?v=917-unified"><script src="/theme-manager.js?v=917-unified"></script>
+  <link rel="stylesheet" href="/password-visibility.css?v=917-unified"><script defer src="/password-visibility.js?v=917-unified"></script>
+<script src="/navigation-context-v763.js?v=20261203-back-session"></script><script defer src="/customer-belm-shell-v770.js?v=917-unified"></script><script defer src="/language-preferences.js?v=917-unified"></script>
 <script defer src="/belm-i18n.js?v=53"></script>
 
 <link rel="stylesheet" href="/dashboard-preferences.css?v=96-dashboard-colors">
@@ -32,4 +32,4 @@
 <dialog id="workshopAccountDialog"><form id="workshopAccountForm" class="dialog-form"><div class="receipt-dialog-head"><b id="workshopAccountDialogTitle">Add Workshop Account funds</b><button type="button" id="closeWorkshopAccountDialog">×</button></div><p class="dialog-note" id="workshopAccountDialogNote">Add cash available for workshop procurement.</p><div id="workshopAccountError" class="alert error hidden"></div><label><span id="workshopAccountAmountLabel">Amount to add (TZS)</span><input id="workshopAccountAmount" type="number" min="0" step="0.01" required></label><label>Note<input id="workshopAccountNote" maxlength="255"></label><label>Receipt / proof (optional)<input id="workshopAccountReceipt" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"></label><div class="form-actions dialog-actions-inline"><button type="button" class="secondary" id="cancelWorkshopAccountDialog">Cancel</button><button type="submit" class="primary" id="saveWorkshopAccountButton">Save</button></div></form></dialog>
 <dialog id="receiveStockDialog"><form id="receiveStockForm" class="dialog-form"><div class="receipt-dialog-head"><b>Receive Customer Store stock</b><button type="button" data-close-dialog="receiveStockDialog">×</button></div><div id="receiveStockError" class="alert error hidden"></div><label>Part number<input id="receivePartNumber" maxlength="100" required></label><label>Spare / material description<input id="receiveDescription" maxlength="255" required></label><div class="dialog-grid"><label>Quantity received<input id="receiveQuantity" type="number" min="0.01" step="0.01" required></label><label>Unit<select id="receiveUnit"><option value="PC">PC</option><option value="SET">SET</option><option value="L">Litre</option><option value="KG">KG</option></select></label><label>Unit cost (TZS)<input id="receiveUnitCost" type="number" min="0" step="0.01" value="0" required></label></div><label>Receiving note<input id="receiveNote" maxlength="500"></label><div class="form-actions dialog-actions-inline"><button type="button" class="secondary" data-close-dialog="receiveStockDialog">Cancel</button><button type="submit" class="primary" id="saveReceiveStockButton">Receive into Store</button></div></form></dialog>
 <dialog id="receiptDialog"><div class="receipt-dialog-head"><b>Receipt photo</b><button id="closeReceiptButton" type="button">×</button></div><div class="receipt-image-wrap"><img id="receiptImage" alt="Saved receipt"></div></dialog>
-<script src="/customer-machine-expenses/expenses.js?v=629-procurement-clean"></script></body></html>
+<script src="/customer-machine-expenses/expenses.js?v=917-unified"></script></body></html>

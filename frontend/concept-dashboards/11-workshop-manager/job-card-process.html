@@ -41,12 +41,18 @@ td{padding:10px 8px;border-top:1px solid rgba(255,255,255,.08);vertical-align:mi
 .ds.done{border-color:#008536}.ds.done span{background:#008536;border-color:#008536}.ds.cur{border-color:#ffe500;background:rgba(255,229,0,.12);box-shadow:0 0 14px rgba(255,229,0,.35)}.ds.cur span{border-color:#ffe500;color:#ffe500}.ds.next{opacity:.45;border-style:dashed}
 .ds.fresh{animation:pop 1.2s ease}@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1}}@keyframes pop{0%{transform:scale(.9);box-shadow:0 0 0 0 rgba(255,229,0,.8)}100%{transform:scale(1);box-shadow:0 0 0 14px rgba(255,229,0,0)}}
 .hint{font-size:12px;color:#afc7e1;margin:0 0 8px}
+dialog{border:1px solid #ffe500;border-radius:14px;background:#00265a;color:#fff;padding:0;width:min(560px,94vw)}dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog form{display:grid;gap:12px;padding:20px}dialog h3{margin:0}dialog label{display:grid;gap:5px;font-size:12px;font-weight:700;color:#afc7e1}
+dialog input,dialog select,dialog textarea{padding:10px;border-radius:8px;border:1px solid #3b5f86;background:#001f4a;color:#fff;font:14px Arial;width:100%}dialog textarea{min-height:80px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.da{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.da button{padding:10px 18px;border:0;border-radius:8px;font-weight:800;cursor:pointer}.da .ok{background:#008536;color:#fff}.da .no{background:#3b5f86;color:#fff}.da [disabled]{opacity:.6}
+.dmsg{min-height:18px;font-size:13px}.asg{border:0;cursor:pointer;display:inline-block;margin-right:6px;padding:8px 12px;border-radius:8px;background:#ffe500;color:#101010;font-weight:800;font-size:12px}
 @media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
 </style>
 <link rel="stylesheet" href="/belm-logo-palette.css?v=2-brand">
 </head>
 <body>
-<div class="top"><a href="index.html">← Workshop Manager</a><b>Job Card Process</b><span class="sp"></span><button id="refresh" type="button">Refresh</button></div>
+<div class="top"><a href="index.html">← Workshop Manager</a><b>Job Card Process</b><span class="sp"></span><button id="newJc" type="button" style="background:#ffe500;color:#101010">+ Create Job Card</button><button id="refresh" type="button">Refresh</button></div>
 <main>
 <section class="stats" id="stats"></section>
 <section class="wf"><div class="wf-h"><small>WORKSHOP SERVICE WORKFLOW</small><h2>Job Card Process</h2><p>Inspection / diagnosis must produce a report before repair continues. Numbers show live Job Cards at each step.</p></div><div class="steps" id="steps"></div></section>
@@ -56,6 +62,19 @@ td{padding:10px 8px;border-top:1px solid rgba(255,255,255,.08);vertical-align:mi
 <div class="panel"><h3><span id="listTitle">Assigned Jobs</span></h3><div style="overflow-x:auto"><table><thead><tr><th>Machine</th><th>Customer</th><th>Job Card</th><th>Status</th><th>Next Action</th></tr></thead><tbody id="rows"><tr><td colspan="5">Loading…</td></tr></tbody></table></div></div>
 </section>
 </main>
+<dialog id="dlg"><form id="dform">
+<h3 id="dtitle">Assign Technician</h3><div class="muted" id="dsub"></div>
+<div id="createFields" hidden>
+ <div class="two"><label>Customer<select id="fCustomer"></select></label><label>Machine<select id="fMachine"></select></label></div>
+ <label>Job Card title / problem<input id="fTitle" maxlength="200" placeholder="e.g. Oil leaks from hydraulic hose"></label>
+ <label>Description<textarea id="fDesc" placeholder="Details of the fault or work required"></textarea></label>
+</div>
+<label>Technician<select id="fTech" required></select></label>
+<div class="two"><label>Priority<select id="fPri"><option>NORMAL</option><option>LOW</option><option>HIGH</option><option>URGENT</option></select></label><label>Due date<input id="fDue" type="date"></label></div>
+<label>Job location<input id="fLoc" placeholder="Site / location (optional)"></label>
+<div class="dmsg" id="dmsg" role="status"></div>
+<div class="da"><button type="button" class="no" id="dcancel">Cancel</button><button type="submit" class="ok" id="dok">Assign</button></div>
+</form></dialog>
 <script>
 (function(){
 var token=localStorage.getItem('belm_admin_token');
@@ -106,7 +125,7 @@ function renderDetail(){
    +(j.workDone?'<div class="kv"><b>WORK DONE</b>'+esc(j.workDone)+'</div>':'')
    +(j.spare_names?'<div class="kv"><b>SPARES</b>'+esc(j.spare_names)+'</div>':'')
    +(j.blocker_reason?'<div class="kv"><b>BLOCKER</b>'+esc(j.blocker_reason)+'</div>':'')
-   +'<a class="open" style="display:inline-block;margin-top:6px" href="/breakdown-workflow/?actor=admin">Full Job Card</a>';
+   +'<button type="button" class="asg" style="margin-top:6px" data-assign="'+esc(j.id)+'">'+(j.technicianId?'Reassign Technician':'Assign Technician')+'</button><a class="open" style="display:inline-block;margin-top:6px" href="/breakdown-workflow/?actor=admin">Full Job Card</a>';
 }
 function render(){
   var counts={};STEPS.forEach(function(s){counts[s]=0});jobs.forEach(function(j){counts[stageFor(j)]++});counts['Completed']=completed;
@@ -117,13 +136,14 @@ function render(){
   var list=filter==='Completed'?[]:jobs.filter(function(j){return match(j,filter)});
   document.getElementById('listTitle').textContent=(filter==='Completed'?'Completed (see Job Cards → Completed)':filter+' ('+list.length+')');
   document.getElementById('rows').innerHTML=list.length?list.map(function(j){var s=stageFor(j);
-    return '<tr data-id="'+esc(j.id)+'" class="'+(selected===j.id?'sel':'')+'"><td>'+esc(j.machineLabel||[j.brand,j.model].filter(Boolean).join(' ')||'Machine')+'</td><td>'+esc(j.customerName||j.customer_name||'Customer')+'</td><td>'+esc(j.jobCardNo||'')+'<br><small class="muted">'+esc(j.technicianName||'Unassigned')+'</small></td><td><span class="pill">'+esc(s)+'</span></td><td><button type="button" class="open" data-open="'+esc(j.id)+'" style="border:0;cursor:pointer">Open Job Card</button></td></tr>'}).join(''):'<tr><td colspan="5">No Job Cards in this category.</td></tr>';
+    return '<tr data-id="'+esc(j.id)+'" class="'+(selected===j.id?'sel':'')+'"><td>'+esc(j.machineLabel||[j.brand,j.model].filter(Boolean).join(' ')||'Machine')+'</td><td>'+esc(j.customerName||j.customer_name||'Customer')+'</td><td>'+esc(j.jobCardNo||'')+'<br><small class="muted">'+esc(j.technicianName||'Unassigned')+'</small></td><td><span class="pill">'+esc(s)+'</span></td><td>'+(j.technicianId?'':'<button type="button" class="asg" data-assign="'+esc(j.id)+'">Assign Technician</button>')+'<button type="button" class="open" data-open="'+esc(j.id)+'" style="border:0;cursor:pointer">Open Job Card</button></td></tr>'}).join(''):'<tr><td colspan="5">No Job Cards in this category.</td></tr>';
   var j=jobs.filter(function(x){return x.id===selected})[0];
   renderDetail();
   document.getElementById('comm').innerHTML=j?'<div class="kv"><b>JOB CARD</b>'+esc(j.jobCardNo)+' · '+esc(j.technicianName||'Unassigned')+'</div><div class="kv"><b>DIAGNOSIS</b>'+esc(j.diagnosis||'Not recorded yet')+'</div><div class="kv"><b>WORK DONE</b>'+esc(j.workDone||'Not recorded yet')+'</div><div class="kv"><b>SPARES</b>'+esc(j.spare_names||'None requested')+'</div>'+(j.blocker_reason?'<div class="kv"><b>BLOCKER</b>'+esc(j.blocker_reason)+'</div>':''):'Select a Job Card to view its recorded diagnosis, work, spares and blockers.';
 }
 document.addEventListener('click',function(e){
   var f=e.target.closest('[data-f]');if(f){filter=f.getAttribute('data-f');render();return}
+  var as=e.target.closest('[data-assign]');if(as){openDlg('assign',as.getAttribute('data-assign'));return}
   var o=e.target.closest('[data-open]');if(o){openId=o.getAttribute('data-open');selected=openId;render();document.getElementById('detail').scrollIntoView({behavior:'smooth',block:'start'});return}
   if(e.target.closest('[data-close]')){openId=null;render();return}
   var r=e.target.closest('tr[data-id]');if(r&&!e.target.closest('a')){selected=r.getAttribute('data-id');render()}});
@@ -140,6 +160,50 @@ async function load(){
     jobs.forEach(function(j){var st=stageFor(j);if(lastStage[j.id]&&lastStage[j.id]!==st)fresh[j.id]=st;lastStage[j.id]=st});
     render()}
   catch(err){document.getElementById('rows').innerHTML='<tr><td colspan="5">'+esc(err.message)+'</td></tr>'}}
+
+var opts=null,dmode='assign',dJob=null;
+function $(id){return document.getElementById(id)}
+async function api(path,opt){var r=await fetch(path,Object.assign({cache:'no-store'},opt||{},{headers:Object.assign({'Content-Type':'application/json',Authorization:'Bearer '+token},(opt&&opt.headers)||{})}));
+  var t=await r.text(),d=null;try{d=t?JSON.parse(t):null}catch(e){}if(!r.ok)throw new Error((d&&d.error)||('Request failed ('+r.status+')'));return d}
+async function loadOpts(){if(opts)return opts;opts=await api('/api/engineering?action=dispatch-options&skipSync=1');return opts}
+function fillMachines(){var c=$('fCustomer').value;
+  $('fMachine').innerHTML='<option value="">Select machine…</option>'+(opts.machines||[]).filter(function(m){return String(m.customer_id)===String(c)}).map(function(m){return '<option value="'+esc(m.id)+'">'+esc([m.brand,m.model].filter(Boolean).join(' ')+(m.fleet_number?' · '+m.fleet_number:'')+(m.serial_number?' · '+m.serial_number:''))+'</option>'}).join('')}
+async function openDlg(mode,jobId){
+  dmode=mode;dJob=jobId?jobs.filter(function(x){return String(x.id)===String(jobId)})[0]:null;
+  $('dmsg').textContent='Loading…';$('dmsg').style.color='#9fd0ff';$('dlg').showModal();
+  try{await loadOpts()}catch(err){$('dmsg').style.color='#ff8a80';$('dmsg').textContent=err.message;return}
+  $('dmsg').textContent='';
+  $('fTech').innerHTML='<option value="">Select Technician…</option>'+(opts.technicians||[]).map(function(t){return '<option value="'+esc(t.id)+'">'+esc(t.name+(t.assignedCustomerName?' · Home: '+t.assignedCustomerName:''))+'</option>'}).join('');
+  var create=mode==='create';$('createFields').hidden=!create;$('fTitle').required=create;
+  $('dtitle').textContent=create?'Create Job Card':(dJob&&dJob.technicianId?'Reassign Technician':'Assign Technician');
+  $('dok').textContent=create?'Create & Assign':'Assign';
+  $('dsub').textContent=create?'Create a BELM Job Card and assign it to a Technician.':(dJob?(dJob.jobCardNo||'')+' · '+(dJob.machineLabel||'')+' · '+(dJob.customerName||''):'');
+  if(create){$('fCustomer').innerHTML='<option value="">Select customer…</option>'+(opts.customers||[]).map(function(c){return '<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>'}).join('');fillMachines();['fTitle','fDesc','fLoc','fDue'].forEach(function(i){$(i).value=''});$('fPri').value='NORMAL'}
+  else{$('fLoc').value=(dJob&&dJob.address&&dJob.address!=='—')?dJob.address:'';$('fDue').value='';$('fPri').value=String(dJob&&dJob.priority||'NORMAL').toUpperCase();if(dJob&&dJob.technicianId)$('fTech').value=dJob.technicianId}
+}
+$('fCustomer').onchange=fillMachines;
+$('newJc').onclick=function(){openDlg('create')};
+$('dcancel').onclick=function(){$('dlg').close()};
+$('dform').onsubmit=async function(e){
+  e.preventDefault();var btn=$('dok'),m=$('dmsg');btn.disabled=true;m.style.color='#9fd0ff';m.textContent='Saving…';
+  try{
+    var tech=$('fTech').value;if(!tech)throw new Error('Select a Technician.');
+    var body={technicianId:tech,priority:$('fPri').value,dueDate:$('fDue').value||null,jobLocation:$('fLoc').value.trim()};
+    if(dmode==='create'){
+      if(!$('fCustomer').value||!$('fMachine').value||!$('fTitle').value.trim())throw new Error('Customer, machine and Job Card title are required.');
+      Object.assign(body,{jobCardMode:'create',customerId:$('fCustomer').value,machineId:$('fMachine').value,title:$('fTitle').value.trim(),description:$('fDesc').value.trim()});
+    }else{
+      if(!dJob)throw new Error('Job Card not found.');
+      Object.assign(body,{jobCardMode:'existing',jobCardId:dJob.id,customerId:dJob.customerId||dJob.customer_id||''});
+      var cur=dJob.technicianId&&String(dJob.technicianId)!==String(tech);
+      if(cur&&!confirm((dJob.jobCardNo||'This Job Card')+' is assigned to '+(dJob.technicianName||'another Technician')+'. Reassign it?')){btn.disabled=false;m.textContent='';return}
+    }
+    var res=await api('/api/engineering?action=dispatch',{method:'POST',body:JSON.stringify(body)});
+    m.style.color='#4be08a';m.textContent=(res&&res.jobCardNo?res.jobCardNo+' ':'Job Card ')+(dmode==='create'?'created and assigned.':'assigned.');
+    await load();setTimeout(function(){$('dlg').close()},900);
+  }catch(err){m.style.color='#ff8a80';m.textContent=err.message}
+  btn.disabled=false};
+
 document.getElementById('refresh').onclick=load;load();setInterval(function(){if(!document.hidden)load()},20000);
 })();
 </script>

@@ -135,8 +135,8 @@ function render(){
   var counts={};STEPS.forEach(function(s){counts[s]=0});jobs.forEach(function(j){counts[stageFor(j)]++});counts['Completed']=completed;
   document.getElementById('stats').innerHTML=CARDS.map(function(c){var n=jobs.filter(function(j){return match(j,c[0])}).length;
     return '<button type="button" class="stat '+c[3]+(filter===c[0]?' on':'')+'" data-f="'+c[0]+'"><i>'+c[2]+'</i><div><small>'+c[0]+'</small><strong>'+n+'</strong><span>'+c[1]+'</span></div></button>'}).join('');
-  document.getElementById('steps').innerHTML=STEPS.map(function(s,i){var n=counts[s]||0;
-    return '<button type="button" class="step'+(filter===s?' on':'')+(n&&s!=='Completed'?' live':'')+(n?'':' zero')+'" data-f="'+s+'"><u>'+n+'</u><span>'+(i+1)+'</span><b>'+s+'</b>'+(s==='Waiting for Spare'?'<em>IF REQUIRED</em>':'')+'</button>'}).join('');
+  document.getElementById('steps').innerHTML=STEPS.map(function(s,i){var n=counts[s]||0,first=i===0;if(first)n=jobs.length;
+    return '<button type="button" class="step'+((first?filter==='Assigned Jobs':filter===s)?' on':'')+(n&&s!=='Completed'?' live':'')+(n?'':' zero')+'" data-f="'+(first?'Assigned Jobs':s)+'"><u>'+n+'</u><span>'+(i+1)+'</span><b>'+(first?'Active Job Card':s)+'</b>'+(s==='Waiting for Spare'?'<em>IF REQUIRED</em>':'')+'</button>'}).join('');
   var list=filter==='Completed'?[]:jobs.filter(function(j){return match(j,filter)});
   document.getElementById('listTitle').textContent=(filter==='Completed'?'Completed (see Job Cards → Completed)':filter+' ('+list.length+')');
   document.getElementById('rows').innerHTML=list.length?list.map(function(j){var s=stageFor(j);

@@ -28,10 +28,10 @@ test('workshop boundaries are enforced', () => {
   assert.match(api, /Only the Workshop Manager can create a Job Card\./);
 });
 
-test('Report It button is loaded on machine pages and page is in the sidebar', () => {
+test('Report It button is loaded on machine pages; the duplicate sidebar menu item was removed', () => {
   assert.match(read('frontend/runtime-loader-v647.js'), /malfunction-report-button\.js/);
   assert.match(read('frontend/operator/index.html'), /malfunction-report-button\.js/);
-  assert.match(read('frontend/persistent-role-sidebar.js'), /\/malfunction-reports\//);
+  assert.doesNotMatch(read('frontend/persistent-role-sidebar.js'), /Machine Malfunctioning Report/);
   assert.ok(fs.existsSync('frontend/malfunction-reports/index.html'));
 });
 

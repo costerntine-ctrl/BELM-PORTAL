@@ -155,6 +155,17 @@ function mf_report_access(array $a, string $id): array {
     return $r;
 }
 
+function mf_norm_desc(string $d): string { return mb_strtolower(trim(preg_replace('/\s+/u', ' ', $d))); }
+// Collapse identical reports (same machine, same status, same text): keep the newest, count the repeats.
+function mf_dedupe(array $reports): array {
+    $seen = []; $out = [];
+    foreach ($reports as $r) {
+        $k = $r['machineId'] . '|' . $r['status'] . '|' . mf_norm_desc((string)$r['description']);
+        if (isset($seen[$k])) { $out[$seen[$k]]['duplicateCount']++; $out[$seen[$k]]['firstReportedAt'] = $r['createdAt']; continue; }
+        $seen[$k] = count($out); $r['duplicateCount'] = 1; $r['firstReportedAt'] = $r['createdAt']; $out[] = $r;
+    }
+    return $out;
+}
 function mf_shape(array $r): array {
     return [
         'id'=>$r['id'],'customerId'=>$r['customer_id'],'customerName'=>$r['customer_name'] ?? '','machineId'=>$r['machine_id'],
@@ -227,9 +238,12 @@ if ($method === 'POST' && $action === 'report') {
         $cs->execute([$checkup, $machineId]);
         if (!$cs->fetchColumn()) $checkup = '';
     }
-    $dup = db()->prepare("SELECT id FROM machine_malfunction_reports WHERE machine_id=? AND status='OPEN' AND description=? AND created_at > NOW() - INTERVAL '10 minutes' LIMIT 1");
-    $dup->execute([$machineId, $desc]);
-    if ($existing = $dup->fetchColumn()) json_out(['id'=>$existing,'duplicate'=>true], 200);
+    // Same machine + same text while the earlier report is still unresolved = the same problem; never create a copy.
+    $dup = db()->prepare("SELECT id, description FROM machine_malfunction_reports WHERE machine_id=? AND status IN ('OPEN','JOB_CARD_CREATED') ORDER BY created_at DESC LIMIT 100");
+    $dup->execute([$machineId]);
+    foreach ($dup->fetchAll() as $d) {
+        if (mf_norm_desc((string)$d['description']) === mf_norm_desc($desc)) json_out(['id'=>$d['id'],'duplicate'=>true], 200);
+    }
 
     $id = mf_insert_report($a, $m, $desc, $checkup);
     $scope = mf_workshop_scope($m);
@@ -264,7 +278,7 @@ if ($method === 'GET' && $action === 'list') {
                         LEFT JOIN digital_job_cards j ON j.id=r.job_card_id
                         WHERE " . implode(' AND ', $where) . ' ORDER BY r.created_at DESC LIMIT 200');
     $s->execute($p);
-    json_out(['reports'=>array_map('mf_shape', $s->fetchAll()),
+    json_out(['reports'=>mf_dedupe(array_map('mf_shape', $s->fetchAll())),
               'canCreateJobCard'=>$a['isManager'],'isTechnician'=>$a['isTechnician'],'kind'=>$a['kind']], 200);
 }
 
@@ -432,7 +446,7 @@ if ($method === 'GET' && $action === 'dashboard') {
     // Alerts: Workshop Manager = reports still waiting for a Job Card; Technician = Job Cards assigned but not started.
     if ($a['isManager']) {
         $ap = []; $aw = $a['kind'] === 'customer' ? 'r.customer_id=?' : 'c.is_machinery_admin=0'; if ($a['kind'] === 'customer') $ap[] = $a['customerId'];
-        $aq = db()->prepare("SELECT COUNT(*) FROM machine_malfunction_reports r JOIN customers c ON c.id=r.customer_id WHERE $aw AND r.status='OPEN'"); $aq->execute($ap);
+        $aq = db()->prepare("SELECT COUNT(DISTINCT r.machine_id || '|' || lower(regexp_replace(trim(r.description), '\\s+', ' ', 'g'))) FROM machine_malfunction_reports r JOIN customers c ON c.id=r.customer_id WHERE $aw AND r.status='OPEN'"); $aq->execute($ap);
         $alerts = (int)$aq->fetchColumn();
     } else $alerts = $c['assigned'];
     $out = ['machines'=>$machines,'counts'=>['machines'=>count($machines),'active'=>$c['assigned'] + $c['in_progress'],'pending'=>$c['pending'],'completed'=>$c['completed'],'alerts'=>$alerts],'activeJobs'=>$active,'isTechnician'=>$a['isTechnician'],'canManage'=>$a['isManager']];
@@ -443,9 +457,9 @@ if ($method === 'GET' && $action === 'dashboard') {
         $q = db()->prepare($ts); $q->execute($tp); $out['counts']['technicians'] = (int)$q->fetchColumn();
         $rp = []; $rw = $a['kind'] === 'customer' ? 'r.customer_id=?' : 'c.is_machinery_admin=0'; if ($a['kind'] === 'customer') $rp[] = $a['customerId'];
         $rs = db()->prepare("SELECT r.*,c.name AS customer_name,m.brand,m.model,m.machine_type,m.fleet_number,m.serial_number FROM machine_malfunction_reports r
-                             JOIN customers c ON c.id=r.customer_id JOIN machines m ON m.id=r.machine_id WHERE $rw AND r.status IN ('OPEN','JOB_CARD_CREATED') ORDER BY r.created_at DESC LIMIT 5");
+                             JOIN customers c ON c.id=r.customer_id JOIN machines m ON m.id=r.machine_id WHERE $rw AND r.status IN ('OPEN','JOB_CARD_CREATED') ORDER BY r.created_at DESC LIMIT 60");
         $rs->execute($rp);
-        $out['recentReports'] = array_map('mf_shape', $rs->fetchAll());
+        $out['recentReports'] = array_slice(mf_dedupe(array_map('mf_shape', $rs->fetchAll())), 0, 5);
     }
     json_out($out, 200);
 }

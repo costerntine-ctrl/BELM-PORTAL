@@ -94,6 +94,12 @@
     }
   }
   window.BELMMachinePhotos={get:card=>photoState.get(card),mount:(card,host)=>{const data=photoState.get(card);if(data)renderActions(card,host,machineId(card),data)}};
+  if(!window.BelmMachineTypes&&!document.querySelector('script[data-belm-type-catalog]')){const c=document.createElement('script');c.src='/machine-types/catalog.js?v=1';c.dataset.belmTypeCatalog='1';c.onload=()=>window.dispatchEvent(new CustomEvent('belm:machine-photo-changed'));document.head.appendChild(c)}
+  function typePlaceholder(card){
+    const name=card.dataset.machineType||card.querySelector('[data-machine-type]')?.getAttribute('data-machine-type')||'';
+    if(name&&window.BelmMachineTypes)return `<div class="belm-machine-photo-placeholder belm-machine-type-picture"><img src="${esc(window.BelmMachineTypes.imageFor(name))}" alt="${esc(name)}" style="max-height:150px;max-width:100%;object-fit:contain;border-radius:10px;background:#e8eef5"><br><small>${esc(name)} · reference picture — upload the actual photo</small></div>`;
+    return '<div class="belm-machine-photo-placeholder">MACHINE PHOTO<br><small>Upload actual photo</small></div>';
+  }
   function renderBox(card,id,data){
     photoState.set(card,data);
     window.dispatchEvent(new CustomEvent('belm:machine-photo-changed',{detail:{machineId:id}}));
@@ -114,7 +120,7 @@
       }
     }
     box.classList.remove('is-loading','is-saving');
-    box.innerHTML=data.photoData?`<img src="${esc(data.photoData)}" alt="Machine photo">`:'<div class="belm-machine-photo-placeholder">MACHINE PHOTO<br><small>Open machine card to view type • upload actual photo</small></div>';
+    box.innerHTML=data.photoData?`<img src="${esc(data.photoData)}" alt="Machine photo">`:typePlaceholder(card);
     updateSummaryVisual(card,data.photoData||'');
     renderActions(card,box,id,data);
   }

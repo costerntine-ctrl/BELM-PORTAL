@@ -269,7 +269,7 @@ if($method==='GET'&&$action==='list'){
         $reportSpares=[];if(($_GET['includeSpares']??'')==='1'){ $sp=db()->prepare('SELECT spare_name,part_number,quantity,unit,status,requested_at,fulfilled_at FROM breakdown_spare_requests WHERE job_card_id=? ORDER BY requested_at DESC');$sp->execute([$row['id']]);$reportSpares=$sp->fetchAll(); }
         $rows[]=[
             'reportSpares'=>$reportSpares,'id'=>$row['id'],'caseId'=>$row['case_id'],'customerId'=>$row['customer_id'],'machineId'=>$row['machine_id'],
-            'jobCardNo'=>$row['job_card_no'],'title'=>$row['title'],'faultDescription'=>$row['fault_description'],'status'=>$row['status'],
+            'jobCardNo'=>$row['job_card_no'],'title'=>$row['title'],'faultDescription'=>$row['fault_description'],'status'=>$row['status'],'sourceType'=>$row['source_type']??null,
             'technicianId'=>$row['technician_id'],'technicianName'=>$row['technician_name']?:'Unassigned','customerName'=>$row['customer_name'],
             'machineLabel'=>trim((string)($row['brand']??'').' '.(string)($row['model']??''))?:($row['machine_type']??'Machine'),
             'fleetNumber'=>$row['fleet_number']?:'—','serialNumber'=>$row['serial_number']?:($row['reg_number']?:'—'),'address'=>$row['job_location']?:($row['customer_address']?:'—'),

@@ -96,6 +96,9 @@ function stageFor(j){
   if(j.startedAt||status==='IN_PROGRESS'||status==='DIAGNOSIS')return 'Inspection / Diagnosis';
   return 'Received';
 }
+function acceptState(j){return !j.technicianId?'Unassigned':(j.receivedAt?'Accepted':'Awaiting Acceptance')}
+function dispatchable(j){return !j.sourceType||String(j.sourceType).toUpperCase()==='SERVICE_REQUEST'}
+function pillText(j){var s=stageFor(j);return s==='Received'?acceptState(j):s}
 function match(j,f){var s=stageFor(j);
   if(f==='Assigned Jobs')return true;
   if(f==='In Progress')return['Inspection / Diagnosis','Diagnosis Report','Repair','Testing'].indexOf(s)>-1;
@@ -118,10 +121,10 @@ function renderDetail(){
   if(!j){box.hidden=true;box.innerHTML='';return}
   var st=stageFor(j),cur=STEPS.indexOf(st);if(cur<0)cur=0;
   var steps=visibleSteps(cur,j).map(function(v){var n=STEPS[v[0]];
-    return '<div class="ds '+v[1]+(fresh[j.id]===n?' fresh':'')+'"><span>'+(v[1]==='done'?'✓':(v[0]+1))+'</span>'+esc(n)+(v[1]==='cur'?'<br><small>NOW</small>':v[1]==='next'?'<br><small>NEXT</small>':'')+'</div>'}).join('');
+    return '<div class="ds '+v[1]+(fresh[j.id]===n?' fresh':'')+'"><span>'+(v[1]==='done'?'✓':(v[0]+1))+'</span>'+esc(n)+(v[0]===0&&v[1]==='cur'?'<br><small>'+esc(acceptState(j).toUpperCase())+'</small>':v[1]==='cur'?'<br><small>NOW</small>':v[1]==='next'?'<br><small>NEXT</small>':'')+'</div>'}).join('');
   box.hidden=false;
   box.innerHTML='<div class="dh"><div><h3>'+esc(j.jobCardNo||'Job Card')+' · '+esc(j.machineLabel||[j.brand,j.model].filter(Boolean).join(' ')||'Machine')+'</h3><div class="muted">'+esc(j.customerName||'')+' · Technician: '+esc(j.technicianName||'Unassigned')+'</div></div><button class="x" type="button" data-close>Close</button></div>'
-   +'<p class="hint">'+(cur===0?'Received — waiting for the technician to start diagnosis. Stages appear here automatically.':'Updates automatically as the technician works.')+'</p><div class="dsteps">'+steps+'</div>'
+   +'<p class="hint">'+(cur===0?(!j.technicianId?'Not assigned yet — assign a Technician.':(j.receivedAt?'Accepted by the Technician — waiting for diagnosis to start. Stages appear here automatically.':'Assigned to '+esc(j.technicianName)+' — waiting for the Technician to accept this Job Card.')):'Updates automatically as the technician works.')+'</p><div class="dsteps">'+steps+'</div>'
    +'<div class="kv"><b>DIAGNOSIS</b>'+esc(j.diagnosis||'Not recorded yet')+'</div>'
    +(j.workDone?'<div class="kv"><b>WORK DONE</b>'+esc(j.workDone)+'</div>':'')
    +(j.spare_names?'<div class="kv"><b>SPARES</b>'+esc(j.spare_names)+'</div>':'')
@@ -137,7 +140,7 @@ function render(){
   var list=filter==='Completed'?[]:jobs.filter(function(j){return match(j,filter)});
   document.getElementById('listTitle').textContent=(filter==='Completed'?'Completed (see Job Cards → Completed)':filter+' ('+list.length+')');
   document.getElementById('rows').innerHTML=list.length?list.map(function(j){var s=stageFor(j);
-    return '<tr data-id="'+esc(j.id)+'" class="'+(selected===j.id?'sel':'')+'"><td>'+esc(j.machineLabel||[j.brand,j.model].filter(Boolean).join(' ')||'Machine')+'</td><td>'+esc(j.customerName||j.customer_name||'Customer')+'</td><td>'+esc(j.jobCardNo||'')+'<br><small class="muted">'+esc(j.technicianName||'Unassigned')+'</small></td><td><span class="pill">'+esc(s)+'</span></td><td>'+(j.technicianId?'':'<button type="button" class="asg" data-assign="'+esc(j.id)+'">Assign Technician</button>')+'<button type="button" class="open" data-open="'+esc(j.id)+'" style="border:0;cursor:pointer">Open Job Card</button></td></tr>'}).join(''):'<tr><td colspan="5">No Job Cards in this category.</td></tr>';
+    return '<tr data-id="'+esc(j.id)+'" class="'+(selected===j.id?'sel':'')+'"><td>'+esc(j.machineLabel||[j.brand,j.model].filter(Boolean).join(' ')||'Machine')+'</td><td>'+esc(j.customerName||j.customer_name||'Customer')+'</td><td>'+esc(j.jobCardNo||'')+'<br><small class="muted">'+esc(j.technicianName||'Unassigned')+'</small></td><td><span class="pill" style="'+(acceptState(j)==='Awaiting Acceptance'&&s==='Received'?'background:#c9a23a;color:#111':'')+'">'+esc(pillText(j))+'</span></td><td>'+(j.technicianId?'':(dispatchable(j)?'<button type="button" class="asg" data-assign="'+esc(j.id)+'">Assign Technician</button>':'<span class="muted" title="Customer internal Job Card — managed by the customer workshop">Customer workshop</span> '))+'<button type="button" class="open" data-open="'+esc(j.id)+'" style="border:0;cursor:pointer">Open Job Card</button></td></tr>'}).join(''):'<tr><td colspan="5">No Job Cards in this category.</td></tr>';
   var j=jobs.filter(function(x){return x.id===selected})[0];
   renderDetail();
   document.getElementById('comm').innerHTML=j?'<div class="kv"><b>JOB CARD</b>'+esc(j.jobCardNo)+' · '+esc(j.technicianName||'Unassigned')+'</div><div class="kv"><b>DIAGNOSIS</b>'+esc(j.diagnosis||'Not recorded yet')+'</div><div class="kv"><b>WORK DONE</b>'+esc(j.workDone||'Not recorded yet')+'</div><div class="kv"><b>SPARES</b>'+esc(j.spare_names||'None requested')+'</div>'+(j.blocker_reason?'<div class="kv"><b>BLOCKER</b>'+esc(j.blocker_reason)+'</div>':''):'Select a Job Card to view its recorded diagnosis, work, spares and blockers.';

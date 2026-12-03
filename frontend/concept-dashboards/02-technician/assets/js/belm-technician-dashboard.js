@@ -83,11 +83,11 @@ document.addEventListener('DOMContentLoaded', function () {
     if (String(job.work_done || '').trim() || job.maintenanceApproved) return 'Repair';
     if (String(job.diagnosis || '').trim()) return 'Diagnosis Report';
     if (job.started_at || job.received_at || status === 'RECEIVED' || status === 'IN_PROGRESS') return 'Inspection / Diagnosis';
-    return 'Assigned / Receive';
+    return 'Assigned / Accept';
   }
 
   function nextAction(stage) {
-    if (stage === 'Assigned / Receive') return ['Receive Job Card', '/technician-job-cards/'];
+    if (stage === 'Assigned / Accept') return ['Accept Job Card', '/technician-job-cards/'];
     if (stage === 'Inspection / Diagnosis') return ['Save Diagnosis Report', '/technician-job-cards/'];
     if (stage === 'Diagnosis Report') return ['Continue to Repair', '/technician-job-cards/'];
     if (stage === 'Waiting for Spare') return ['View Spare Status', customerScopedTechnician ? '/technician-job-cards/' : '/spare-parts-manager/?view=requests&source=technician'];
@@ -155,7 +155,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     var counts = {
-      'Received': stages.filter(function (s) { return s === 'Assigned / Receive'; }).length,
+      'Received': stages.filter(function (s) { return s === 'Assigned / Accept'; }).length,
       'Inspection / Diagnosis': stages.filter(function (s) { return s === 'Inspection / Diagnosis'; }).length,
       'Diagnosis Report': stages.filter(function (s) { return s === 'Diagnosis Report'; }).length,
       'Waiting for Spare': stages.filter(function (s) { return s === 'Waiting for Spare'; }).length,

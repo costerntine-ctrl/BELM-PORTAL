@@ -1624,8 +1624,8 @@ if ($method === 'PUT' && $action === 'job-receive' && $id !== '') {
     $stmt->execute([$id]);
     $job=$stmt->fetch();
     if(!$job) json_error('Job Card not found.',404);
-    bw_case_access($ctx,(string)$job['case_id']);
-    if(!bw_is_technician_actor($ctx)) json_error('Only the assigned Technician can receive this Job Card.',403);
+    $receiveCase=bw_case_access($ctx,(string)$job['case_id']);
+    if(!bw_is_technician_actor($ctx)) json_error('Only the assigned Technician can accept this Job Card.',403);
     bw_require_assigned_job($ctx,$job);
     $status=strtoupper(trim((string)($job['status']??'')));
     if(!in_array($status,['OPEN','ASSIGNED','CREATED','RECEIVED','IN_PROGRESS','WAITING_FOR_PARTS'],true)) json_error('This Job Card cannot be received in its current status.',409);
@@ -1636,6 +1636,11 @@ if ($method === 'PUT' && $action === 'job-receive' && $id !== '') {
     $accepted=$ack->fetch();
     if($accepted){
         bw_log((string)$job['case_id'],'JOB_CARD_ASSIGNED','Technician','JOB_CARD_RECEIVED','Assigned Technician explicitly accepted Job Card', $ctx);
+        try{
+            $acceptScope=($ctx['kind']??'')==='belm'?'BELM':'CUSTOMER';
+            bw_role_message($ctx,is_array($receiveCase)?$receiveCase:[],$acceptScope,'workshop_manager','JOB CARD ACCEPTED - '.$job['job_card_no'],
+                ($ctx['actorName']??'The Technician').' accepted Job Card '.$job['job_card_no'].' and can now start diagnosis.','NORMAL','job_card',(string)$job['id']);
+        }catch(Throwable $e){}
     }
     $current=db()->prepare('SELECT received_at,status FROM digital_job_cards WHERE id=?');
     $current->execute([$id]); $state=$current->fetch();
@@ -1674,7 +1679,7 @@ if ($method === 'PUT' && $action === 'job-report' && $id !== '') {
     $isTechActor=!empty($ctx['isTechnician']) || ($ctx['kind']==='customer' && $ctx['role']==='technician');
     if(!$isTechActor) json_error('Only a Technician can save the technical Job Card report.',403);
     bw_require_assigned_job($ctx,$job);
-    if(empty($job['received_at'])) json_error('Receive / acknowledge this Job Card before submitting diagnosis.',409);
+    if(empty($job['received_at'])) json_error('Accept this Job Card first, then submit diagnosis.',409);
     $currentJobStatus=strtoupper(trim((string)($job['status']??'')));
     if(in_array($currentJobStatus,['PENDING_APPROVAL','COMPLETED','CANCELLED'],true)) {
         json_error($currentJobStatus==='PENDING_APPROVAL'?'This Job Card has already been submitted for approval. It can be edited again only if the reviewer returns it to the Technician.':'This Job Card is already closed.',409);

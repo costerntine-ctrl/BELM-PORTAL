@@ -192,7 +192,7 @@
   function fact(label,value){return `<div class="belm-jc-job-fact"><span>${esc(label)}</span><b>${esc(value||'—')}</b></div>`}
 
   function stepHint(label,per){
-    if(label==='Received')return per.canReceive?'Click to receive this Job Card':'Show receive details';
+    if(label==='Received')return per.canReceive?'Click to accept this Job Card':'Show accept details';
     return 'Click to show '+label.toLowerCase();
   }
   function stepDetail(i,data){
@@ -202,7 +202,7 @@
     const by=terms=>{const e=lastEventMatch(ev,terms);return e?`<p class="belm-jc-step-by">${esc(e.actor_name||e.department||'System')} · ${esc(fmt(e.created_at))}</p>`:''};
     switch(st.label){
       case 'Dispatched':return {title:'Dispatched',html:`${when}<p>Job Card ${esc(j.jobCardNo||j.job_card_no||'')} assigned to <b>${esc(j.technicianName||'—')}</b>.</p>${text(j.instruction||j.fault_description||j.title)}`};
-      case 'Received':return {title:'Received',html:`${when}<p>${st.time?`Received by <b>${esc(j.technicianName||'technician')}</b>.`:'Technician has not received this Job Card yet.'}</p>`};
+      case 'Received':return {title:'Received',html:`${when}<p>${st.time?`Accepted by <b>${esc(j.technicianName||'technician')}</b>.`:'Waiting for the assigned Technician to accept this Job Card.'}</p>`};
       case 'Diagnosis':return {title:'Diagnosis',html:`${when}${text(j.diagnosis)}${by(['DIAGNOSIS'])}`};
       case 'Diagnosis Report':return {title:'Diagnosis Report',html:`${when}${text(j.diagnosis)}${by(['DIAGNOSIS REPORT'])}`};
       case 'Repair / Action':return {title:'Repair / Action',html:`${when}${text(j.work_done)}${by(['REPAIR','WORK DONE'])}`};
@@ -232,6 +232,10 @@
     const f=document.createElement('form');f.className='belm-jc-form';
     const msg='<div class="msg" role="status"></div>';
     if(jobClosed(j)){f.innerHTML='<p class="warn">This Job Card is '+esc(String(j.status||'').replaceAll('_',' ').toLowerCase())+' — it can be changed only if the reviewer returns it.</p>';panel.appendChild(f);return}
+    if(!j.received_at){
+      f.innerHTML='<p class="warn">Accept this Job Card first, then you can start diagnosis and write reports.</p><div class="row"><button type="button" class="go" data-accept>Accept Job Card</button></div>'+msg;
+      f.querySelector('[data-accept]').onclick=async()=>{const m=f.querySelector('.msg');try{m.textContent='Accepting…';await request('/api/breakdown-workflow/job-receive/'+encodeURIComponent(j.id),{method:'PUT',body:'{}'});onSaved(1)}catch(err){m.style.color='#ff8a80';m.textContent=err.message}};
+      panel.appendChild(f);return}
     let build;
     if(label==='Diagnosis'){
       const started=Boolean(j.started_at);
@@ -291,7 +295,7 @@
       <div class="belm-jc-detail-actions">
         <button type="button" class="belm-jc-btn-close" data-jc-close>Close</button>
         ${per.canDispatch?'<button type="button" class="belm-jc-btn-dispatch" data-jc-dispatch>Technician Dispatch</button>':''}
-        ${per.canReceive?'<button type="button" class="belm-jc-btn-main" data-jc-receive>Receive</button>':''}
+        ${per.canReceive?'<button type="button" class="belm-jc-btn-main" data-jc-receive>Accept Job Card</button>':''}
         ${per.canWork?'<button type="button" class="belm-jc-btn-main" data-jc-work>Open Job Report</button>':''}
         ${per.canCancel?'<button type="button" class="belm-jc-btn-cancel" data-jc-cancel>Cancel Job Card</button>':''}
       </div>`;
@@ -299,7 +303,7 @@
     box.querySelectorAll('[data-jc-step]').forEach(b=>b.addEventListener('click',async()=>{
       const i=Number(b.dataset.jcStep),label=st[i].label;
       if(label==='Received'&&per.canReceive){
-        if(!confirm('Receive this Job Card?'))return;
+        if(!confirm('Accept this Job Card?'))return;
         try{await request(`/api/breakdown-workflow/job-receive/${encodeURIComponent(j.id)}`,{method:'PUT',body:'{}'});refreshParent();await open({id:j.id})}catch(e){alert(e.message)}
         return;
       }

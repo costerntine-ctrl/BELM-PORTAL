@@ -99,7 +99,7 @@
     if(hasDiagnosis)return {index:2,label:`Diagnosis Report · Repeated issue: ${Number(job.repeat_issue??job.repeatIssue??0)?'YES':'NO'}`};
     if(job.started_at??job.startedAt)return {index:1,label:'Opened · Job in progress'};
     if(status==='RECEIVED')return {index:1,label:'Received · Ready to open Diagnosis'};
-    return {index:1,label:'Assigned · Waiting Technician to Receive'};
+    return {index:1,label:'Assigned · Waiting for Technician to Accept'};
   }
   function patchProcessCards(){
     patchQueued=false;

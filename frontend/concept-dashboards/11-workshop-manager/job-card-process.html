@@ -6,37 +6,38 @@
 <meta http-equiv="cache-control" content="no-store">
 <title>BELM Workshop Manager — Job Card Process</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#071526;color:#fff;font-family:Arial,Helvetica,sans-serif}
-.top{display:flex;align-items:center;gap:12px;padding:12px 20px;background:#081d36;border-bottom:1px solid rgba(61,140,230,.35)}
+*{box-sizing:border-box}body{margin:0;background:#001a3d;color:#fff;font-family:Arial,Helvetica,sans-serif}
+.top{display:flex;align-items:center;gap:12px;padding:12px 20px;background:#00265a;border-bottom:1px solid rgba(61,140,230,.35)}
 .top a{color:#9fd0ff;text-decoration:none;font-weight:700;font-size:13px}.top b{font-size:15px}.top .sp{flex:1}
-.top button{background:#1f6fd6;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer}
+.top button{background:#034daa;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer}
 main{max-width:1280px;margin:0 auto;padding:20px}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
-.stat{display:flex;gap:14px;align-items:center;padding:18px;border:1px solid rgba(61,140,230,.4);border-radius:16px;background:linear-gradient(135deg,#0a2547,#0d355e);cursor:pointer;text-align:left;color:#fff;font:inherit}
+.stat{display:flex;gap:14px;align-items:center;padding:18px;border:1px solid rgba(61,140,230,.4);border-radius:16px;background:linear-gradient(135deg,#00265a,#034daa);cursor:pointer;text-align:left;color:#fff;font:inherit}
 .stat.on{outline:2px solid #29a5f5;box-shadow:0 0 18px rgba(41,165,245,.35)}
-.stat i{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-style:normal;font-size:20px;background:#1f6fd6}
-.stat.g i{background:#1ea45a}.stat.a i{background:#c9a23a}
+.stat i{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-style:normal;font-size:20px;background:#034daa}
+.stat.g i{background:#008536}.stat.a i{background:#c9a23a}
 .stat small{display:block;font-size:13px;font-weight:700}.stat strong{display:block;font-size:30px;line-height:1.15}.stat span{font-size:12px;color:#afc7e1}
 .wf{margin:18px 0 22px;padding:20px;border:1px solid rgba(61,140,230,.45);border-radius:16px;background:linear-gradient(135deg,rgba(8,34,67,.96),rgba(13,53,94,.9))}
-.wf-h small{color:#f4c51c;font-size:10px;font-weight:900;letter-spacing:.1em}.wf-h h2{margin:4px 0 3px;font-size:20px}.wf-h p{margin:0 0 14px;color:#afc7e1;font-size:12px}
+.wf-h small{color:#ffe500;font-size:10px;font-weight:900;letter-spacing:.1em}.wf-h h2{margin:4px 0 3px;font-size:20px}.wf-h p{margin:0 0 14px;color:#afc7e1;font-size:12px}
 .steps{display:grid;grid-template-columns:repeat(8,minmax(100px,1fr));gap:8px;overflow-x:auto;padding:10px 6px 4px}
 .step{position:relative;padding:12px 8px;border:1px solid rgba(109,173,236,.35);border-radius:11px;background:rgba(5,20,39,.5);text-align:center;cursor:pointer;color:#fff;font:inherit}
-.step.on{border-color:#f4c51c;background:rgba(244,197,28,.12)}
+.step.on{border-color:#ffe500;background:rgba(244,197,28,.12)}
 .step span{display:grid;place-items:center;width:28px;height:28px;margin:0 auto 8px;border:2px solid #29a5f5;border-radius:50%;font-size:11px;font-weight:900}
-.step b{display:block;font-size:10px;line-height:1.25}.step em{display:block;margin-top:5px;color:#f4c51c;font-size:8px;font-style:normal;font-weight:900}
+.step b{display:block;font-size:10px;line-height:1.25}.step em{display:block;margin-top:5px;color:#ffe500;font-size:8px;font-style:normal;font-weight:900}
 .step u{position:absolute;top:-8px;right:-6px;min-width:22px;padding:2px 6px;border-radius:99px;background:#e0443a;font-size:11px;font-weight:900;text-decoration:none}
 .step.zero u{background:#3b5f86}
 .step.live{animation:bl 1.6s infinite}@keyframes bl{50%{box-shadow:0 0 14px rgba(41,165,245,.7)}}
 .grid{display:grid;grid-template-columns:minmax(260px,1fr) 2fr;gap:16px}
-.panel{padding:18px;border:1px solid rgba(61,140,230,.35);border-radius:16px;background:#0a2240}
+.panel{padding:18px;border:1px solid rgba(61,140,230,.35);border-radius:16px;background:#00306b}
 .panel h3{margin:0 0 12px;font-size:16px;display:flex;justify-content:space-between}
-table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:#afc7e1;padding:8px;background:#0b2b4e}
+table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:#afc7e1;padding:8px;background:#003577}
 td{padding:10px 8px;border-top:1px solid rgba(255,255,255,.08);vertical-align:middle}tr.sel td{background:rgba(41,165,245,.12)}tbody tr{cursor:pointer}
 .pill{display:inline-block;padding:5px 12px;border-radius:99px;background:#1f78d1;font-size:12px;font-weight:700}
-.open{display:inline-block;padding:8px 14px;border-radius:8px;background:#22b565;color:#fff;font-weight:800;font-size:12px;text-decoration:none}
-.muted{color:#afc7e1;font-size:13px;line-height:1.5}.kv{margin:0 0 10px}.kv b{display:block;color:#f4c51c;font-size:11px;letter-spacing:.06em}
+.open{display:inline-block;padding:8px 14px;border-radius:8px;background:#008536;color:#fff;font-weight:800;font-size:12px;text-decoration:none}
+.muted{color:#afc7e1;font-size:13px;line-height:1.5}.kv{margin:0 0 10px}.kv b{display:block;color:#ffe500;font-size:11px;letter-spacing:.06em}
 @media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
 </style>
+<link rel="stylesheet" href="/belm-logo-palette.css?v=2-brand">
 </head>
 <body>
 <div class="top"><a href="index.html">← Workshop Manager</a><b>Job Card Process</b><span class="sp"></span><button id="refresh" type="button">Refresh</button></div>

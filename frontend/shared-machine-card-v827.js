@@ -528,8 +528,14 @@
     const profileId = card.dataset.machineId || card.dataset.belmMachineId || '';
     const profileUrl = (tab) => '/machine-profile/?machine=' + encodeURIComponent(profileId) + '&tab=' + tab + '&returnTo=' + encodeURIComponent(location.pathname + location.search);
     checkupButton.onclick = (event) => { event.preventDefault(); event.stopPropagation(); if (profileId) location.href = profileUrl('checkup'); else invoke(checkup); };
+    if (profileId) {
+      /* Every machine card with a known machine always offers "Report Malfunction" (opens the Machine Details page, Report tab). */
+      primaryButton.textContent = 'Report Malfunction';
+      primaryButton.dataset.actionKind = 'report';
+      primaryButton.disabled = false;
+    } else
     primaryButton.disabled = !primary || Boolean(primary.element.disabled || primary.element.getAttribute('aria-disabled') === 'true');
-    primaryButton.onclick = (event) => { event.preventDefault(); event.stopPropagation(); if (profileId && primary && primary.kind === 'report') location.href = profileUrl('report'); else if (profileId && primary && primary.kind === 'checkup') location.href = profileUrl('checkup'); else invoke(primary); };
+    primaryButton.onclick = (event) => { event.preventDefault(); event.stopPropagation(); if (profileId) location.href = profileUrl('report'); else invoke(primary); };
     const machineId=card.dataset.machineId||card.dataset.belmMachineId||'';
     const customerContext=localStorage.getItem('belm_customer_token')&&(location.pathname==='/portal/dashboard'||localStorage.getItem('belm_active_account_type')==='customer');
     if(machineId&&customerContext){

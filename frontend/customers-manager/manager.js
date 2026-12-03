@@ -281,7 +281,7 @@
     const operatorMeta = operatorReport
       ? `Role: Operator · ${operatorName}${operatorContact ? ` · ${operatorContact}` : ""}${operatorCreated ? ` · ${formatDateTime(operatorCreated)}` : ""} · ${operatorStatus}`
       : "Waiting for Operator report";
-    return `<article class="machine-card machine-card-v409 machine-card-v417 ${escapeHtml(status)} machine-range-${escapeHtml(conditionRange)}" data-machine-condition-level="${escapeHtml(status)}" data-machine-capacity="${escapeHtml(machine.capacity || '')}" data-machine-location="${escapeHtml(machine.location || '')}" data-machine-operator-name="${escapeHtml(operatorReport?.operatorName || operatorReport?.operator_name || '')}" ${reasons.length > 1 ? `data-reasons='${escapeHtml(JSON.stringify(reasons))}'` : ""}>
+    return `<article class="machine-card machine-card-v409 machine-card-v417 ${escapeHtml(status)} machine-range-${escapeHtml(conditionRange)}" data-machine-condition-level="${escapeHtml(status)}" data-machine-type="${escapeHtml(machine.machineType || '')}" data-belm-machine-customer="${escapeHtml(customerName || '')}" data-machine-capacity="${escapeHtml(machine.capacity || '')}" data-machine-location="${escapeHtml(machine.location || '')}" data-machine-operator-name="${escapeHtml(operatorReport?.operatorName || operatorReport?.operator_name || '')}" ${reasons.length > 1 ? `data-reasons='${escapeHtml(JSON.stringify(reasons))}'` : ""}>
       <div>
         <div class="machine-title-row">
           <h4>${escapeHtml(machineTitle)}</h4>
@@ -794,7 +794,7 @@
     document.getElementById("machineListAddButton").dataset.addMachine = customer.id;
     document.getElementById("machineListAddButton").classList.remove("hidden");
     document.getElementById("machineListBody").innerHTML = machines.length
-      ? `<div class="machine-list">${machines.map((machine) => machineCard(customer.id, machine, customer.belmServiceProviderActive, customer.privacyAccess || {})).join("")}</div>`
+      ? `<div class="machine-list">${machines.map((machine) => machineCard(customer.id, machine, customer.belmServiceProviderActive, customer.privacyAccess || {}, customer.name)).join("")}</div>`
       : '<div class="empty">No machines registered for this customer yet.</div>';
     document.getElementById("machineListDialog").showModal();
     if (machines.length) loadServiceDueBadges();

@@ -222,6 +222,12 @@
       [/compressor/, '⚙️', 'Air compressor']
     ];
     const match = groups.find(([re]) => re.test(source));
+    // The registered machine type is authoritative (catalog name), regardless of keyword matching.
+    const registered = String(card.dataset.machineType || card.dataset.belmMachineType || '').trim();
+    if (registered) {
+      const cat = (window.BelmMachineTypes?.list || []).find((n) => String(n).toLowerCase() === registered.toLowerCase());
+      return { icon: match ? match[1] : '⚙️', label: cat || registered };
+    }
     return match ? { icon: match[1], label: match[2] } : { icon: '⚙️', label: 'Unclassified equipment' };
   }
 

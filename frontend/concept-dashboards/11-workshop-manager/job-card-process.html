@@ -69,6 +69,7 @@ dialog input,dialog select,dialog textarea{padding:10px;border-radius:8px;border
  <label>Job Card title / problem<input id="fTitle" maxlength="200" placeholder="e.g. Oil leaks from hydraulic hose"></label>
  <label>Description<textarea id="fDesc" placeholder="Details of the fault or work required"></textarea></label>
 </div>
+<label id="jcPick" hidden>Job Card to assign<select id="fJob"></select></label>
 <label>Technician<select id="fTech" required></select></label>
 <div class="two"><label>Priority<select id="fPri"><option>NORMAL</option><option>LOW</option><option>HIGH</option><option>URGENT</option></select></label><label>Due date<input id="fDue" type="date"></label></div>
 <label>Job location<input id="fLoc" placeholder="Site / location (optional)"></label>
@@ -169,13 +170,18 @@ async function loadOpts(){if(opts)return opts;opts=await api('/api/engineering?a
 function fillMachines(){var c=$('fCustomer').value;
   $('fMachine').innerHTML='<option value="">Select machine…</option>'+(opts.machines||[]).filter(function(m){return String(m.customer_id)===String(c)}).map(function(m){return '<option value="'+esc(m.id)+'">'+esc([m.brand,m.model].filter(Boolean).join(' ')+(m.fleet_number?' · '+m.fleet_number:'')+(m.serial_number?' · '+m.serial_number:''))+'</option>'}).join('')}
 async function openDlg(mode,jobId){
-  dmode=mode;dJob=jobId?jobs.filter(function(x){return String(x.id)===String(jobId)})[0]:null;
+  dmode=mode;dJob=(jobId&&mode==='assign')?jobs.filter(function(x){return String(x.id)===String(jobId)})[0]:null;
   $('dmsg').textContent='Loading…';$('dmsg').style.color='#9fd0ff';$('dlg').showModal();
   try{await loadOpts()}catch(err){$('dmsg').style.color='#ff8a80';$('dmsg').textContent=err.message;return}
   $('dmsg').textContent='';
   $('fTech').innerHTML='<option value="">Select Technician…</option>'+(opts.technicians||[]).map(function(t){return '<option value="'+esc(t.id)+'">'+esc(t.name+(t.assignedCustomerName?' · Home: '+t.assignedCustomerName:''))+'</option>'}).join('');
+  var pick=mode==='assignTech';$('jcPick').hidden=!pick;
+  if(pick){var un=jobs.filter(function(x){return !x.technicianId});
+    $('fJob').innerHTML=(un.length?'':'<option value="">No unassigned Job Card — use + Create Job Card</option>')+un.map(function(x){return '<option value="'+esc(x.id)+'">'+esc((x.jobCardNo||'')+' · '+(x.machineLabel||'')+' · '+(x.customerName||''))+'</option>'}).join('');
+    if(jobId)$('fTech').value=jobId;}
   var create=mode==='create';$('createFields').hidden=!create;$('fTitle').required=create;
   $('dtitle').textContent=create?'Create Job Card':(dJob&&dJob.technicianId?'Reassign Technician':'Assign Technician');
+  if(pick){$('dtitle').textContent='Assign work to '+(window.__techName||'Technician');$('dsub').textContent='Choose the Job Card this Technician should work on.'}
   $('dok').textContent=create?'Create & Assign':'Assign';
   $('dsub').textContent=create?'Create a BELM Job Card and assign it to a Technician.':(dJob?(dJob.jobCardNo||'')+' · '+(dJob.machineLabel||'')+' · '+(dJob.customerName||''):'');
   if(create){$('fCustomer').innerHTML='<option value="">Select customer…</option>'+(opts.customers||[]).map(function(c){return '<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>'}).join('');fillMachines();['fTitle','fDesc','fLoc','fDue'].forEach(function(i){$(i).value=''});$('fPri').value='NORMAL'}
@@ -193,7 +199,8 @@ $('dform').onsubmit=async function(e){
       if(!$('fCustomer').value||!$('fMachine').value||!$('fTitle').value.trim())throw new Error('Customer, machine and Job Card title are required.');
       Object.assign(body,{jobCardMode:'create',customerId:$('fCustomer').value,machineId:$('fMachine').value,title:$('fTitle').value.trim(),description:$('fDesc').value.trim()});
     }else{
-      if(!dJob)throw new Error('Job Card not found.');
+      if(dmode==='assignTech'){dJob=jobs.filter(function(x){return String(x.id)===String($('fJob').value)})[0]}
+      if(!dJob)throw new Error('Select a Job Card to assign.');
       Object.assign(body,{jobCardMode:'existing',jobCardId:dJob.id,customerId:dJob.customerId||dJob.customer_id||''});
       var cur=dJob.technicianId&&String(dJob.technicianId)!==String(tech);
       if(cur&&!confirm((dJob.jobCardNo||'This Job Card')+' is assigned to '+(dJob.technicianName||'another Technician')+'. Reassign it?')){btn.disabled=false;m.textContent='';return}
@@ -204,7 +211,11 @@ $('dform').onsubmit=async function(e){
   }catch(err){m.style.color='#ff8a80';m.textContent=err.message}
   btn.disabled=false};
 
-document.getElementById('refresh').onclick=load;load();setInterval(function(){if(!document.hidden)load()},20000);
+var bootTech=null;(function(){var q=new URLSearchParams(location.search);var id=q.get('assignTech'),nm=q.get('techName');
+  if(!id){try{var sv=JSON.parse(localStorage.getItem('belm_assign_technician')||'null');if(sv&&sv.id&&Date.now()-Number(sv.ts||0)<5*60*1000){id=sv.id;nm=sv.name}}catch(e){}}
+  if(id){bootTech={id:id,name:nm||'Technician'};try{localStorage.removeItem('belm_assign_technician')}catch(e){}}
+  if(q.get('embed')==='1'){var bk=document.querySelector('.top a');if(bk)bk.style.display='none'}})();
+document.getElementById('refresh').onclick=load;load().then(function(){if(bootTech){window.__techName=bootTech.name;openDlg('assignTech',bootTech.id)}});setInterval(function(){if(!document.hidden)load()},20000);
 })();
 </script>
 </body>

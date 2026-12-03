@@ -27,7 +27,7 @@
       subtitle:'Create, receive, assign and follow the live Digital Job Card process.',
       hash:'#job-cards',
       permissions:['roles','job-cards','service-requests'],
-      url:()=>`/breakdown-workflow/?actor=admin&embed=1&view=job-cards${activeMachine?`&machine=${encodeURIComponent(activeMachine)}`:''}`
+      url:()=>`/concept-dashboards/11-workshop-manager/job-card-process.html?embed=1${activeMachine?`&machine=${encodeURIComponent(activeMachine)}`:''}`
     },
     analysis:{
       title:'Workshop Analysis',

@@ -179,7 +179,8 @@
             const button=document.createElement('button');
             button.type='button';
             button.className='tech-row-assign';
-            button.textContent='Assign';
+            button.textContent='Assign Work';
+            button.style.cssText='margin:0 6px 0 0;padding:8px 14px;border:0;border-radius:8px;background:#ffe500;color:#101010;font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap;vertical-align:middle';
             button.title=`Assign work to ${name}`;
             button.addEventListener('click',event=>{
               event.preventDefault();event.stopPropagation();
@@ -187,10 +188,10 @@
               if(window.parent!==window){
                 window.parent.postMessage({type:'belm-workshop-open-module',module:'job-cards'},location.origin);
               }else{
-                location.href=`/breakdown-workflow/?actor=admin&view=job-cards&assign=1&technician=${encodeURIComponent(id)}&technicianName=${encodeURIComponent(name)}`;
+                location.href=`/concept-dashboards/11-workshop-manager/job-card-process.html?assignTech=${encodeURIComponent(id)}&techName=${encodeURIComponent(name)}`;
               }
             });
-            cells[4].appendChild(button);
+            const actionCell=cells[5];actionCell.style.whiteSpace='nowrap';actionCell.insertBefore(button,actionCell.firstChild);
           });
         }
         new MutationObserver(enhance).observe(panel,{childList:true,subtree:true});

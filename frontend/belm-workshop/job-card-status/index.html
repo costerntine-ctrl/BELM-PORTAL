@@ -25,8 +25,10 @@
 'use strict';
 const token=localStorage.getItem('belm_admin_token')||'';
 if(!token){location.replace('/login');return;}
-const qs=new URLSearchParams(location.search);const mode=String(qs.get('status')||'progress').toLowerCase();let all=[],visible=[];
+const qs=new URLSearchParams(location.search);const mode=String(qs.get('status')||'progress').toLowerCase();const MODES=['open','progress','waiting','completed','overdue'];let all=[],visible=[];
 const config={
+ open:{title:'Open Job Cards Report',note:'Every Job Card that is not yet completed or cancelled — same rule as the dashboard number.',label:'open Job Cards',pill:'open',pillText:'Open'},
+ overdue:{title:'Overdue Job Cards Report',note:'Active Job Cards whose due date has passed.',label:'overdue Job Cards',pill:'overdue',pillText:'Overdue'},
  progress:{title:'In Progress Job Card Report',note:'Live Job Cards currently being worked on.',label:'active Job Cards',pill:'progress',pillText:'In Progress'},
  waiting:{title:'Waiting for Spare Job Card Report',note:'Job Cards currently waiting for spare parts or spare-related action.',label:'Job Cards waiting for spare',pill:'waiting',pillText:'Waiting for Spare'},
  completed:{title:'Completed Job Card Report',note:'Completed Job Cards synchronized from the same Workshop records.',label:'completed Job Cards',pill:'completed',pillText:'Completed'}
@@ -42,7 +44,7 @@ function priority(c){return String(c.priority||'NORMAL').toUpperCase()}
 function isWaiting(c){return jobStatus(c)==='WAITING_FOR_PARTS'||['BOSS_APPROVAL','STORE_CHECK','PROCUREMENT','ACCOUNTS'].includes(stage(c))||Boolean(c.waitingForSpare||c.waiting_for_spare)}
 function isCompleted(c){return caseStatus(c)==='COMPLETED'||jobStatus(c)==='COMPLETED'||stage(c)==='COMPLETED'}
 function isProgress(c){return !isCompleted(c)&&!isWaiting(c)&&(jobStatus(c)==='IN_PROGRESS'||['DIAGNOSIS','REPAIR','TESTING'].includes(stage(c)))}
-function match(c){return mode==='waiting'?isWaiting(c):mode==='completed'?isCompleted(c):isProgress(c)}
+function match(c){return true} // the server already applied the dashboard rule for this card
 function currentProcess(c){if(isCompleted(c))return 'Completed';if(isWaiting(c))return 'Waiting for Spare';const s=stage(c);if(s)return human(s);const js=jobStatus(c);return js?human(js):'Opened'}
 function finalStatus(c){const js=jobStatus(c);if(js)return human(js);const cs=caseStatus(c);return cs?human(cs):currentProcess(c)}
 function trafficClass(c){if(isCompleted(c))return 'status-green';if(isWaiting(c)||Boolean(c.delayed)||['URGENT','BREAKDOWN'].includes(priority(c)))return 'status-red';return 'status-yellow'}
@@ -61,7 +63,7 @@ html+=`<div class="section"><h3>Technician Report</h3><div class="report"><b>Dia
 if(spares.length){html+=`<div class="section"><h3>Spare / Parts</h3>${spares.map(s=>`<div class="spare"><b>${esc(s.spareName||s.spare_name||'Spare')} × ${esc(s.quantity||1)} ${esc(s.unit||'pcs')}</b><div>${esc(human(s.status||'WAITING'))}</div><div class="muted">Part No: ${esc(s.partNumber||s.part_number||'—')} · Requested ${esc(fmt(s.requestedAt||s.requested_at))}</div></div>`).join('')}</div>`}
 if(events.length){html+=`<div class="section"><h3>Process History</h3>${events.slice(-8).reverse().map(e=>`<div class="report"><b>${esc(e.action||'Update')}</b>${esc(e.note||'')}<div class="muted">${esc(e.actor_name||e.actorName||'System')} · ${esc(fmt(e.created_at||e.createdAt))}</div></div>`).join('')}</div>`}
 document.getElementById('detailBody').innerHTML=html}catch(e){document.getElementById('detailBody').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
-async function load(){const list=document.getElementById('list');list.innerHTML='<div class="loading">Syncing live Job Cards…</div>';try{try{await api('/sync')}catch(_){}all=await api('');if(!Array.isArray(all))all=[];render()}catch(e){list.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
+async function load(){const list=document.getElementById('list');list.innerHTML='<div class="loading">Syncing live Job Cards…</div>';try{const r=await fetch('/api/workshop-dashboard-metrics?list='+encodeURIComponent(MODES.includes(mode)?mode:'progress'),{cache:'no-store',headers:{Authorization:'Bearer '+token}});const d=await r.json().catch(()=>({}));if(r.status===401){location.replace('/login');return}if(!r.ok)throw new Error(d.error||'Could not load Job Cards.');all=Array.isArray(d.jobCards)?d.jobCards:[];render()}catch(e){list.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
 document.getElementById('search').addEventListener('input',render);document.getElementById('refresh').addEventListener('click',load);document.getElementById('close').addEventListener('click',()=>document.getElementById('detail').classList.remove('open'));document.getElementById('detail').addEventListener('click',e=>{if(e.target.id==='detail')e.currentTarget.classList.remove('open')});load();
 })();
 </script>

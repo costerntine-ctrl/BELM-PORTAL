@@ -211,6 +211,65 @@
     }
   }
 
+  /* Technician inline step forms: write the report / work done / test result and complete the Job Card
+     directly from the Process Timeline. Uses the same job-report endpoint as the full Job Report dialog. */
+  function ensureFormStyle(){
+    if(document.getElementById('belmJcFormStyle'))return;
+    const st=document.createElement('style');st.id='belmJcFormStyle';
+    st.textContent='.belm-jc-form{display:grid;gap:10px;margin-top:12px}.belm-jc-form label{display:grid;gap:6px;font-size:12px;font-weight:700;color:inherit}.belm-jc-form textarea,.belm-jc-form input,.belm-jc-form select{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,.35);background:rgba(0,26,61,.55);color:#fff;font:inherit;font-weight:400}.belm-jc-form textarea{min-height:110px;resize:vertical}.belm-jc-form .row{display:flex;gap:8px;flex-wrap:wrap}.belm-jc-form button{padding:10px 16px;border:0;border-radius:8px;font-weight:800;cursor:pointer;background:#ffe500;color:#101010}.belm-jc-form button.go{background:#008536;color:#fff}.belm-jc-form button[disabled]{opacity:.6}.belm-jc-form .msg{font-size:13px;min-height:18px}.belm-jc-form .warn{color:#ffe500;font-size:13px}';
+    document.head.appendChild(st);
+  }
+  function jobClosed(j){const s=upper(j.status);return ['PENDING_APPROVAL','COMPLETED','CANCELLED'].includes(s)||upper(j.case_status)==='COMPLETED'}
+  function reportBody(j,over){
+    return JSON.stringify(Object.assign({
+      diagnosis:String(j.diagnosis||'').trim(),workDone:String(j.work_done||'').trim(),
+      testResult:String(j.test_result||'').trim(),completionNote:String(j.completion_note||'').trim(),
+      repeatIssue:Boolean(Number(j.repeat_issue||0)),requiredSpare:'',requiredSpareQty:1,complete:false
+    },over||{}));
+  }
+  function stepForm(label,j,panel,onSaved){
+    ensureFormStyle();
+    const f=document.createElement('form');f.className='belm-jc-form';
+    const msg='<div class="msg" role="status"></div>';
+    if(jobClosed(j)){f.innerHTML='<p class="warn">This Job Card is '+esc(String(j.status||'').replaceAll('_',' ').toLowerCase())+' — it can be changed only if the reviewer returns it.</p>';panel.appendChild(f);return}
+    let build;
+    if(label==='Diagnosis'){
+      const started=Boolean(j.started_at);
+      f.innerHTML=started?'<p class="warn">Diagnosis started. Write your findings in the Diagnosis Report step.</p>':'<button type="submit" class="go">Start Diagnosis</button>'+msg;
+      if(started){panel.appendChild(f);return}
+      build=async()=>{await request('/api/breakdown-workflow/job-open/'+encodeURIComponent(j.id),{method:'PUT',body:'{}'});return 3};
+    }else if(label==='Diagnosis Report'){
+      f.innerHTML='<label>Diagnosis Report — what did you find?<textarea name="t" required placeholder="Write the inspection / diagnosis findings"></textarea></label><div class="row"><label style="flex:1 1 220px">Required spare (only if the job must wait for a part)<input name="sp" placeholder="Spare name"></label><label style="width:90px">Qty<input name="q" type="number" min="0.01" step="0.01" value="1"></label></div><div class="row"><button type="submit">Save Diagnosis Report</button></div>'+msg;
+      f.t.value=j.diagnosis||'';
+      build=async()=>{const t=f.t.value.trim();if(!t)throw new Error('Write the diagnosis report first.');
+        await request('/api/breakdown-workflow/job-report/'+encodeURIComponent(j.id),{method:'PUT',body:reportBody(j,{diagnosis:t,requiredSpare:f.sp.value.trim(),requiredSpareQty:Number(f.q.value||1)})});return f.sp.value.trim()?3:4};
+    }else if(label==='Repair / Action'){
+      if(!String(j.diagnosis||'').trim()){f.innerHTML='<p class="warn">Write the Diagnosis Report first, then record the repair.</p>';panel.appendChild(f);return}
+      f.innerHTML='<label>Repair / Action — what was done?<textarea name="t" required placeholder="Describe the repair / maintenance performed"></textarea></label><div class="row"><button type="submit">Save Repair / Action</button></div>'+msg;
+      f.t.value=j.work_done||'';
+      build=async()=>{const t=f.t.value.trim();if(!t)throw new Error('Write what was done first.');
+        await request('/api/breakdown-workflow/job-report/'+encodeURIComponent(j.id),{method:'PUT',body:reportBody(j,{workDone:t})});return 5};
+    }else if(label==='Testing'){
+      if(!String(j.diagnosis||'').trim()||!String(j.work_done||'').trim()){f.innerHTML='<p class="warn">Record the Diagnosis Report and Repair / Action before testing.</p>';panel.appendChild(f);return}
+      f.innerHTML='<label>Testing — result after the repair<textarea name="t" required placeholder="e.g. Machine tested under load, no leak, pressure normal. Final result: OK"></textarea></label><div class="row"><button type="submit">Save Test Result</button></div>'+msg;
+      f.t.value=j.test_result||'';
+      build=async()=>{const t=f.t.value.trim();if(!t)throw new Error('Write the test result first.');
+        await request('/api/breakdown-workflow/job-report/'+encodeURIComponent(j.id),{method:'PUT',body:reportBody(j,{testResult:t})});return 6};
+    }else{
+      if(!String(j.diagnosis||'').trim()||!String(j.work_done||'').trim()||!String(j.test_result||'').trim()){f.innerHTML='<p class="warn">Complete Diagnosis Report, Repair / Action and Testing first. Then you can complete the Job Card.</p>';panel.appendChild(f);return}
+      f.innerHTML='<label>Completion note<textarea name="t" placeholder="Final note for the Workshop Manager / customer (optional)"></textarea></label><label>Repeated issue?<select name="r"><option value="0">No - new issue</option><option value="1">Yes - repeated issue / rework</option></select></label><div class="row"><button type="submit" class="go">Complete Job Card</button></div>'+msg;
+      f.t.value=j.completion_note||'';f.r.value=Number(j.repeat_issue||0)?'1':'0';
+      build=async()=>{if(!confirm('Complete this Job Card and submit it for approval?'))return null;
+        await request('/api/breakdown-workflow/job-report/'+encodeURIComponent(j.id),{method:'PUT',body:reportBody(j,{completionNote:f.t.value.trim(),repeatIssue:f.r.value==='1',complete:true})});return 6};
+    }
+    f.addEventListener('submit',async e=>{
+      e.preventDefault();const btn=f.querySelector('button[type=submit]'),m=f.querySelector('.msg');btn.disabled=true;m.style.color='#9fd0ff';m.textContent='Saving…';
+      try{const next=await build();if(next===null){btn.disabled=false;m.textContent='';return}m.style.color='#4be08a';m.textContent='Saved.';onSaved(next)}
+      catch(err){m.style.color='#ff8a80';m.textContent=err.message;btn.disabled=false}
+    });
+    panel.appendChild(f);
+  }
+
   function render(data){
     const d=ensureDialog(),box=d.querySelector('#belmJcDetailContent'),j=data.job||{},per=data.permissions||{};
     const st=steps(data);
@@ -251,8 +310,9 @@
       /* Workflow action for the step (same actions the footer buttons perform). */
       const workSteps=['Diagnosis','Diagnosis Report','Repair / Action','Testing'];
       let act=null;
-      if(workSteps.includes(label)&&per.canWork)act={text:`Open Job Report – ${label}`,run:()=>box.querySelector('[data-jc-work]')?.click()};
-      else if(label==='Completed'&&per.canWork)act={text:'Open Job Report – finish & submit',run:()=>box.querySelector('[data-jc-work]')?.click()};
+      if((workSteps.includes(label)||label==='Completed')&&per.canWork){
+        stepForm(label,j,panel,async(next)=>{refreshParent();await open({id:j.id});const idx=Math.min(Number(next),st.length-1);document.querySelector(`#belmJobCardDetailDialog [data-jc-step="${idx}"]`)?.click()});
+      }
       else if(label==='Dispatched'&&per.canDispatch)act={text:'Technician Dispatch',run:()=>box.querySelector('[data-jc-dispatch]')?.click()};
       if(act){const a=document.createElement('button');a.type='button';a.className='belm-jc-step-action';a.textContent=act.text;a.onclick=act.run;panel.appendChild(a)}
     }));

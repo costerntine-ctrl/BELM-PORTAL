@@ -2961,3 +2961,18 @@ function belm_role_communication_insert(
         return null;
     }
 }
+
+
+// Legacy Job Cards were accepted/started before received_at existed (status RECEIVED / IN_PROGRESS ...
+// with received_at NULL). Heal them so every screen (Technician, Workshop Manager, Admin, Customer)
+// agrees that the Technician already accepted the card.
+function belm_heal_job_card_received(?string $jobCardId = null): void {
+    try {
+        $sql = "UPDATE digital_job_cards SET received_at=COALESCE(started_at,updated_at,created_at)
+                WHERE received_at IS NULL AND technician_id IS NOT NULL
+                  AND (UPPER(COALESCE(status,'')) IN ('RECEIVED','IN_PROGRESS','WAITING_FOR_PARTS','PENDING_APPROVAL','COMPLETED')
+                       OR started_at IS NOT NULL OR COALESCE(diagnosis,'')<>'')";
+        if ($jobCardId !== null && $jobCardId !== '') { $q = db()->prepare($sql . ' AND id=?'); $q->execute([$jobCardId]); }
+        else db()->exec($sql);
+    } catch (Throwable $e) { error_log('belm_heal_job_card_received: ' . $e->getMessage()); }
+}

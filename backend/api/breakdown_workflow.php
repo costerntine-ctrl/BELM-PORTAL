@@ -1636,6 +1636,7 @@ if ($method === 'PUT' && $action === 'spare-status' && $id !== '') {
 
 // V_COORDINATOR_ROLE_FLOW: Technician receives an assigned Job Card; Technician never assigns it.
 if ($method === 'PUT' && $action === 'job-receive' && $id !== '') {
+    belm_heal_job_card_received($id);
     $stmt=db()->prepare('SELECT jc.*,bc.current_stage,bc.status AS case_status FROM digital_job_cards jc JOIN breakdown_cases bc ON bc.id=jc.case_id WHERE jc.id=?');
     $stmt->execute([$id]);
     $job=$stmt->fetch();
@@ -1669,6 +1670,7 @@ if ($method === 'PUT' && $action === 'job-receive' && $id !== '') {
 // V403 - opening the assigned Job Card is a real process event.
 // This is idempotent: repeat opens never create duplicate history events.
 if ($method === 'PUT' && $action === 'job-open' && $id !== '') {
+    belm_heal_job_card_received($id);
     $stmt=db()->prepare('SELECT jc.*,bc.current_stage,bc.status AS case_status FROM digital_job_cards jc JOIN breakdown_cases bc ON bc.id=jc.case_id WHERE jc.id=?');
     $stmt->execute([$id]);
     $job=$stmt->fetch();
@@ -1694,6 +1696,7 @@ if ($method === 'PUT' && $action === 'job-open' && $id !== '') {
 }
 
 if ($method === 'PUT' && $action === 'job-report' && $id !== '') {
+    belm_heal_job_card_received($id);
     $stmt=db()->prepare('SELECT jc.* FROM digital_job_cards jc JOIN breakdown_cases bc ON bc.id=jc.case_id WHERE jc.id=?'); $stmt->execute([$id]); $job=$stmt->fetch(); if(!$job)json_error('Job Card not found.',404); $case=bw_case_access($ctx,$job['case_id']);
     $proxyBy=bw_apply_proxy_technician($ctx,$job)?($ctx['proxyBy']??''):'';
     if($ctx['kind']==='customer' && $ctx['role']!=='technician') json_error('Technician report must be saved from a Technician login.',403);

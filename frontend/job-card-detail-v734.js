@@ -172,10 +172,10 @@
       (stage==='REPAIR'||String(j.work_done||'').trim()||status==='PENDING_APPROVAL')?4:
       (String(j.diagnosis||'').trim())?3:
       (stage==='DIAGNOSIS'||j.started_at)?2:
-      (status==='RECEIVED'||received)?1:0;
+      (j.received_at||received)?1:0;
     return [
       ['Dispatched',dispatched?.created_at||j.issued_at||j.created_at],
-      ['Received',received?.created_at||(status==='RECEIVED'?j.updated_at:null)],
+      ['Received',j.received_at||received?.created_at||null],
       ['Diagnosis',diagnosisStart?.created_at||j.started_at],
       ['Diagnosis Report',diagnosisReport?.created_at||(j.diagnosis?j.updated_at:null)],
       ['Repair / Action',repair?.created_at||(j.work_done?j.updated_at:null)],

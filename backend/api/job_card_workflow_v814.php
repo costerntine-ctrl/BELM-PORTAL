@@ -223,7 +223,7 @@ function jcv814_process(array $job, int $openSpares): array {
 
 $ctx=jcv814_ctx($payload);
 
-if($method==='GET'&&$action==='list'){
+if($method==='GET'&&$action==='list'){belm_heal_job_card_received();
     if(($_GET['reportCentre']??'')==='1'&&!$ctx['isTechnician']&&!$ctx['isManager']) json_error('Not allowed to view technical reports.',403);
     if(($_GET['includeSpares']??'')==='1'&&!$ctx['isTechnician']&&!$ctx['isManager']) json_error('Not allowed to view spare request reports.',403);
     $params=[];$where=["UPPER(COALESCE(j.status,''))<>'CANCELLED'"];

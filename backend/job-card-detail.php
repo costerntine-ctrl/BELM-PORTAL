@@ -96,6 +96,7 @@ function jc_detail_can_cancel(array $ctx, array $job): bool {
 }
 
 $ctx = jc_detail_context($payload);
+belm_heal_job_card_received($id !== '' ? $id : null);
 $job = jc_detail_load($id, $jobCardNo);
 jc_detail_access($ctx, $job);
 

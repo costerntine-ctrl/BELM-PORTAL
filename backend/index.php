@@ -183,6 +183,7 @@ switch($resource){
     case 'workshop-dashboard-metrics': dispatch('workshop_dashboard_metrics.php');
     case 'belm-workshop-home': dispatch('belm_workshop_home.php');
     case 'operator-report-centre': dispatch('operator_report_centre.php');
+    case 'technician-analysis': dispatch('technician_analysis.php');
     case 'machine-live-status': dispatch('machine_live_status.php');
     case 'maintenance-alerts': dispatch('maintenance_alerts.php');
     case 'malfunction-reports': dispatch('malfunction_reports.php',['action'=>$segments[1]??'']);

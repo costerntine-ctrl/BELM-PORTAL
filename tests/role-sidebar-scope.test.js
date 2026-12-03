@@ -64,3 +64,10 @@ test('customer admin can enter each company role but not BELM-only roles',()=>{
  for(const [role,path] of Object.entries({workshop:'/customer-workshop-manager/',technician:'/customer-technician-dashboard/',operator:'/customer-operator-dashboard/',procurement:'/customer-procurement-dashboard/',store:'/customer-store-dashboard/',finance:'/customer-finance/'})){assert.equal(menu(payload,{path}).role,role);}
  assert.equal(menu(payload,{search:'?roleContext=bank'}).role,'admin');
 });
+
+test('technician sidebar: Dashboard entry reads My Job Cards (no duplicate)',()=>{
+ const tech=menu({type:'staff',roleName:'Technician'});
+ assert.equal(tech.rows.filter(r=>r.label==='My Job Cards').length,1);
+ assert.ok(!tech.rows.some(r=>r.label==='Dashboard'));
+ assert.equal(tech.rows.find(r=>r.label==='My Job Cards').href,'/technician-job-cards/');
+});

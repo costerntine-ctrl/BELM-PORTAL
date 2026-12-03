@@ -71,8 +71,9 @@
    const entries=[['System Settings','/settings-manager/','settings'],['Users & Roles','/roles-manager/?module=settings','roles'],['Checklist Templates','/checklist-manager/?module=settings','checklist-templates'],['Notification Configuration','/coordinator/notifications/?module=settings','settings'],['Activity Log','/reports-manager/?view=activity&module=settings','activity-log']];
    return [...entries.filter(([, ,page])=>accountRole==='admin'||!grantedPages||grantedPages.includes(page)).map(([label,href])=>entry(label,href,'System Settings')),entry(rolePreview?'← Admin Dashboard':'Back to Main Menu',rolePreview?adminHome:'/portal-v2/','Navigation')];
   }
-  const rows=[...(rolePreview?[entry('← Admin Dashboard',adminHome,'Navigation')]:[]),entry('Dashboard',home)];
+  const rows=[...(rolePreview?[entry('← Admin Dashboard',adminHome,'Navigation')]:[]),role==='technician'?entry('My Job Cards','/technician-job-cards/'):entry('Dashboard',home)];
   for(const [label,href,page,department,modeRole] of menus[customer?'customer':'belm'][role]||[]){
+   if(role==='technician'&&label==='My Job Cards')continue;
    if(!customer&&accountRole!=='admin'&&page&&grantedPages&&!grantedPages.includes(page))continue;
    if(customer&&departmentStates&&departmentStates[department]==='REMOVED')continue;
    if(customer&&modeState&&modeRole==='settings'&&modeState.customerSettings?.available===false)continue;

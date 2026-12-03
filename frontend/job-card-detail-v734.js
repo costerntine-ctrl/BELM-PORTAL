@@ -234,7 +234,7 @@
     if(jobClosed(j)){f.innerHTML='<p class="warn">This Job Card is '+esc(String(j.status||'').replaceAll('_',' ').toLowerCase())+' — it can be changed only if the reviewer returns it.</p>';panel.appendChild(f);return}
     if(!j.received_at){
       f.innerHTML='<p class="warn">'+(per.proxy?'The Technician has not accepted yet. You can accept on the Technician\'s behalf, then record the work.':'Accept this Job Card first, then you can start diagnosis and write reports.')+'</p><div class="row"><button type="button" class="go" data-accept>'+(per.proxy?'Accept for Technician':'Accept Job Card')+'</button></div>'+msg;
-      f.querySelector('[data-accept]').onclick=async()=>{const m=f.querySelector('.msg');try{m.textContent='Accepting…';await request('/api/breakdown-workflow/job-receive/'+encodeURIComponent(j.id),{method:'PUT',body:'{}'});onSaved(1)}catch(err){m.style.color='#ff8a80';m.textContent=err.message}};
+      f.querySelector('[data-accept]').onclick=async()=>{const m=f.querySelector('.msg');try{m.textContent='Accepting…';await request('/api/breakdown-workflow/job-receive/'+encodeURIComponent(j.id),{method:'PUT',body:'{}'});onSaved(2)}catch(err){m.style.color='#ff8a80';m.textContent=err.message}};
       panel.appendChild(f);return}
     let build;
     if(label==='Diagnosis'){
@@ -304,7 +304,7 @@
       const i=Number(b.dataset.jcStep),label=st[i].label;
       if(label==='Received'&&per.canReceive){
         if(!confirm('Accept this Job Card?'))return;
-        try{await request(`/api/breakdown-workflow/job-receive/${encodeURIComponent(j.id)}`,{method:'PUT',body:'{}'});refreshParent();await open({id:j.id})}catch(e){alert(e.message)}
+        try{await request(`/api/breakdown-workflow/job-receive/${encodeURIComponent(j.id)}`,{method:'PUT',body:'{}'});refreshParent();await open({id:j.id});document.querySelector('#belmJobCardDetailDialog [data-jc-step="2"]')?.click()}catch(e){alert(e.message)}
         return;
       }
       if(label==='Dispatched'&&per.canDispatch){box.querySelector('[data-jc-dispatch]')?.click();return}
@@ -321,7 +321,7 @@
       if(act){const a=document.createElement('button');a.type='button';a.className='belm-jc-step-action';a.textContent=act.text;a.onclick=act.run;panel.appendChild(a)}
     }));
     box.querySelector('[data-jc-receive]')?.addEventListener('click',async()=>{
-      try{await request(`/api/breakdown-workflow/job-receive/${encodeURIComponent(j.id)}`,{method:'PUT',body:'{}'});refreshParent();await open({id:j.id})}catch(e){alert(e.message)}
+      try{await request(`/api/breakdown-workflow/job-receive/${encodeURIComponent(j.id)}`,{method:'PUT',body:'{}'});refreshParent();await open({id:j.id});document.querySelector('#belmJobCardDetailDialog [data-jc-step="2"]')?.click()}catch(e){alert(e.message)}
     });
     box.querySelector('[data-jc-cancel]')?.addEventListener('click',async()=>{
       const reason=prompt('Reason for cancelling this Job Card:');if(!reason?.trim())return;

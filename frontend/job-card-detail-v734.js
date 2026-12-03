@@ -116,6 +116,7 @@
       dialog.belm-jc-detail-dialog .belm-jc-step-panel{margin-top:12px;padding:12px 14px;border:1px solid var(--jc-line);border-left:4px solid #f2c200;border-radius:10px;background:var(--jc-panel);color:var(--jc-ink)}
       dialog.belm-jc-detail-dialog .belm-jc-step-panel h4{margin:0 0 6px;font-size:15px}
       dialog.belm-jc-detail-dialog .belm-jc-step-text{white-space:pre-wrap;font:inherit;margin:6px 0 0;color:var(--jc-ink)}
+      dialog.belm-jc-detail-dialog .belm-jc-step-action{margin-top:10px;background:#f2c200;color:#14243a;border:0;border-radius:10px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer}
       dialog.belm-jc-detail-dialog .belm-jc-step-empty,dialog.belm-jc-detail-dialog .belm-jc-step-by{color:var(--jc-mute);margin:6px 0 0}
     `;
     document.head.appendChild(s);
@@ -247,6 +248,13 @@
       box.querySelectorAll('[data-jc-step]').forEach(x=>x.classList.toggle('selected',x===b));
       const panel=box.querySelector('#belmJcStepPanel'),det=stepDetail(i,data);
       panel.hidden=false;panel.innerHTML=`<h4>${esc(det.title)}</h4>${det.html}`;
+      /* Workflow action for the step (same actions the footer buttons perform). */
+      const workSteps=['Diagnosis','Diagnosis Report','Repair / Action','Testing'];
+      let act=null;
+      if(workSteps.includes(label)&&per.canWork)act={text:`Open Job Report – ${label}`,run:()=>box.querySelector('[data-jc-work]')?.click()};
+      else if(label==='Completed'&&per.canWork)act={text:'Open Job Report – finish & submit',run:()=>box.querySelector('[data-jc-work]')?.click()};
+      else if(label==='Dispatched'&&per.canDispatch)act={text:'Technician Dispatch',run:()=>box.querySelector('[data-jc-dispatch]')?.click()};
+      if(act){const a=document.createElement('button');a.type='button';a.className='belm-jc-step-action';a.textContent=act.text;a.onclick=act.run;panel.appendChild(a)}
     }));
     box.querySelector('[data-jc-receive]')?.addEventListener('click',async()=>{
       try{await request(`/api/breakdown-workflow/job-receive/${encodeURIComponent(j.id)}`,{method:'PUT',body:'{}'});refreshParent();await open({id:j.id})}catch(e){alert(e.message)}

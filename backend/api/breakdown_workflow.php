@@ -112,6 +112,22 @@ function bw_case_access(array $ctx, string $caseId): array {
     return $case;
 }
 
+// BELM Admin / Super Admin / Workshop Manager may record Job Card steps ON BEHALF of the assigned
+// Technician (e.g. when the Technician has no device). The record is stored under the assigned
+// Technician and the activity history states who entered it.
+function bw_apply_proxy_technician(array &$ctx, array $job): bool {
+    if (bw_is_technician_actor($ctx) || ($ctx['kind'] ?? '') !== 'belm') return false;
+    $role = strtolower(trim((string)($ctx['role'] ?? '')));
+    if (!in_array($role, ['super admin','admin','administrator','workshop manager','engineer'], true)) return false;
+    $techId = trim((string)($job['technician_id'] ?? ''));
+    if ($techId === '') json_error('Assign a Technician to this Job Card first.', 409);
+    $ctx['proxyBy'] = (string)($ctx['actorName'] ?? 'BELM');
+    $ctx['actorId'] = $techId;
+    $ctx['actorName'] = trim((string)($job['technician_name'] ?? '')) ?: 'Technician';
+    $ctx['isTechnician'] = true;
+    return true;
+}
+
 function bw_is_technician_actor(array $ctx): bool {
     return !empty($ctx['isTechnician'])
         || $ctx['kind'] === 'customer-tech'
@@ -1625,6 +1641,7 @@ if ($method === 'PUT' && $action === 'job-receive' && $id !== '') {
     $job=$stmt->fetch();
     if(!$job) json_error('Job Card not found.',404);
     $receiveCase=bw_case_access($ctx,(string)$job['case_id']);
+    $proxyBy=bw_apply_proxy_technician($ctx,$job)?($ctx['proxyBy']??''):'';
     if(!bw_is_technician_actor($ctx)) json_error('Only the assigned Technician can accept this Job Card.',403);
     bw_require_assigned_job($ctx,$job);
     $status=strtoupper(trim((string)($job['status']??'')));
@@ -1645,6 +1662,7 @@ if ($method === 'PUT' && $action === 'job-receive' && $id !== '') {
     $current=db()->prepare('SELECT received_at,status FROM digital_job_cards WHERE id=?');
     $current->execute([$id]); $state=$current->fetch();
     if(empty($state['received_at'])) json_error('Job Card cannot be received in its current state.',409);
+    if($proxyBy!=='') bw_log((string)$job['case_id'],strtoupper(trim((string)($job['current_stage']??'')))?:'DIAGNOSIS','BELM','Recorded on behalf of Technician','Entered by '.$proxyBy.' for '.($ctx['actorName']??'the assigned Technician'),$ctx);
     json_out(['ok'=>true,'firstReceive'=>(bool)$accepted,'receivedAt'=>$state['received_at'],'status'=>$state['status'],'process'=>'RECEIVED']);
 }
 
@@ -1656,6 +1674,7 @@ if ($method === 'PUT' && $action === 'job-open' && $id !== '') {
     $job=$stmt->fetch();
     if(!$job) json_error('Job Card not found.',404);
     bw_case_access($ctx,(string)$job['case_id']);
+    $proxyBy=bw_apply_proxy_technician($ctx,$job)?($ctx['proxyBy']??''):'';
     if(!bw_is_technician_actor($ctx)) json_error('Only the assigned Technician can open this Job Card.',403);
     bw_require_assigned_job($ctx,$job);
     if(empty($job['received_at'])) json_error('Receive / acknowledge the Job Card before starting diagnosis.',409);
@@ -1670,11 +1689,13 @@ if ($method === 'PUT' && $action === 'job-open' && $id !== '') {
             bw_log((string)$job['case_id'],$stage?:'DIAGNOSIS','Technician','Technician opened Job Card',null,$ctx);
         }
     }
+    if($proxyBy!=='') bw_log((string)$job['case_id'],strtoupper(trim((string)($job['current_stage']??'')))?:'DIAGNOSIS','BELM','Recorded on behalf of Technician','Entered by '.$proxyBy.' for '.($ctx['actorName']??'the assigned Technician'),$ctx);
     json_out(['ok'=>true,'firstOpen'=>$firstOpen,'process'=>'DIAGNOSIS']);
 }
 
 if ($method === 'PUT' && $action === 'job-report' && $id !== '') {
     $stmt=db()->prepare('SELECT jc.* FROM digital_job_cards jc JOIN breakdown_cases bc ON bc.id=jc.case_id WHERE jc.id=?'); $stmt->execute([$id]); $job=$stmt->fetch(); if(!$job)json_error('Job Card not found.',404); $case=bw_case_access($ctx,$job['case_id']);
+    $proxyBy=bw_apply_proxy_technician($ctx,$job)?($ctx['proxyBy']??''):'';
     if($ctx['kind']==='customer' && $ctx['role']!=='technician') json_error('Technician report must be saved from a Technician login.',403);
     $isTechActor=!empty($ctx['isTechnician']) || ($ctx['kind']==='customer' && $ctx['role']==='technician');
     if(!$isTechActor) json_error('Only a Technician can save the technical Job Card report.',403);
@@ -1790,6 +1811,7 @@ Open Breakdown Workflow to approve or reject.");
             );
         } catch(Throwable $e) {}
     }
+    if($proxyBy!=='') bw_log((string)$job['case_id'],strtoupper(trim((string)($job['current_stage']??'')))?:'DIAGNOSIS','BELM','Recorded on behalf of Technician','Entered by '.$proxyBy.' for '.($ctx['actorName']??'the assigned Technician'),$ctx);
     json_out([
         'ok'=>true,
         'repeatIssue'=>$repeat,

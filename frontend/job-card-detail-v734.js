@@ -227,13 +227,13 @@
       repeatIssue:Boolean(Number(j.repeat_issue||0)),requiredSpare:'',requiredSpareQty:1,complete:false
     },over||{}));
   }
-  function stepForm(label,j,panel,onSaved){
+  function stepForm(label,j,panel,per,onSaved){
     ensureFormStyle();
     const f=document.createElement('form');f.className='belm-jc-form';
     const msg='<div class="msg" role="status"></div>';
     if(jobClosed(j)){f.innerHTML='<p class="warn">This Job Card is '+esc(String(j.status||'').replaceAll('_',' ').toLowerCase())+' — it can be changed only if the reviewer returns it.</p>';panel.appendChild(f);return}
     if(!j.received_at){
-      f.innerHTML='<p class="warn">Accept this Job Card first, then you can start diagnosis and write reports.</p><div class="row"><button type="button" class="go" data-accept>Accept Job Card</button></div>'+msg;
+      f.innerHTML='<p class="warn">'+(per.proxy?'The Technician has not accepted yet. You can accept on the Technician\'s behalf, then record the work.':'Accept this Job Card first, then you can start diagnosis and write reports.')+'</p><div class="row"><button type="button" class="go" data-accept>'+(per.proxy?'Accept for Technician':'Accept Job Card')+'</button></div>'+msg;
       f.querySelector('[data-accept]').onclick=async()=>{const m=f.querySelector('.msg');try{m.textContent='Accepting…';await request('/api/breakdown-workflow/job-receive/'+encodeURIComponent(j.id),{method:'PUT',body:'{}'});onSaved(1)}catch(err){m.style.color='#ff8a80';m.textContent=err.message}};
       panel.appendChild(f);return}
     let build;
@@ -295,8 +295,8 @@
       <div class="belm-jc-detail-actions">
         <button type="button" class="belm-jc-btn-close" data-jc-close>Close</button>
         ${per.canDispatch?'<button type="button" class="belm-jc-btn-dispatch" data-jc-dispatch>Technician Dispatch</button>':''}
-        ${per.canReceive?'<button type="button" class="belm-jc-btn-main" data-jc-receive>Accept Job Card</button>':''}
-        ${per.canWork?'<button type="button" class="belm-jc-btn-main" data-jc-work>Open Job Report</button>':''}
+        ${per.canReceive?'<button type="button" class="belm-jc-btn-main" data-jc-receive>'+(per.proxy?'Accept for Technician':'Accept Job Card')+'</button>':''}
+        ${per.canWork&&!per.proxy?'<button type="button" class="belm-jc-btn-main" data-jc-work>Open Job Report</button>':''}
         ${per.canCancel?'<button type="button" class="belm-jc-btn-cancel" data-jc-cancel>Cancel Job Card</button>':''}
       </div>`;
     box.querySelectorAll('[data-jc-close]').forEach(b=>b.onclick=()=>d.close());
@@ -315,7 +315,7 @@
       const workSteps=['Diagnosis','Diagnosis Report','Repair / Action','Testing'];
       let act=null;
       if((workSteps.includes(label)||label==='Completed')&&per.canWork){
-        stepForm(label,j,panel,async(next)=>{refreshParent();await open({id:j.id});const idx=Math.min(Number(next),st.length-1);document.querySelector(`#belmJobCardDetailDialog [data-jc-step="${idx}"]`)?.click()});
+        stepForm(label,j,panel,per,async(next)=>{refreshParent();await open({id:j.id});const idx=Math.min(Number(next),st.length-1);document.querySelector(`#belmJobCardDetailDialog [data-jc-step="${idx}"]`)?.click()});
       }
       else if(label==='Dispatched'&&per.canDispatch)act={text:'Technician Dispatch',run:()=>box.querySelector('[data-jc-dispatch]')?.click()};
       if(act){const a=document.createElement('button');a.type='button';a.className='belm-jc-step-action';a.textContent=act.text;a.onclick=act.run;panel.appendChild(a)}

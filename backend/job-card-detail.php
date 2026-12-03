@@ -177,14 +177,17 @@ $job['fleetNumber'] = (string)($job['fleet_number'] ?? '');
 $job['serialNumber'] = (string)($job['serial_number'] ?? '');
 $job['requestedBy'] = trim((string)($job['issued_by_name'] ?? '')) ?: trim((string)($job['generated_by_name'] ?? '')) ?: 'BELM / Customer';
 
+// Admin / Super Admin / Workshop Manager may act for the assigned Technician (not for unassigned cards).
+$jcProxy = ($ctx['kind']==='belm') && empty($ctx['isTechnician']) && in_array(strtolower((string)($ctx['role']??'')),['super admin','admin','administrator','workshop manager','engineer'],true) && trim((string)($job['technician_id']??''))!=='';
 json_out([
     'job'=>$job,
     'events'=>$events,
     'spares'=>$spares,
     'permissions'=>[
         'canCancel'=>jc_detail_can_cancel($ctx,$job),
-        'canReceive'=>!empty($ctx['isTechnician']) && !in_array(strtoupper((string)$job['status']), ['RECEIVED','IN_PROGRESS','WAITING_FOR_PARTS','PENDING_APPROVAL','COMPLETED','CANCELLED'], true),
-        'canWork'=>!empty($ctx['isTechnician']) && !in_array(strtoupper((string)$job['status']), ['PENDING_APPROVAL','COMPLETED','CANCELLED'], true),
+        'canReceive'=>(!empty($ctx['isTechnician']) || $jcProxy) && !in_array(strtoupper((string)$job['status']), ['RECEIVED','IN_PROGRESS','WAITING_FOR_PARTS','PENDING_APPROVAL','COMPLETED','CANCELLED'], true),
+        'canWork'=>(!empty($ctx['isTechnician']) || $jcProxy) && !in_array(strtoupper((string)$job['status']), ['PENDING_APPROVAL','COMPLETED','CANCELLED'], true),
+        'proxy'=>$jcProxy,
         'canDispatch'=>empty($ctx['isTechnician']) && $ctx['kind']==='belm',
     ],
 ]);

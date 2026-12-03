@@ -483,6 +483,14 @@
       if(current?.tagName!=='A'){const link=document.createElement('a');link.className='belm-shared-view-v827';link.textContent='View Details';link.href=url.pathname+url.search;link.addEventListener('click',event=>event.stopPropagation());current?.replaceWith(link);}else if(current.getAttribute('href')!==url.pathname+url.search)current.href=url.pathname+url.search;
       if(card.classList.contains('belm-shared-actions-open'))card.classList.remove('belm-shared-actions-open');
     }
+    else if(machineId&&(localStorage.getItem('belm_admin_token')||localStorage.getItem('belm_tech_token'))){
+      /* BELM staff: View Details opens the machine's Maintenance page (Machine Check-up, Job Card, Report History, Machine Parts, Edit/Delete Machine, Machine Status). */
+      const href='/customers-manager/?view=maintenance&machine='+encodeURIComponent(machineId);
+      const current=summary.querySelector('.belm-shared-view-v827');
+      if(current&&current.tagName!=='A'){const link=document.createElement('a');link.className='belm-shared-view-v827';link.textContent='View Details';link.href=href;link.target='_top';link.addEventListener('click',event=>event.stopPropagation());current.replaceWith(link);}
+      else if(current&&current.getAttribute('href')!==href)current.href=href;
+      if(card.classList.contains('belm-shared-actions-open'))card.classList.remove('belm-shared-actions-open');
+    }
     renderDrawer(card, drawer, actions, primary);
   }
 

@@ -102,6 +102,21 @@
         dialog.belm-jc-detail-dialog .belm-jc-detail-scroll{max-height:calc(94vh - 150px)!important}
         dialog.belm-jc-detail-dialog .belm-jc-job-facts{grid-template-columns:1fr!important}
       }
+    
+      /* V860: readable colours in light and dark; clickable timeline steps. */
+      dialog.belm-jc-detail-dialog{--jc-bg:#fff;--jc-ink:#14243a;--jc-mute:#4b5d73;--jc-line:#cfd8e3;--jc-panel:#f1f5f9}
+      html[data-theme="dark"] dialog.belm-jc-detail-dialog{--jc-bg:#0f1c2e;--jc-ink:#f1f5f9;--jc-mute:#b6c4d6;--jc-line:#33465e;--jc-panel:#16253a}
+      dialog.belm-jc-detail-dialog .belm-jc-detail-scroll{background:var(--jc-bg)!important}
+      dialog.belm-jc-detail-dialog .belm-jc-detail-scroll,dialog.belm-jc-detail-dialog .belm-jc-detail-section,dialog.belm-jc-detail-dialog .belm-jc-detail-job{color:var(--jc-ink)!important}
+      dialog.belm-jc-detail-dialog .belm-jc-step b,dialog.belm-jc-detail-dialog .belm-jc-activity-item b,dialog.belm-jc-detail-dialog .belm-jc-job-fact b,dialog.belm-jc-detail-dialog .belm-jc-detail-section h3,dialog.belm-jc-detail-dialog .belm-jc-detail-job h3{color:var(--jc-ink)!important;opacity:1!important}
+      dialog.belm-jc-detail-dialog .belm-jc-step small,dialog.belm-jc-detail-dialog .belm-jc-activity-item p,dialog.belm-jc-detail-dialog .belm-jc-activity-item small,dialog.belm-jc-detail-dialog .belm-jc-job-fact span{color:var(--jc-mute)!important;opacity:1!important}
+      dialog.belm-jc-detail-dialog .belm-jc-step-btn{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:transparent;border:1px solid transparent;border-radius:10px;padding:6px 8px;font:inherit;cursor:pointer}
+      dialog.belm-jc-detail-dialog .belm-jc-step-btn:hover,dialog.belm-jc-detail-dialog .belm-jc-step-btn:focus-visible{background:var(--jc-panel);border-color:var(--jc-line);outline:none}
+      dialog.belm-jc-detail-dialog .belm-jc-step-btn.selected{background:var(--jc-panel);border-color:#f2c200}
+      dialog.belm-jc-detail-dialog .belm-jc-step-panel{margin-top:12px;padding:12px 14px;border:1px solid var(--jc-line);border-left:4px solid #f2c200;border-radius:10px;background:var(--jc-panel);color:var(--jc-ink)}
+      dialog.belm-jc-detail-dialog .belm-jc-step-panel h4{margin:0 0 6px;font-size:15px}
+      dialog.belm-jc-detail-dialog .belm-jc-step-text{white-space:pre-wrap;font:inherit;margin:6px 0 0;color:var(--jc-ink)}
+      dialog.belm-jc-detail-dialog .belm-jc-step-empty,dialog.belm-jc-detail-dialog .belm-jc-step-by{color:var(--jc-mute);margin:6px 0 0}
     `;
     document.head.appendChild(s);
   }
@@ -175,17 +190,37 @@
 
   function fact(label,value){return `<div class="belm-jc-job-fact"><span>${esc(label)}</span><b>${esc(value||'—')}</b></div>`}
 
+  function stepHint(label,per){
+    if(label==='Received')return per.canReceive?'Click to receive this Job Card':'Show receive details';
+    return 'Click to show '+label.toLowerCase();
+  }
+  function stepDetail(i,data){
+    const j=data.job||{},ev=data.events||[],st=steps(data)[i];
+    const when=st.time?`<small>${esc(fmt(st.time))}</small>`:'<small>Not done yet</small>';
+    const text=v=>String(v||'').trim()?`<pre class="belm-jc-step-text">${esc(String(v).trim())}</pre>`:'<p class="belm-jc-step-empty">Nothing recorded for this step yet.</p>';
+    const by=terms=>{const e=lastEventMatch(ev,terms);return e?`<p class="belm-jc-step-by">${esc(e.actor_name||e.department||'System')} · ${esc(fmt(e.created_at))}</p>`:''};
+    switch(st.label){
+      case 'Dispatched':return {title:'Dispatched',html:`${when}<p>Job Card ${esc(j.jobCardNo||j.job_card_no||'')} assigned to <b>${esc(j.technicianName||'—')}</b>.</p>${text(j.instruction||j.fault_description||j.title)}`};
+      case 'Received':return {title:'Received',html:`${when}<p>${st.time?`Received by <b>${esc(j.technicianName||'technician')}</b>.`:'Technician has not received this Job Card yet.'}</p>`};
+      case 'Diagnosis':return {title:'Diagnosis',html:`${when}${text(j.diagnosis)}${by(['DIAGNOSIS'])}`};
+      case 'Diagnosis Report':return {title:'Diagnosis Report',html:`${when}${text(j.diagnosis)}${by(['DIAGNOSIS REPORT'])}`};
+      case 'Repair / Action':return {title:'Repair / Action',html:`${when}${text(j.work_done)}${by(['REPAIR','WORK DONE'])}`};
+      case 'Testing':return {title:'Testing',html:`${when}${text(j.test_result)}${by(['TESTING','TEST'])}`};
+      default:return {title:'Completed',html:`${when}${text(j.completion_note||j.test_result)}${by(['COMPLETED','APPROVED'])}`};
+    }
+  }
+
   function render(data){
     const d=ensureDialog(),box=d.querySelector('#belmJcDetailContent'),j=data.job||{},per=data.permissions||{};
     const st=steps(data);
-    const timeline=st.map(s=>`<div class="belm-jc-step ${s.state}"><span class="belm-jc-dot"></span><div><b>${esc(s.label)}</b>${s.time?`<small>${esc(fmt(s.time))}</small>`:''}</div></div>`).join('');
+    const timeline=st.map((s,i)=>`<button type="button" class="belm-jc-step belm-jc-step-btn ${s.state}" data-jc-step="${i}" title="${esc(stepHint(s.label,per))}"><span class="belm-jc-dot"></span><div><b>${esc(s.label)}</b>${s.time?`<small>${esc(fmt(s.time))}</small>`:''}</div></button>`).join('');
     const modelSerial=[j.brand,j.model].filter(Boolean).join(' ')+(j.serialNumber?` · ${j.serialNumber}`:'');
     const machineLine=[j.customerName,j.machineLabel,j.fleetNumber?`(${j.fleetNumber})`:null].filter(Boolean).join(' · ');
     box.className='';
     box.innerHTML=`<div class="belm-jc-detail-head"><div><h2>${esc(j.jobCardNo||j.job_card_no||'Job Card')}</h2><p>${esc(machineLine)}</p></div><button type="button" class="belm-jc-detail-close" data-jc-close>×</button></div>
       <div class="belm-jc-detail-scroll">
         <div class="belm-jc-detail-grid">
-          <section class="belm-jc-detail-section"><h3>PROCESS TIMELINE</h3><div class="belm-jc-timeline">${timeline}</div></section>
+          <section class="belm-jc-detail-section"><h3>PROCESS TIMELINE</h3><div class="belm-jc-timeline">${timeline}</div><div class="belm-jc-step-panel" id="belmJcStepPanel" hidden></div></section>
           <section class="belm-jc-detail-section"><h3>COMMUNICATION / ACTIVITY HISTORY</h3><div class="belm-jc-activity">${activityHtml(data.events||[])}</div></section>
         </div>
         <section class="belm-jc-detail-job"><h3>JOB DETAILS</h3><div class="belm-jc-job-facts">
@@ -201,6 +236,18 @@
         ${per.canCancel?'<button type="button" class="belm-jc-btn-cancel" data-jc-cancel>Cancel Job Card</button>':''}
       </div>`;
     box.querySelectorAll('[data-jc-close]').forEach(b=>b.onclick=()=>d.close());
+    box.querySelectorAll('[data-jc-step]').forEach(b=>b.addEventListener('click',async()=>{
+      const i=Number(b.dataset.jcStep),label=st[i].label;
+      if(label==='Received'&&per.canReceive){
+        if(!confirm('Receive this Job Card?'))return;
+        try{await request(`/api/breakdown-workflow/job-receive/${encodeURIComponent(j.id)}`,{method:'PUT',body:'{}'});refreshParent();await open({id:j.id})}catch(e){alert(e.message)}
+        return;
+      }
+      if(label==='Dispatched'&&per.canDispatch){box.querySelector('[data-jc-dispatch]')?.click();return}
+      box.querySelectorAll('[data-jc-step]').forEach(x=>x.classList.toggle('selected',x===b));
+      const panel=box.querySelector('#belmJcStepPanel'),det=stepDetail(i,data);
+      panel.hidden=false;panel.innerHTML=`<h4>${esc(det.title)}</h4>${det.html}`;
+    }));
     box.querySelector('[data-jc-receive]')?.addEventListener('click',async()=>{
       try{await request(`/api/breakdown-workflow/job-receive/${encodeURIComponent(j.id)}`,{method:'PUT',body:'{}'});refreshParent();await open({id:j.id})}catch(e){alert(e.message)}
     });

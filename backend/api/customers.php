@@ -317,6 +317,7 @@ if ($method === 'GET' && $action === 'cwm-overview') {
             'email' => $c['email'],
             'phone' => $c['phone'],
             'address' => $c['address'],
+            'logoData' => $c['logo_data'] ?? null,
             'isActive' => !empty($c['is_active']),
             // "Independent" = self-service (BELM is NOT the Service Provider).
             'selfServiceEnabled' => !empty($c['is_machinery_admin']),
@@ -371,7 +372,7 @@ if ($method === 'GET' && !$action) {
         : null;
     if (($user['roleName'] ?? '') === 'Technician') {
         $stmt = db()->prepare(
-            'SELECT id, name, email, phone, address, tin_number, vrn, is_active, is_machinery_admin, privacy_preferences
+            'SELECT id, name, email, phone, address, logo_data, tin_number, vrn, is_active, is_machinery_admin, privacy_preferences
              FROM customers
              WHERE id = ? AND deleted_at IS NULL AND is_active = 1'
         );
@@ -926,6 +927,23 @@ if ($method === 'PUT' && $action === 'reset-password') {
         'recoveryCode' => $recoveryCode,
         'loginUrl' => customer_portal_url($resetCustomer['portal_link'], $resetCustomer['email']),
     ]);
+}
+
+// Customer photo / logo shown on the customer card. A small browser-resized image (data URL).
+if ($method === 'PUT' && $action === 'logo') {
+    require_page_access($user, 'customers');
+    $b = body();
+    $logo = $b['logoData'] ?? null;
+    if ($logo !== null && $logo !== '') {
+        $logo = (string)$logo;
+        if (!preg_match('#^data:image/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$#', $logo)) json_error('Select a PNG, JPG or WebP image.', 422);
+        if (strlen($logo) > 400000) json_error('Image is too large. Use a smaller logo.', 422);
+    } else { $logo = null; }
+    $stmt = db()->prepare('UPDATE customers SET logo_data = ? WHERE id = ? AND deleted_at IS NULL');
+    $stmt->execute([$logo, $id]);
+    if ($stmt->rowCount() === 0) json_error('Customer not found.', 404);
+    log_activity($user, 'customer-logo-changed', 'customer', $id, ['removed' => $logo === null]);
+    json_out(['ok' => true, 'logoData' => $logo]);
 }
 
 if ($method === 'PUT' && $action === 'user-limit') {

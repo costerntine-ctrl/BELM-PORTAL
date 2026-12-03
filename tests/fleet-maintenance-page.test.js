@@ -38,15 +38,20 @@ const company = {
   ],
 };
 
-test('fleet lists individual machines and searches by the selected machine', () => {
-  const html = mount('', [company]).customerGrid.innerHTML;
-  assert.equal((html.match(/class="fleet-machine-card"/g) || []).length, 2);
-  assert.match(html, /view=maintenance&machine=m1/);
-  assert.match(html, /view=maintenance&machine=m2/);
-  assert.match(html, /Tyres inspected/);
-  assert.match(html, /data-fleet-report-pause/);
-  assert.doesNotMatch(html, /Manage Customer|View Customer Machine/);
-  assert.doesNotMatch(mount('', [company], false, 'RS-2').customerGrid.innerHTML, /machine=m1/);
+test('fleet lists one card per customer with upper-case name/location, logo upload and View Customer Machine', () => {
+  const withAddress = { ...company, address: 'Mombasa Road, Dar es Salaam' };
+  const html = mount('', [withAddress]).customerGrid.innerHTML;
+  assert.equal((html.match(/class="fleet-customer-card"/g) || []).length, 1);
+  assert.match(html, />COMPANY A</);
+  assert.match(html, />MOMBASA ROAD, DAR ES SALAAM</);
+  assert.match(html, /Upload Photo/);
+  assert.match(html, /data-view-machines="customer-a"/);
+  assert.match(html, /View Customer Machine/);
+  assert.match(html, /2 MACHINES/);
+  assert.doesNotMatch(html, /Manage Customer/);
+  assert.match(mount('', [withAddress], false, 'RS-2').customerGrid.innerHTML, /customer-a/);
+  assert.doesNotMatch(mount('', [withAddress], false, 'nothing-here').customerGrid.innerHTML, /fleet-customer-card/);
+  assert.doesNotMatch(mount('', [withAddress], true).customerGrid.innerHTML, /Upload Photo/);
 });
 
 test('maintenance route scopes actions to its machine and respects account access', () => {
@@ -61,9 +66,7 @@ test('maintenance route scopes actions to its machine and respects account acces
   assert.match(mount('?view=maintenance&machine=other', [company]).machineMaintenancePage.innerHTML, /Machine unavailable/);
 });
 
-test('restricted machine reports do not enter the fleet card markup', () => {
-  const privateCompany = { ...company, machines: [{ ...company.machines[0], privacyMaintenanceAccess: false }] };
-  const html = mount('', [privateCompany]).customerGrid.innerHTML;
-  assert.match(html, /Reports restricted/);
+test('customer card never carries machine report text', () => {
+  const html = mount('', [company]).customerGrid.innerHTML;
   assert.doesNotMatch(html, /Oil checked|Tyres inspected/);
 });

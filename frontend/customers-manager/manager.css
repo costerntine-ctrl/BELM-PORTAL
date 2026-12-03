@@ -1975,3 +1975,13 @@ html.belm-embedded body,html.belm-embedded .shell{
 .fleet-maintenance-summary>.belm-machine-photo-box{display:none!important}
 .fleet-shared-card-slot .belm-shared-actions-v827,.fleet-shared-card-slot .belm-shared-drawer-v838{display:none!important}
 #machineMaintenancePage .fleet-shared-card-slot .belm-shared-machine-card-v827.belm-shared-machine-card-v827.belm-shared-machine-card-v827.machine-card{margin-inline:0!important}
+
+/* V873 - customer card: logo, upper-case name/location, View Customer Machine */
+.fleet-customer-card{display:flex;flex-direction:column;gap:12px;padding:20px;border:1px solid var(--line,#244b69);border-radius:20px;background:var(--panel,#0b1d31);color:inherit}
+.fleet-customer-logo{position:relative;display:grid;place-items:center;min-height:170px;border-radius:14px;background:#e8eef5;overflow:hidden}
+.fleet-customer-logo img{max-width:88%;max-height:150px;object-fit:contain;display:block}
+.fleet-customer-initials{font:900 44px/1 Inter,Arial,sans-serif;color:#33506d;letter-spacing:.04em}
+.fleet-customer-logo-actions{position:absolute;right:8px;bottom:8px;display:flex;gap:6px}
+.fleet-customer-logo-actions button{border:1px solid rgba(255,255,255,.36);border-radius:8px;background:rgba(3,18,33,.88);color:#fff;padding:7px 10px;font:800 12px Inter,Arial,sans-serif;min-height:36px;cursor:pointer}
+.fleet-customer-name{margin:0;font-size:22px;letter-spacing:.02em;text-transform:uppercase}
+.fleet-customer-location{margin:4px 0 0;font-weight:800;letter-spacing:.05em;text-transform:uppercase;opacity:.8}

@@ -543,6 +543,63 @@
       </div>`;
   }
 
+  function renderCustomerCard(customer) {
+    const machines = customer.machines || [];
+    const attention = machines.filter(machine => ["YELLOW", "ATTENTION", "RED", "CRITICAL"].includes(machine.status)).length;
+    const name = String(customer.name || "Customer").toUpperCase();
+    const location = String(customer.address || "").trim().toUpperCase() || "LOCATION NOT RECORDED";
+    const initials = escapeHtml(String(customer.name || "C").split(/\s+/).map(part => part[0] || "").join("").slice(0, 3).toUpperCase());
+    const logo = customer.logoData
+      ? `<img src="${escapeHtml(customer.logoData)}" alt="${escapeHtml(name)} logo">`
+      : `<span class="fleet-customer-initials">${initials}</span>`;
+    const canEditLogo = !isTechnicianRole;
+    const logoActions = canEditLogo
+      ? `<div class="fleet-customer-logo-actions"><button type="button" data-customer-logo-pick="${escapeHtml(customer.id)}">${customer.logoData ? "Change Photo" : "Upload Photo"}</button>${customer.logoData ? `<button type="button" data-customer-logo-remove="${escapeHtml(customer.id)}">Remove</button>` : ""}<input type="file" accept="image/*" hidden data-customer-logo-input="${escapeHtml(customer.id)}"></div>`
+      : "";
+    return `<article class="fleet-customer-card" data-customer-id="${escapeHtml(customer.id)}">
+      <header class="machine-card-top fleet-card-heading">
+        <span class="eyebrow">CUSTOMER</span>
+        <span class="fleet-activity ${attention ? "op-GROUNDED" : "op-NORMAL"}">${attention ? `${attention} NEED ATTENTION` : "NORMAL"}</span>
+      </header>
+      <div class="fleet-customer-logo">${logo}${logoActions}</div>
+      <div class="fleet-card-heading"><div><h2 class="fleet-customer-name">${escapeHtml(name)}</h2><p class="fleet-customer-location">${escapeHtml(location)}</p></div></div>
+      <section class="fleet-machine-report" aria-label="Customer machines">
+        <strong>${machines.length} ${machines.length === 1 ? "MACHINE" : "MACHINES"}</strong>
+        <p>${machines.length ? machines.slice(0, 3).map(machine => escapeHtml(machineName(machine))).join(" · ") + (machines.length > 3 ? ` · +${machines.length - 3} MORE` : "") : "No machines registered yet."}</p>
+      </section>
+      <button type="button" class="primary fleet-maintenance-link" data-view-machines="${escapeHtml(customer.id)}">View Customer Machine</button>
+    </article>`;
+  }
+
+  function customerLogoFile(file) {
+    return new Promise((resolve, reject) => {
+      if (!file || !String(file.type || "").startsWith("image/")) return reject(new Error("Select an image file."));
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Could not read the image."));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("Could not open the image."));
+        img.onload = () => {
+          const scale = Math.min(1, 320 / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+          canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL("image/png"));
+        };
+        img.src = String(reader.result || "");
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function saveCustomerLogo(customerId, logoData) {
+    await api(`/customers/${encodeURIComponent(customerId)}/logo`, { method: "PUT", body: JSON.stringify({ logoData }) });
+    const customer = customers.find(entry => entry.id === customerId);
+    if (customer) customer.logoData = logoData || null;
+    renderCustomers();
+  }
+
   function renderCustomers() {
     if (machineReportPage) {
       renderMachineReportPage().catch(error => showAlert(error.message, true));
@@ -555,16 +612,17 @@
     }
     const query = document.getElementById("searchInput").value.trim().toLowerCase();
     const filter = document.getElementById("statusFilter").value;
-    const filtered = customers.flatMap(customer => (customer.machines || []).filter(machine => {
-      const searchable = [customer.name, machineName(machine), machine.machineType, machine.fleetNumber, machine.regNumber, machine.serialNumber];
+    const filtered = customers.filter(customer => {
+      const machines = customer.machines || [];
+      const searchable = [customer.name, customer.address, ...machines.flatMap(machine => [machineName(machine), machine.machineType, machine.fleetNumber, machine.regNumber, machine.serialNumber])];
       return searchable.some(value => String(value || "").toLowerCase().includes(query))
-        && (!filter || (filter === "ATTENTION" && isAttention(machine.status))
+        && (!filter || (filter === "ATTENTION" && machines.some(machine => isAttention(machine.status)))
           || (filter === "ACTIVE" && Number(customer.isActive) === 1)
           || (filter === "INACTIVE" && Number(customer.isActive) !== 1));
-    }).map(machine => ({ customer, machine })));
+    });
     fleetGrid.innerHTML = filtered.length
-      ? filtered.map(({ customer, machine }) => renderFleetCard(customer, machine)).join("")
-      : '<p class="empty">No machines match these filters.</p>';
+      ? filtered.map(renderCustomerCard).join("")
+      : '<p class="empty">No customers match these filters.</p>';
   }
 
   function advanceFleetReport(panel) {
@@ -579,7 +637,14 @@
     panel.querySelector("[data-fleet-report-date]").textContent = report.date ? formatDateTime(report.date) : "";
   }
 
-  fleetGrid.addEventListener("click", event => {
+  fleetGrid.addEventListener("click", async event => {
+    const pick = event.target.closest("[data-customer-logo-pick]");
+    if (pick) { pick.parentElement.querySelector("[data-customer-logo-input]")?.click(); return; }
+    const remove = event.target.closest("[data-customer-logo-remove]");
+    if (remove) {
+      try { await saveCustomerLogo(remove.dataset.customerLogoRemove, null); } catch (error) { showAlert(error.message, true); }
+      return;
+    }
     const next = event.target.closest("[data-fleet-report-next]");
     if (next) advanceFleetReport(next.closest("[data-fleet-reports]"));
     const button = event.target.closest("[data-fleet-report-pause]");
@@ -587,6 +652,13 @@
     const paused = button.getAttribute("aria-pressed") === "true";
     button.setAttribute("aria-pressed", String(!paused));
     button.textContent = paused ? "Pause updates" : "Resume updates";
+  });
+
+  fleetGrid.addEventListener("change", async event => {
+    const input = event.target.closest("[data-customer-logo-input]");
+    if (!input || !input.files?.[0]) return;
+    try { await saveCustomerLogo(input.dataset.customerLogoInput, await customerLogoFile(input.files[0])); }
+    catch (error) { showAlert(error.message, true); }
   });
 
   if (!maintenancePage && !machineReportPage) {

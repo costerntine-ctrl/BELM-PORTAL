@@ -105,6 +105,7 @@ switch($resource){
         if(isset($segments[2])&&$segments[2]==='registration-sync')dispatch('customers.php',['action'=>'registration-sync','id'=>$segments[1]]);
         if(isset($segments[2])&&$segments[2]==='reset-password')dispatch('customers.php',['action'=>'reset-password','id'=>$segments[1]]);
         if(isset($segments[2])&&$segments[2]==='user-limit')dispatch('customers.php',['action'=>'user-limit','id'=>$segments[1]]);
+        if(isset($segments[2])&&$segments[2]==='logo')dispatch('customers.php',['action'=>'logo','id'=>$segments[1]]);
         if(isset($segments[2])&&$segments[2]==='machinery-admin')dispatch('customers.php',['action'=>'machinery-admin','id'=>$segments[1]]);
         if(isset($segments[2])&&$segments[2]==='portal-access')dispatch('customers.php',['action'=>'portal-access','id'=>$segments[1]]);
         if(isset($segments[2])&&$segments[2]==='workshop-module')dispatch('customers.php',['action'=>'workshop-module','id'=>$segments[1]]);

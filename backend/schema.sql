@@ -1915,3 +1915,6 @@ CREATE INDEX IF NOT EXISTS idx_machine_tech_tech ON machine_technician_assignmen
 
 -- Closed (Solved) malfunction alerts are hidden, not deleted.
 ALTER TABLE role_communications ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ NULL;
+
+-- V873 - customer logo / photo shown on the customer card.
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS logo_data TEXT NULL;

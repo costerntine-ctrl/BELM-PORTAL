@@ -177,6 +177,8 @@
   };
 
   function machineLevel(card) {
+    const lv = liveOf(card);
+    if (lv && lv.checkedToday && /^(RED|YELLOW|GREEN)$/.test(lv.condition || '')) return lv.condition.toLowerCase();
     const raw = String(card.dataset.belmEffectiveRange || card.dataset.machineEffectiveRange || card.dataset.belmConditionRange || card.dataset.machineConditionLevel || card.dataset.alertPriority || '').toUpperCase();
     const classes = card.className;
     if (raw.includes('RED') || raw.includes('CRITICAL') || /status-red|range-red|level-red/.test(classes)) return 'red';
@@ -186,6 +188,8 @@
   }
 
   function conditionLabel(card, level) {
+    const lv = liveOf(card);
+    if (lv) return lv.checkedToday && LIVE_LABEL[lv.condition] ? LIVE_LABEL[lv.condition] : 'Not checked today';
     return firstText(card, ['.machine-status', '.belm-customer-condition-badge-v422', '[data-tech-condition-label]', '.op-machine-health>div:nth-child(2)>strong', '.machine-status-pill', '.tech-machine-summary-fact:nth-child(2) b']) ||
       (level === 'red' ? "Red — Don't operate" : level === 'yellow' ? 'Yellow — Attention' : level === 'green' ? 'Green — Normal' : 'Not checked');
   }
@@ -234,6 +238,49 @@
     return name && window.BelmMachineTypes ? { src: window.BelmMachineTypes.imageFor(name), name } : null;
   }
 
+  // ---- Live "today" panel: registration data (left) vs today's check-up + operator on shift (right) ----
+  const liveStore = { data: {}, asked: {}, busy: false };
+  function liveToken() {
+    let t = '';
+    try {
+      const kind = localStorage.getItem('belm_active_account_type');
+      const map = { customer: 'belm_customer_token', operator: 'belm_operator_token', technician: 'belm_tech_token', staff: 'belm_admin_token', admin: 'belm_admin_token' };
+      t = (map[kind] && localStorage.getItem(map[kind])) || '';
+      if (!t) t = localStorage.getItem('belm_admin_token') || localStorage.getItem('belm_tech_token') || localStorage.getItem('belm_customer_token') || localStorage.getItem('belm_operator_token') || '';
+    } catch (e) {}
+    return t;
+  }
+  function cardMachineId(card) { return card.dataset.machineId || card.dataset.belmMachineId || ''; }
+  async function loadLive(cards) {
+    if (liveStore.busy) return;
+    const now = Date.now();
+    const ids = [...new Set(cards.map(cardMachineId).filter(Boolean))].filter((id) => !liveStore.asked[id] || now - liveStore.asked[id] > 60000);
+    const token = liveToken();
+    if (!ids.length || !token) return;
+    liveStore.busy = true;
+    ids.forEach((id) => { liveStore.asked[id] = now; });
+    try {
+      const res = await fetch('/api/machine-live-status?ids=' + encodeURIComponent(ids.join(',')), { headers: { Authorization: 'Bearer ' + token } });
+      if (res.ok) {
+        const body = await res.json();
+        Object.assign(liveStore.data, body.machines || body.data?.machines || {});
+        document.querySelectorAll('.belm-shared-machine-card-v827').forEach(sync);
+      }
+    } catch (e) {}
+    liveStore.busy = false;
+  }
+  function liveOf(card) { return liveStore.data[cardMachineId(card)] || null; }
+  const LIVE_LABEL = { GREEN: 'Green — Normal', YELLOW: 'Yellow — Attention', RED: "Red — Don't operate" };
+
+  function liveHours(card) {
+    const l = liveOf(card); if (!l) return '';
+    if (!l.checkedToday || l.hourMeter === null) return 'Not checked today';
+    return Number(l.hourMeter).toLocaleString('en-US', { maximumFractionDigits: 1 }) + ' h';
+  }
+  function liveOperator(card) {
+    const l = liveOf(card); if (!l) return '';
+    return l.operatorOnShift || 'No operator on shift';
+  }
   function details(card) {
     const generic = [...card.querySelectorAll(':scope>.belm-shared-native-v838>p')].map(text).filter(Boolean).join(' · ');
     return {
@@ -241,10 +288,10 @@
       title: card.dataset.belmMachineTitle || firstText(card, ['.machine-title-row h4', '[data-summary-title]', '.tech-machine-summary h3', '.op-machine-head h2', '.belm-machine-native-head .font-medium', '.belm-machine-native-head h3', '.belm-shared-native-v838>h3', '.belm-shared-native-v838>h2']) || 'Machine',
       meta: card.dataset.belmMachineMeta || firstText(card, ['.machine-title-row+p', '.belm-shared-source-meta', '.tech-machine-summary-meta', '.op-machine-subhead']) || generic || 'Machine details',
       customer: card.dataset.belmMachineCustomer || firstText(card, ['.machine-customer-tag', '[data-summary-customer]', '.tech-machine-summary-fact:first-child b']) || 'Customer',
-      capacity: card.dataset.machineCapacity || firstText(card,['[data-summary-capacity]','[data-machine-capacity]']) || 'Not recorded',
-      hours: card.dataset.machineHours || firstText(card,['[data-summary-hours]','[data-hour-meter]','.op-hour-meter']) || 'Not recorded',
-      location: card.dataset.machineLocation || firstText(card,['[data-summary-location]','[data-machine-location]']) || 'Not recorded',
-      operatorName: card.dataset.machineOperatorName || firstText(card,['[data-summary-operator-name]','[data-machine-operator-name]']) || 'Not assigned',
+      capacity: liveOf(card)?.capacity || card.dataset.machineCapacity || firstText(card,['[data-summary-capacity]','[data-machine-capacity]']) || 'Not recorded',
+      hours: liveHours(card) || card.dataset.machineHours || firstText(card,['[data-summary-hours]','[data-hour-meter]','.op-hour-meter']) || 'Not recorded',
+      location: liveOf(card)?.location || card.dataset.machineLocation || firstText(card,['[data-summary-location]','[data-machine-location]']) || 'Not recorded',
+      operatorName: liveOperator(card) || card.dataset.machineOperatorName || firstText(card,['[data-summary-operator-name]','[data-machine-operator-name]']) || 'Not assigned',
       operator: firstText(card, ['.machine-operator-message strong', '.belm-customer-operator-message-v422 strong', '[data-tech-operator-message]', '.tech-machine-summary-fact:nth-child(3) b', '.op-operator-message strong']) || 'No operator message reported yet.',
       alert: firstText(card, ['.machine-alert-reason', '.belm-customer-condition-copy-v422 strong', '[data-tech-machine-condition-message]', '.tech-machine-summary-fact.alert-box b', '.op-condition-message strong']) || '',
       service: firstText(card, ['.service-due-badge', '.belm-service-due-head-v210 strong', '[data-summary-service]', '.tech-machine-summary-service', '.op-service-head strong']) || 'Service due: not available',
@@ -513,11 +560,11 @@
       <p class="belm-shared-meta-v827" data-shared-meta>Machine details</p>
       <div class="belm-shared-facts-v827">
         <div class="belm-shared-fact-v827"><span>Capacity</span><b data-shared-capacity>Not recorded</b></div>
-        <div class="belm-shared-fact-v827"><span>Hour Meter</span><b data-shared-hours>Not recorded</b></div>
+        <div class="belm-shared-fact-v827"><span>Hour Meter (today)</span><b data-shared-hours>Not recorded</b></div>
         <div class="belm-shared-fact-v827"><span>Location</span><b data-shared-location>Not recorded</b></div>
-        <div class="belm-shared-fact-v827"><span>Operator</span><b data-shared-operatorName>Not assigned</b></div>
+        <div class="belm-shared-fact-v827"><span>Operator on shift</span><b data-shared-operatorName>Not assigned</b></div>
         <div class="belm-shared-fact-v827"><span>Customer</span><b data-shared-customer>Customer</b></div>
-        <div class="belm-shared-fact-v827"><span>Condition</span><b data-shared-condition>Not checked</b></div>
+        <div class="belm-shared-fact-v827"><span>Condition (today)</span><b data-shared-condition>Not checked</b></div>
         <div class="belm-shared-fact-v827"><span>Operator / Message</span><b data-shared-operator>No operator message reported yet.</b></div>
         <div class="belm-shared-fact-v827 belm-shared-alert-v827"><span>Alert</span><b data-shared-alert>No active machine alert.</b></div>
       </div>
@@ -549,7 +596,9 @@
     if(location.pathname==='/portal/dashboard'&&document.querySelector('.belm-customer-machine-card')){
       Array.from(document.querySelectorAll('h1,h2,h3')).filter(el=>String(el.textContent||'').trim()==='Your Job Cards').forEach(heading=>{heading.hidden=true;heading.style.setProperty('display','none','important');const panel=heading.nextElementSibling;if(panel?.querySelector('table')){panel.hidden=true;panel.style.setProperty('display','none','important');}});
     }
-    document.querySelectorAll('.belm-shared-machine-card-v827').forEach(sync);
+    const all = [...document.querySelectorAll('.belm-shared-machine-card-v827')];
+    all.forEach(sync);
+    loadLive(all);
   }
 
   let timer = 0;

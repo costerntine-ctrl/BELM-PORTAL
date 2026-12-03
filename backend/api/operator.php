@@ -71,6 +71,37 @@ if (!$payload || ($payload['type'] ?? '') !== 'operator') json_error('Not authen
 $operatorId = $payload['id'];
 $machineId = $payload['machineId'];
 
+// Multi-machine customers: the Operator may switch to any other active machine of
+// the SAME customer. The choice is sent as X-Operator-Machine and is always
+// validated server-side; otherwise the machine stored in the token is used.
+$__reqMachine = trim((string)($_SERVER['HTTP_X_OPERATOR_MACHINE'] ?? ''));
+if ($__reqMachine !== '' && $__reqMachine !== (string)$machineId) {
+    $__chk = db()->prepare('SELECT id FROM machines WHERE id = ? AND customer_id = ? AND deleted_at IS NULL');
+    $__chk->execute([$__reqMachine, $payload['customerId']]);
+    if ($__chk->fetch()) $machineId = $__reqMachine;
+}
+
+if ($action === 'machines' && $method === 'GET') {
+    $ms = db()->prepare(
+        "SELECT m.id, m.brand, m.model, m.fleet_number, m.serial_number, m.machine_type,
+                (SELECT cr.overall_status FROM checklist_reports cr WHERE cr.machine_id = m.id ORDER BY cr.created_at DESC LIMIT 1) AS last_status
+         FROM machines m WHERE m.customer_id = ? AND m.deleted_at IS NULL
+         ORDER BY m.fleet_number ASC, m.brand ASC, m.model ASC"
+    );
+    $ms->execute([$payload['customerId']]);
+    $rows = [];
+    foreach ($ms->fetchAll() as $r) {
+        $rows[] = [
+            'id' => $r['id'],
+            'label' => trim(($r['brand'] ?? '') . ' ' . ($r['model'] ?? '')) ?: ($r['machine_type'] ?? 'Machine'),
+            'fleetNumber' => $r['fleet_number'] ?? null,
+            'serialNumber' => $r['serial_number'] ?? null,
+            'lastStatus' => $r['last_status'] ?? null,
+        ];
+    }
+    json_out(['machines' => $rows, 'defaultMachineId' => $payload['machineId'], 'selectedMachineId' => $machineId]);
+}
+
 // V_SYNC_AUDIT: Coordinator department removal must block Operator access at the backend.
 require_customer_department((string)$payload['customerId'], 'operator', 'Machine Operator Department');
 

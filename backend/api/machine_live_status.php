@@ -22,8 +22,10 @@ if ($p['type'] === 'staff') {
 } elseif ($p['type'] === 'customer') {
     $u = require_customer_auth(); $where[] = 'm.customer_id=?'; $args[] = (string)$u['id'];
 } elseif ($p['type'] === 'operator') {
-    $s = db()->prepare('SELECT machine_id FROM machine_operators WHERE id=?'); $s->execute([$p['id'] ?? '']); $row = $s->fetch();
-    if (!$row) json_error('Operator unavailable', 401); $where[] = 'm.id=?'; $args[] = $row['machine_id'];
+    $s = db()->prepare('SELECT machine_id, customer_id FROM machine_operators WHERE id=?'); $s->execute([$p['id'] ?? '']); $row = $s->fetch();
+    if (!$row) json_error('Operator unavailable', 401);
+    // Operator may see every machine of his own customer (multi-machine fleets); default = his registered machine.
+    $where[] = '(m.id=? OR m.customer_id=?)'; $args[] = $row['machine_id']; $args[] = $row['customer_id'];
 } else json_error('Not allowed', 403);
 
 $s = db()->prepare('SELECT m.id, m.capacity, m.location FROM machines m WHERE ' . implode(' AND ', $where));

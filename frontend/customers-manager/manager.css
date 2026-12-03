@@ -1963,3 +1963,9 @@ html.belm-embedded body,html.belm-embedded .shell{
 @media(max-width:900px) {
   #machineListDialog[open] .machine-list { grid-template-columns: minmax(0, 1fr) !important; }
 }
+
+.machine-report-hub{margin-top:18px;padding-top:14px;border-top:1px solid var(--line,#2a3b52)}
+.machine-report-hub h2{margin:0 0 10px;font-size:16px}
+.machine-report-hub-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.machine-report-hub-card{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border:1px solid var(--line,#2a3b52);border-radius:12px;text-decoration:none;color:inherit;background:rgba(255,255,255,.04)}
+.machine-report-hub-card:hover{border-color:#f2c200}.machine-report-hub-card strong{font-size:14px}.machine-report-hub-card span{color:#f2c200;font-weight:700;font-size:13px}

@@ -91,11 +91,11 @@
           <button class="icon-close" data-close="reportsDialog" type="button" aria-label="Close">×</button>
         </div>
         <nav class="machine-report-tabs" aria-label="Report type">
-          <a data-report-tab="checklist" target="_blank" rel="noopener">Checklist</a>
-          <a data-report-tab="jobcard" target="_blank" rel="noopener">Job Card / Maintenance</a>
-          <a data-report-tab="daily" target="_blank" rel="noopener">Daily Report</a>
-          <a data-report-tab="operator" target="_blank" rel="noopener">Operator Report</a>
-          <a data-report-tab="analysis" target="_blank" rel="noopener">Machine Analysis</a>
+          <a data-report-tab="checklist" target="_blank" rel="noopener">Check-up Report → Daily Check List Report</a>
+          <a data-report-tab="jobcard" target="_blank" rel="noopener">Maintenance Report</a>
+          <a data-report-tab="operator" target="_blank" rel="noopener">Operator Reports</a>
+          <a data-report-tab="fuel" target="_blank" rel="noopener">Fuel Consumption Report</a>
+          <a data-report-tab="history" target="_blank" rel="noopener">Report History</a>
         </nav>
         <div class="machine-report-filter">
           <label>Filter

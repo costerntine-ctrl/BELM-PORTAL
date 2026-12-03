@@ -392,12 +392,15 @@
   const maintenancePage = pageParams.get("view") === "maintenance";
   const machineReportPage = pageParams.get("view") === "machine-report";
   const reportTypes = {
-    checklist: "Checklist",
-    jobcard: "Job Card / Maintenance",
+    checklist: "Check-up Report → Daily Check List Report",
+    jobcard: "Maintenance Report",
     daily: "Daily Report",
-    operator: "Operator Report",
+    operator: "Operator Reports",
     analysis: "Machine Analysis",
+    fuel: "Fuel Consumption Report",
+    history: "Report History",
   };
+  const machineReportHubTypes = ["checklist", "jobcard", "operator", "fuel", "history"];
 
   function machineReportWindowUrl(machineId, type) {
     const query = new URLSearchParams({ view: "machine-report", machine: machineId, report: type });
@@ -538,6 +541,12 @@
                 ["Serial", machine.serialNumber], ["Capacity", machine.capacity], ["Location", machine.location]]
               .map(([label, value]) => `<div><dt>${label}</dt><dd>${escapeHtml(value || "—")}</dd></div>`).join("")}
           </dl>
+          <section class="machine-report-hub" aria-label="Machine reports">
+            <h2>Machine Reports</h2>
+            <div class="machine-report-hub-grid">
+              ${maintenanceAllowed ? machineReportHubTypes.map(type => `<a class="machine-report-hub-card" href="${machineReportWindowUrl(machine.id, type)}"><strong>${escapeHtml(reportTypes[type])}</strong><span>Open →</span></a>`).join("") : '<p class="muted">Reports restricted by customer settings.</p>'}
+            </div>
+          </section>
         </section>
       </div>`;
   }
@@ -1633,6 +1642,8 @@
       return;
     }
     const tabLabels = {
+      fuel: "Fuel Consumption Report",
+      history: "Report History",
       checklist: "Checklist Reports",
       jobcard: "Job Card Report / Maintenance Report",
       daily: "Daily Reports",
@@ -1676,6 +1687,30 @@
             <div></div>
           </article>`;
         }).join("") : '<p class="muted">No Operator Reported records found for this machine in this period.</p>';
+        return;
+      }
+
+      if (currentReportTab === "fuel") {
+        const data = await api("/operator-report-centre?type=fuel");
+        const rows = (data.rows || []).filter(row => String(row.machine_id) === String(currentReportMachineId));
+        list.innerHTML = rows.length ? rows.map(row => `<article class="report-item">
+            <div><strong>${escapeHtml(row.detail || "Fuel record")}</strong><span>${formatDateTime(row.report_date)} · Logged by: ${escapeHtml(row.author || "Not recorded")}</span></div>
+            <span class="machine-status GREEN">${escapeHtml(row.status || "RECORDED")}</span><div></div>
+          </article>`).join("") : '<p class="muted">No Fuel Consumption records found for this machine.</p>';
+        return;
+      }
+
+      if (currentReportTab === "history") {
+        const [chk, jcs, ops] = await Promise.all([getChecklistReportsForRange(range), getJobCardsForRange(range), getOperatorReportsForRange(range)]);
+        const items = [
+          ...(Array.isArray(chk) ? chk : []).map(r => ({ type: "Daily Check List", date: r.createdAt, title: r.templateName || r.title || "Checklist report", by: r.filledBy, status: r.overallStatus })),
+          ...(Array.isArray(jcs) ? jcs : []).map(r => ({ type: "Maintenance / Job Card", date: r.createdAt || r.created_at, title: `${r.jobCardNo || r.job_card_no || "Job Card"}${r.title ? " — " + r.title : ""}`, by: r.technicianName || r.technician_name, status: r.status })),
+          ...(Array.isArray(ops) ? ops : []).map(r => ({ type: "Operator Report", date: r.createdAt || r.created_at, title: r.message || "Operator report", by: r.operatorName || r.operator_name, status: r.status })),
+        ].filter(i => i.date).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+        list.innerHTML = items.length ? items.map(i => `<article class="report-item">
+            <div><strong>${escapeHtml(i.type)} — ${escapeHtml(String(i.title).slice(0, 140))}</strong><span>${formatDateTime(i.date)} · ${escapeHtml(i.by || "Not recorded")}</span></div>
+            <span class="machine-status ${escapeHtml(String(i.status || "").toUpperCase())}">${escapeHtml(i.status || "")}</span><div></div>
+          </article>`).join("") : '<p class="muted">No report history found for this machine in this period.</p>';
         return;
       }
 

@@ -23,7 +23,7 @@ $departmentRouteMap = [
     'technical' => ['service-options','tool-issues','service-requests','belm-support'],
     'operator' => ['machine-operators','operator-reports','fuel-usage'],
     'procurement' => ['procurement-belm-supply','procurement-requests','procurement-summary','procurement-suppliers','machine-expenses'],
-    'store' => ['store','store-technicians','tool-issues','spare-search','spare-store-check','spare-workspace','store-issue-requests','spare-parts'],
+    'store' => ['store-purchase-report','store','store-technicians','tool-issues','spare-search','spare-store-check','spare-workspace','store-issue-requests','spare-parts'],
     'finance' => ['sales-documents','sales-payments','finance-summary','finance-expenses','finance-audit','finance-suppliers','workshop-account','petty-cash-account','petty-cash','invoices','proformas'],
     'generalReport' => ['analysis','machine-analysis','reports','email-report'],
 ];
@@ -2335,6 +2335,16 @@ if ($sub === 'tool-issues') {
 // ---- Customer-owned Store Ledger -------------------------------------------
 // Separate from BELM Inventory. Customers can receive their own stock here;
 // Procurement can then issue it to a machine with an auditable balance.
+// Customer maintenance inventory: read the company's own purchase requests only.
+if ($sub === 'store-purchase-report' && $method === 'GET') {
+    require_customer_workshop_module($customer, 'Store Keeper');
+    require_customer_feature_access($customer, 'store', 'Store Keeper');
+    $role = strtolower(trim((string)($customer['customerRole'] ?? '')));
+    if (($customer['actorType'] ?? '') !== 'owner' && !in_array($role,['admin','customer_admin','store_keeper','workshop_manager'],true)) json_error('Store report access required.',403);
+    $stmt=db()->prepare("SELECT cpr.id,cpr.requested_at,cpr.part_number,cpr.description,cpr.quantity,cpr.unit,cpr.status,cpr.requested_by_name,cpr.supplier_reference,cpr.expected_delivery_at,cs.name AS supplier_name,m.brand AS machine_brand,m.model AS machine_model FROM customer_procurement_requests cpr JOIN machines m ON m.id=cpr.machine_id AND m.customer_id=cpr.customer_id LEFT JOIN customer_suppliers cs ON cs.id=cpr.supplier_id AND cs.customer_id=cpr.customer_id WHERE cpr.customer_id=? ORDER BY cpr.requested_at DESC LIMIT 500");
+    $stmt->execute([$customer['id']]);
+    json_out(['items'=>$stmt->fetchAll()]);
+}
 if ($sub === 'store') {
     require_customer_workshop_module($customer, 'Store Keeper');
     require_customer_feature_access($customer, 'store', 'Store Keeper');

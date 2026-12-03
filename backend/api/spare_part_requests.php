@@ -269,6 +269,11 @@ if ($method === 'POST') {
         'BELM', 'store_keeper', 'TECHNICIAN SPARE REQUEST - ' . $request['partNumber'], $inventoryText, 'ATTENTION',
         'spare_request', $requestId, (string)$machine['id'], '/spare-parts-manager/?view=requests&module=inventory'
     );
+    belm_role_communication_insert(
+        (string)($machine['customer_id'] ?? ''), 'BELM', 'staff:' . (string)($user['id'] ?? ''), $technicianName, 'technician',
+        'BELM', 'workshop_manager', 'TECHNICIAN SPARE RECOMMENDATION - ' . $request['partNumber'], $inventoryText, 'ATTENTION',
+        'spare_request', $requestId, (string)$machine['id'], '/spare-parts-manager/?view=requests&module=inventory'
+    );
     log_activity($user, 'created', 'sparePartRequest', $requestId, [
         'partNumber' => $request['partNumber'],
         'machineId' => $machine['id'],

@@ -17,8 +17,11 @@
  const accountRole=customer?(user.type==='operator'?'operator':user.type==='staff'&&staffRole==='technician'?'technician':customers[String(user.customerRole||(user.actorType==='owner'?'owner':'')).toLowerCase()]):staffRole;
  if(!accountRole)return;
  // Workspace navigation follows the selected role; authentication remains the Admin account.
- const adminWorkspace=!customer&&accountRole==='admin';
- const rolePaths=[
+ const adminWorkspace=accountRole==='admin';
+ const adminHome=customer?'/customer-admin-dashboard/':'/concept-dashboards/01-admin-home/';
+ const rolePaths=customer?[
+ ['admin',adminHome],['workshop','/customer-workshop-manager/'],['technician','/customer-technician-dashboard/'],['operator','/customer-operator-dashboard/'],['procurement','/customer-procurement-dashboard/'],['store','/customer-store-dashboard/'],['finance','/customer-finance/']
+ ]:[
  ['admin','/concept-dashboards/01-admin-home/'],['workshop','/concept-dashboards/11-workshop-manager/'],
  ['technician','/concept-dashboards/02-technician/'],['operator','/concept-dashboards/07-operator/'],
  ['procurement','/concept-dashboards/03-procurement/'],['store','/concept-dashboards/06-storekeeper/'],
@@ -27,7 +30,7 @@
  ];
  const workspaceParams=new URLSearchParams(location.search);
  const requestedRole=workspaceParams.get('roleContext');
- const routeRole=rolePaths.find(([,path])=>location.pathname.startsWith(path))?.[0];
+ const routeRole=rolePaths.find(([,path])=>(location.pathname===path.slice(0,-1)||location.pathname.startsWith(path)))?.[0];
  const role=adminWorkspace?(routeRole||(rolePaths.some(([key])=>key===requestedRole)?requestedRole:'admin')):accountRole;
  const rolePreview=adminWorkspace&&role!=='admin';
  const home=customer?{admin:'/customer-admin-dashboard/',workshop:'/customer-workshop-manager/',technician:'/customer-technician-dashboard/',operator:'/customer-operator-dashboard/',procurement:'/customer-procurement-dashboard/',store:'/customer-store-dashboard/',finance:'/customer-finance/'}[role]:{admin:'/concept-dashboards/01-admin-home/',workshop:'/concept-dashboards/11-workshop-manager/',technician:'/concept-dashboards/02-technician/',operator:'/concept-dashboards/07-operator/',procurement:'/concept-dashboards/03-procurement/',store:'/concept-dashboards/06-storekeeper/',registration:'/concept-dashboards/04-customer-registration/',finance:'/concept-dashboards/09-finance-accounts/',bank:'/bank-controller/',system:'/settings-manager/'}[role];
@@ -47,7 +50,7 @@
    operator:[['Machines','/customers-manager/?module=operator','customers']]
   },
   customer:{
-   admin:[['Company Machines','/portal/dashboard?view=machines',null,'technical'],['Workshop Manager','/customer-workshop-manager/',null,'technical','workshop_manager'],['Roles & Users','/customer-users/',null,'administration'],['Procurement','/customer-procurement-dashboard/',null,'procurement','procurement'],['Store Keeper','/customer-store-dashboard/',null,'store','store_keeper'],['Finance / Accounts','/customer-finance/',null,'finance','accounts'],['System Settings','/customer-settings-center/',null,'administration','settings']],
+   admin:[['Technician','/customer-technician-dashboard/',null,'technical','technician'],['Machine Operator','/customer-operator-dashboard/',null,'operator','operator'],['Company Machines','/portal/dashboard?view=machines',null,'technical'],['Workshop Manager','/customer-workshop-manager/',null,'technical','workshop_manager'],['Roles & Users','/customer-users/',null,'administration'],['Procurement','/customer-procurement-dashboard/',null,'procurement','procurement'],['Store Keeper','/customer-store-dashboard/',null,'store','store_keeper'],['Finance / Accounts','/customer-finance/',null,'finance','accounts'],['System Settings','/customer-settings-center/',null,'administration','settings']],
    workshop:[['Company Machines','/portal/dashboard?view=machines',null,'technical'],['Job Cards','/breakdown-workflow/?actor=customer',null,'technical'],['Machine Malfunctioning Report','/malfunction-reports/?actor=customer',null,'technical'],['Technicians','/customer-workshop-manager/#technicians-on-duty',null,'technical'],['Workshop Schedule','/customer-workshop-manager/#workshop-schedule',null,'technical'],['Workshop Requirements','/customer-procurement-workspace/?view=queue',null,'procurement'],['Service & Maintenance','/customer-inspection-repair/',null,'technical']],
    technician:[['My Job Cards','/technician-job-cards/',null,'technical'],['Machine Malfunctioning Report','/malfunction-reports/?actor=customer',null,'technical'],['Assigned Machines','/portal/dashboard?view=machines',null,'technical'],['Machine Check-up','/customer-checkup/',null,'technical']],
    operator:[['Company Machines','/portal/dashboard?view=machines',null,'operator'],['Daily Checklist','/customer-checkup/',null,'operator'],['Fuel Consumption','/customer-fuel-usage/',null,'operator'],['Operator Reports','/general-report/report/?type=operator',null,'operator']],
@@ -58,7 +61,7 @@
  };
  const originalSelector='aside.belm-sidebar,aside.sidebar,#belmAdminSidebar,[data-role-sidebar],.cm-side,.csx-sidebar';
  const settingsModule=!customer&&(role==='system'||/^\/(settings-manager|checklist-manager)(?:\/|$)/.test(location.pathname)||location.pathname.startsWith('/coordinator/notifications')||new URLSearchParams(location.search).get('module')==='settings');
- const report=role==='admin'?(customer?'/general-report/':'/reports-manager/?module=reports'):'/role-reports/';
+ const report=role==='admin'?'/reports-manager/?module=reports':'/role-reports/';
  function entry(label,href,group='Workspace'){return {label,href,group};}
  const grantedPages=Array.isArray(user.allowedPages)?user.allowedPages:null;
  let departmentStates=null,modeState=null;
@@ -66,9 +69,9 @@
  function rowsForRole(){
   if(settingsModule){
    const entries=[['System Settings','/settings-manager/','settings'],['Users & Roles','/roles-manager/?module=settings','roles'],['Checklist Templates','/checklist-manager/?module=settings','checklist-templates'],['Notification Configuration','/coordinator/notifications/?module=settings','settings'],['Activity Log','/reports-manager/?view=activity&module=settings','activity-log']];
-   return [...entries.filter(([, ,page])=>accountRole==='admin'||!grantedPages||grantedPages.includes(page)).map(([label,href])=>entry(label,href,'System Settings')),entry(rolePreview?'← Admin Dashboard':'Back to Main Menu',rolePreview?'/concept-dashboards/01-admin-home/':'/portal-v2/','Navigation')];
+   return [...entries.filter(([, ,page])=>accountRole==='admin'||!grantedPages||grantedPages.includes(page)).map(([label,href])=>entry(label,href,'System Settings')),entry(rolePreview?'← Admin Dashboard':'Back to Main Menu',rolePreview?adminHome:'/portal-v2/','Navigation')];
   }
-  const rows=[...(rolePreview?[entry('← Admin Dashboard','/concept-dashboards/01-admin-home/','Navigation')]:[]),entry('Dashboard',home)];
+  const rows=[...(rolePreview?[entry('← Admin Dashboard',adminHome,'Navigation')]:[]),entry('Dashboard',home)];
   for(const [label,href,page,department,modeRole] of menus[customer?'customer':'belm'][role]||[]){
    if(!customer&&accountRole!=='admin'&&page&&grantedPages&&!grantedPages.includes(page))continue;
    if(customer&&departmentStates&&departmentStates[department]==='REMOVED')continue;
@@ -96,7 +99,7 @@
  function render(rows){
   const nav=document.querySelector('#belmPersistentNav nav');nav.replaceChildren();const seen=new Set();
   let lastGroup='';
-  rows.forEach(row=>{const u=new URL(row.href,location.origin);u.searchParams.delete('returnTo');const key=u.pathname+u.search+u.hash;if(seen.has(key))return;seen.add(key);if(row.group!==lastGroup){const label=document.createElement('span');label.className='belm-persistent-group';label.textContent=row.group;nav.appendChild(label);lastGroup=row.group;}const a=document.createElement('a');const destination=new URL(row.href,location.origin);if(rolePreview&&!destination.pathname.startsWith('/concept-dashboards/01-admin-home/'))destination.searchParams.set('roleContext',role);a.href=destination.pathname+destination.search+destination.hash;a.textContent=row.label;if(selected(row.href))a.setAttribute('aria-current','page');nav.appendChild(a);});
+  rows.forEach(row=>{const u=new URL(row.href,location.origin);u.searchParams.delete('returnTo');const key=u.pathname+u.search+u.hash;if(seen.has(key))return;seen.add(key);if(row.group!==lastGroup){const label=document.createElement('span');label.className='belm-persistent-group';label.textContent=row.group;nav.appendChild(label);lastGroup=row.group;}const a=document.createElement('a');const destination=new URL(row.href,location.origin);if(rolePreview&&!destination.pathname.startsWith(adminHome))destination.searchParams.set('roleContext',role);a.href=destination.pathname+destination.search+destination.hash;a.textContent=row.label;if(selected(row.href))a.setAttribute('aria-current','page');nav.appendChild(a);});
   // A single best match, so Dashboard does not highlight alongside its sections.
   const matches=[...nav.querySelectorAll('[aria-current]')];if(!matches.length&&/^\/(?:general-report|completed-maintenance-reports|store-audit-report|role-reports)(?:\/|$)/.test(location.pathname)){const reportsLink=[...nav.querySelectorAll('a')].find(a=>a.getAttribute('href')===report);reportsLink?.setAttribute('aria-current','page');}matches.sort((a,b)=>b.href.length-a.href.length).slice(1).forEach(a=>a.removeAttribute('aria-current'));
  }
@@ -121,8 +124,9 @@
   if(rolePreview)document.addEventListener('click',event=>{
    const link=event.target.closest('a[href]');if(!link||link.hasAttribute('download'))return;
    const url=new URL(link.href,location.origin);
-   if(url.origin!==location.origin||/^\/(?:portal-v2|login|logout)(?:\/|$)/.test(url.pathname)||url.pathname.startsWith('/concept-dashboards/01-admin-home/'))return;
+   if(url.origin!==location.origin||/^\/(?:portal-v2|login|logout)(?:\/|$)/.test(url.pathname)||url.pathname.startsWith(adminHome))return;
    if(!url.searchParams.has('roleContext'))url.searchParams.set('roleContext',role);
+   if(url.searchParams.has('returnTo')){try{const back=new URL(url.searchParams.get('returnTo'),location.origin);if(back.origin===location.origin&&!back.pathname.startsWith(adminHome)){back.searchParams.set('roleContext',role);url.searchParams.set('returnTo',back.pathname+back.search+back.hash);}}catch(_){}}
    link.href=url.pathname+url.search+url.hash;
   },true);
   if(customer&&user.type!=='operator'){

@@ -62,10 +62,13 @@ async function copyText(value) {
 
 let registeredUserActionResolver = null;
 let registeredUserActionNeedsReason = false;
+let registeredUserActionPasswordChoice = false;
 
 function finishRegisteredUserAction(result) {
   const dialog = document.getElementById("registeredUserActionDialog");
   if (dialog.open) dialog.close();
+  document.getElementById("registeredUserCustomPassword").value = "";
+  document.getElementById("registeredUserAdminPassword").value = "";
   const resolve = registeredUserActionResolver;
   registeredUserActionResolver = null;
   registeredUserActionNeedsReason = false;
@@ -82,6 +85,10 @@ function confirmRegisteredUserAction(options = {}) {
 
   if (registeredUserActionResolver) finishRegisteredUserAction(null);
   registeredUserActionNeedsReason = Boolean(options.requireReason);
+  registeredUserActionPasswordChoice = Boolean(options.passwordChoice);
+  document.getElementById("registeredUserPasswordChoice").classList.toggle("hidden", !registeredUserActionPasswordChoice);
+  document.getElementById("registeredUserPasswordMode").value = "generate";
+  updateRegisteredPasswordChoice();
   document.getElementById("registeredUserActionEyebrow").textContent = options.destructive ? "CONFIRM DELETION" : "ACCOUNT SECURITY";
   document.getElementById("registeredUserActionTitle").textContent = options.title || "Confirm account action";
   document.getElementById("registeredUserActionMessage").textContent = options.message || "Enter your current BELM Operations Portal password to continue.";
@@ -692,12 +699,23 @@ function openRegisteredUserResetCredentials(user, result) {
   document.getElementById("resetRegisteredUserCredentialsDialog").showModal();
 }
 
+function updateRegisteredPasswordChoice() {
+  const custom = registeredUserActionPasswordChoice && document.getElementById("registeredUserPasswordMode").value === "custom";
+  const input = document.getElementById("registeredUserCustomPassword");
+  input.disabled = !custom;
+  input.required = custom;
+  if (!custom) input.value = "";
+  document.getElementById("registeredUserCustomWrap").classList.toggle("hidden", !custom);
+}
+document.getElementById("registeredUserPasswordMode").addEventListener("change", updateRegisteredPasswordChoice);
+
 async function resetRegisteredUserPassword(id) {
   const user = registeredUsers.find(item => item.id === id);
   if (!user) return;
   const confirmation = await confirmRegisteredUserAction({
     title: "Reset user password?",
-    message: `Enter your current admin password to generate a new temporary password for ${user.name}. The old password will stop working immediately.`,
+    message: `Choose a generated or custom password for ${user.name}. The old password will stop working immediately.`,
+    passwordChoice: true,
     confirmLabel: "Reset password",
   });
   if (!confirmation) return;
@@ -1039,7 +1057,8 @@ document.getElementById("registeredUserActionForm").addEventListener("submit", e
     errorBox.classList.remove("hidden");
     return;
   }
-  finishRegisteredUserAction({ adminPassword: password, ...(registeredUserActionNeedsReason ? { reason } : {}) });
+  const customInput = document.getElementById("registeredUserCustomPassword");
+  finishRegisteredUserAction({ adminPassword: password, ...(registeredUserActionNeedsReason ? { reason } : {}), ...(!customInput.disabled ? { customPassword: customInput.value } : {}) });
 });
 document.getElementById("cancelRegisteredUserAction").addEventListener("click", () => finishRegisteredUserAction(null));
 document.getElementById("closeRegisteredUserAction").addEventListener("click", () => finishRegisteredUserAction(null));

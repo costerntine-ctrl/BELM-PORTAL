@@ -9,11 +9,12 @@
   <script src="/theme-manager.js?v=54"></script>
   <link rel="stylesheet" href="/password-visibility.css?v=209-eye-toggle">
   <script defer src="/password-visibility.js?v=209-eye-toggle"></script>
-<script src="/navigation-context-v763.js?v=763-role-flow"></script><script defer src="/language-preferences.js?v=54"></script>
+<script src="/navigation-context-v763.js?v=20261203-back-session"></script><script defer src="/language-preferences.js?v=54"></script>
 <script defer src="/belm-i18n.js?v=53"></script>
 
 <link rel="stylesheet" href="/dashboard-preferences.css?v=96-dashboard-colors">
 <script defer src="/dashboard-preferences.js?v=54"></script>
+<link rel="stylesheet" href="/belm-logo-palette.css?v=1-logo-colors">
 </head>
 <body>
   <header>
@@ -334,6 +335,10 @@
       <label>Your current admin password
         <input id="registeredUserAdminPassword" type="password" required autocomplete="current-password" placeholder="Enter your login password">
       </label>
+      <div id="registeredUserPasswordChoice" class="hidden">
+        <label>Password method <select id="registeredUserPasswordMode"><option value="generate">Generate Password</option><option value="custom">Set Custom Password</option></select></label>
+        <label id="registeredUserCustomWrap" class="hidden">New password <input id="registeredUserCustomPassword" type="password" autocomplete="new-password" minlength="8" maxlength="72" disabled></label>
+      </div>
       <label id="registeredUserDeleteReasonWrap" class="hidden">Reason for deletion
         <textarea id="registeredUserDeleteReason" rows="3" maxlength="500" placeholder="e.g. Duplicate account, employee left, created by mistake"></textarea>
       </label>
@@ -383,9 +388,9 @@
     <button id="copyRegCredButton" class="primary" type="button">Copy link + password + recovery</button>
   </dialog>
 
-  <script src="/admin-access.js?v=411-job-card-only"></script>
+  <script src="/admin-access.js?v=20261203-back-session"></script>
   <script src="/edit-confirm.js?v=835-login-detail-edit"></script>
   <script src="/delete-confirm.js?v=469-customer-control"></script>
-  <script src="/admin-applications/admin.js?v=820-account-credential-edit"></script>
+  <script src="/admin-applications/admin.js?v=custom-password-1"></script>
 </body>
 </html>

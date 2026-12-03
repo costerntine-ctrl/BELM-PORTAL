@@ -51,7 +51,7 @@
     } else {
       try {
         const referrer = document.referrer ? new URL(document.referrer) : null;
-        if (referrer && referrer.origin === window.location.origin && referrer.pathname !== window.location.pathname) {
+        if (referrer && referrer.origin === window.location.origin && referrer.pathname !== window.location.pathname && !/(?:^|\/)(?:login|logout(?:\.php|\.html)?|customer-app\.html|forgot-password)(?:\/|$)/i.test(referrer.pathname)) {
           target = referrer.href;
         }
       } catch (_) {}
@@ -74,15 +74,7 @@
         existing.classList.add("belm-context-back");
         if (target) existing.href = target;
         existing.textContent = label;
-        if (!target) {
-          existing.href = "/concept-dashboards/01-admin-home/";
-          existing.addEventListener("click", (event) => {
-            if (window.history.length > 1) {
-              event.preventDefault();
-              window.history.back();
-            }
-          });
-        }
+        if (!target) existing.href = "/concept-dashboards/01-admin-home/";
         return;
       }
 
@@ -92,14 +84,6 @@
       back.href = target || "/concept-dashboards/01-admin-home/";
       back.textContent = label;
       back.setAttribute("aria-label", label.replace(/^←\s*/, "Back to "));
-      if (!target) {
-        back.addEventListener("click", (event) => {
-          if (window.history.length > 1) {
-            event.preventDefault();
-            window.history.back();
-          }
-        });
-      }
 
       const host = document.querySelector(".top-actions,.topbar-actions,header nav,.header-actions,.toolbar-actions");
       if (host) {

@@ -152,6 +152,12 @@ function fetch_equivalents(string $partId): array {
 // reference number and name, but ALSO surfaces parts that are marked
 // equivalent to a direct match (so searching "670" for "LF670" also
 // brings back whatever other brand's part is linked as its equivalent).
+// Commercial report: invoice lines are billing evidence, not stock dispatch evidence.
+if ($method === 'GET' && $action === 'sales-report') {
+    if (!belm_user_has_named_role($user, ['Super Admin','Store Keeper','Workshop Manager','Engineer'])) json_error('Store report access required.',403);
+    $stmt=db()->query("SELECT i.created_at,i.invoice_no,c.name AS customer_name,ii.part_number,ii.description,ii.quantity,ii.unit,ii.unit_price,ii.line_total,i.status FROM invoice_items ii JOIN invoices i ON i.id=ii.invoice_id JOIN customers c ON c.id=i.customer_id WHERE ii.spare_part_id IS NOT NULL AND i.deleted_at IS NULL AND i.status<>'CANCELLED' ORDER BY i.created_at DESC LIMIT 2000");
+    json_out(['items'=>$stmt->fetchAll()]);
+}
 if ($method === 'GET' && $action === 'audit') {
     $rows=spare_store_audit_rows(); $summary=['rows'=>count($rows),'stockIn'=>0,'stockOut'=>0,'edits'=>0];
     foreach($rows as $r){if($r['type']==='STOCK IN')$summary['stockIn']++;elseif($r['type']==='STOCK OUT')$summary['stockOut']++;else $summary['edits']++;}

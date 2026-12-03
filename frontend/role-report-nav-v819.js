@@ -31,7 +31,7 @@
   // page unresponsive - e.g. Customer Roles & Users froze while editing logins.
   // V836: role-correct General Report destinations.
   function generalReportHref(){
-    return isCustomer?'/general-report/':'/reports-manager/?module=reports';
+    return '/reports-manager/?module=reports';
   }
   function setAttr(el,name,value){if(el.getAttribute(name)!==value)el.setAttribute(name,value)}
   function setData(el,key,value){if(el.dataset[key]!==value)el.dataset[key]=value}
@@ -52,7 +52,7 @@
     busyNavs.add(nav);
     try{
       if(isAdmin){
-        const links=Array.from(nav.querySelectorAll('a[href]')).filter(a=>/\/(role-reports|role-analysis|general-report|general-analysis|reports-manager)(?:[/.?]|$)/i.test(a.getAttribute('href')||'')||/^(my (role )?reports?|my analysis|general reports?|general analysis|reports|analysis)$/i.test(String(a.textContent||'').trim()));
+        const links=Array.from(nav.querySelectorAll('a[href]')).filter(a=>/\/(role-reports|role-analysis|customer-general-report|general-report|general-analysis|reports-manager)(?:[/.?]|$)/i.test(a.getAttribute('href')||'')||/^(my (role )?reports?|my analysis|general reports?|general analysis|reports|analysis)$/i.test(String(a.textContent||'').trim()));
         let general=links.shift();links.forEach(a=>a.remove());
         if(!general){general=document.createElement('a');general.className=nav.querySelector('a')?.className||'belm-nav__item';general.innerHTML=icon+'<span>General Report</span>';nav.appendChild(general);}
         setAttr(general,'href',generalReportHref());labelAnchor(general,'General Report');setData(general,'reportScope','general-admin');

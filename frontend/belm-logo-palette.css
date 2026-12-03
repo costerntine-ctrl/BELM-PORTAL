@@ -1,0 +1,29 @@
+/* BELM logo palette: shared screen accents, not financial documents or safety states. */
+@media screen {
+:root {
+  --belm-logo-blue:#034daa; --belm-logo-yellow:#ffe500;
+  --belm-logo-green:#008536; --belm-logo-black:#101010; --belm-logo-white:#fff;
+  --belm-brand-blue:#034daa; --belm-brand-blue-mid:#034daa;
+  --belm-brand-blue-deep:#003577; --belm-brand-gold:#ffe500;
+  --belm-blue-500:#034daa; --belm-blue-600:#003577;
+  --belm-gold-500:#ffe500; --belm-gold-600:#e1c900;
+}
+html[data-theme="light"] { --belm-action:#034daa; --belm-action-hover:#003577; --belm-logo-focus:#034daa; }
+html[data-theme="dark"] { --belm-action:#034daa; --belm-action-hover:#1264c6; --belm-logo-focus:#ffe500; }
+html { accent-color:#034daa; }
+html body #belmPersistentNav { background:#07376e!important;color:#fff!important;border-right-color:#034daa!important; }
+html body #belmPersistentNav .belm-persistent-brand {color:#ffe500!important;}
+html body #belmPersistentNav .belm-persistent-group {color:#c7dcf4!important;}
+html body #belmPersistentNav nav a[aria-current="page"],html body #belmPersistentNav nav a:hover {background:#034daa!important;color:#fff!important;border-color:#79adf0!important;}
+html body #belmPersistentNav .belm-persistent-logout {color:#ffc2cb!important;}
+html body #belmPersistentMenu {background:#ffe500!important;color:#101010!important;border-color:#b7a300!important;}
+html[data-theme] :is(.belm-btn-blue,.btn-primary,.primary-button,.belm-button--primary,.belm-btn-primary,#belmMaintenanceAlerts summary):not(:disabled):not(.danger):not(.delete):not(.success):not(.warning):not(.critical) {background:var(--belm-action)!important;color:#fff!important;border-color:var(--belm-action)!important;}
+html[data-theme] :is(.belm-btn-blue,.btn-primary,.primary-button,.belm-button--primary,.belm-btn-primary):not(:disabled):not(.danger):not(.delete):not(.success):not(.warning):not(.critical):hover {background:var(--belm-action-hover)!important;}
+html[data-theme] :is(.belm-nav__item.is-active,.belm-nav__item[aria-current="page"]) {background:#034daa!important;color:#fff!important;}
+html[data-theme] :is(.belm-brand__slash,.belm-brand-accent) {color:#ffe500;}
+html[data-theme] :is(button,a,input,select,textarea):focus-visible {outline:3px solid var(--belm-logo-focus);outline-offset:2px;}
+.landing-shell {--blue-top:#034daa;--blue-mid:#034daa;--blue-bottom:#003577;--yellow:#ffe500;--green:#008536;--cyan:#034daa;}
+.landing-shell .role-button {background:#ffe500!important;color:#101010!important;}
+html[data-theme="light"] .landing-hero h1 em {color:#034daa!important;}
+html[data-theme="dark"] .landing-hero h1 em {color:#ffe500!important;}
+}

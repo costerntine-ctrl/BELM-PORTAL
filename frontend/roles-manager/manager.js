@@ -372,7 +372,8 @@
     if (!user) return;
     const confirmation = await window.belmConfirmEdit({
       title: "Reset password?",
-      message: `Generate a new password for ${user.name}? The old password will stop working. Confirm with the Edit PIN or your current admin password.`,
+      message: `Choose a generated or custom password for ${user.name}. The old password will stop working.`,
+      passwordChoice: true,
       allowPassword: true,
     });
     if (!confirmation) return;

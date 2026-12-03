@@ -5,13 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>BELM Operations Platform — Technician Dashboard</title>
 <link rel="stylesheet" href="assets/css/belm-technician-dashboard.css" />
-<script src="/navigation-context-v763.js?v=763-role-flow"></script><script defer src="/language-preferences.js?v=54"></script>
+<script src="/navigation-context-v763.js?v=20261203-back-session"></script><script defer src="/language-preferences.js?v=54"></script>
 <script defer src="/belm-i18n.js?v=53"></script>
 
 <link rel="stylesheet" href="/theme-global.css?v=54">
 <script defer src="/theme-manager.js?v=54"></script>
 <link rel="stylesheet" href="/dashboard-preferences.css?v=96-dashboard-colors">
 <script defer src="/dashboard-preferences.js?v=54"></script>
+<link rel="stylesheet" href="/job-card-detail-v734.css">
+<style>.belm-stat-card[role=button]{cursor:pointer}.belm-stat-card[aria-pressed=true]{outline:2px solid #3988d5;outline-offset:2px}.belm-stat-card:focus-visible{outline:2px solid #3988d5}</style>
+<link rel="stylesheet" href="/belm-logo-palette.css?v=1-logo-colors">
 </head>
 <body class="belm-admin">
 
@@ -142,7 +145,7 @@
           </div>
           <div>
             <div class="belm-stat-card__label">Assigned Jobs</div>
-            <div class="belm-stat-card__value">8</div>
+            <div class="belm-stat-card__value">—</div>
             <div class="belm-stat-card__hint">Jobs allocated to me</div>
           </div>
         </div>
@@ -153,7 +156,7 @@
           </div>
           <div>
             <div class="belm-stat-card__label">In Progress</div>
-            <div class="belm-stat-card__value">3</div>
+            <div class="belm-stat-card__value">—</div>
             <div class="belm-stat-card__hint">Currently working</div>
           </div>
         </div>
@@ -164,7 +167,7 @@
           </div>
           <div>
             <div class="belm-stat-card__label">Waiting for Spares</div>
-            <div class="belm-stat-card__value">2</div>
+            <div class="belm-stat-card__value">—</div>
             <div class="belm-stat-card__hint">Awaiting parts delivery</div>
           </div>
         </div>
@@ -175,7 +178,7 @@
           </div>
           <div>
             <div class="belm-stat-card__label">Ready for Testing</div>
-            <div class="belm-stat-card__value">1</div>
+            <div class="belm-stat-card__value">—</div>
             <div class="belm-stat-card__hint">Ready to be tested</div>
           </div>
         </div>
@@ -192,81 +195,15 @@
             <a href="communication.php" class="belm-panel__link">View all</a>
           </div>
 
-          <div class="belm-comm-list">
-            <div class="belm-comm-row">
-              <span class="belm-comm-row__icon belm-comm-row__icon--green">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 4h16v12H8l-4 4V4z"/></svg>
-              </span>
-              <div class="belm-comm-row__body">
-                <div class="belm-comm-row__top">
-                  <span class="belm-comm-row__name">ECLS ICD</span>
-                  <span class="belm-comm-row__time">Today 10:24</span>
-                </div>
-                <div class="belm-comm-row__msg">Spare parts ETA confirmed for JC-2026-0148.</div>
-              </div>
-            </div>
-
-            <div class="belm-comm-row">
-              <span class="belm-comm-row__icon belm-comm-row__icon--blue">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5"/></svg>
-              </span>
-              <div class="belm-comm-row__body">
-                <div class="belm-comm-row__top">
-                  <span class="belm-comm-row__name">APM Terminals</span>
-                  <span class="belm-comm-row__time">Today 08:17</span>
-                </div>
-                <div class="belm-comm-row__msg">Additional information sent for JC-2026-0151.</div>
-              </div>
-            </div>
-
-            <div class="belm-comm-row">
-              <span class="belm-comm-row__icon belm-comm-row__icon--gold">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="9" cy="8" r="3"/><path d="M2.5 20c0-3.6 2.9-6.2 6.5-6.2s6.5 2.6 6.5 6.2"/><circle cx="18" cy="9" r="2.2"/></svg>
-              </span>
-              <div class="belm-comm-row__body">
-                <div class="belm-comm-row__top">
-                  <span class="belm-comm-row__name">FMJ Ware</span>
-                  <span class="belm-comm-row__time">Yesterday 16:42</span>
-                </div>
-                <div class="belm-comm-row__msg">Testing procedure approved.</div>
-              </div>
-            </div>
-
-            <div class="belm-comm-row">
-              <span class="belm-comm-row__icon belm-comm-row__icon--blue">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 4h16v12H8l-4 4V4z"/></svg>
-              </span>
-              <div class="belm-comm-row__body">
-                <div class="belm-comm-row__top">
-                  <span class="belm-comm-row__name">Internal Support</span>
-                  <span class="belm-comm-row__time">Yesterday 14:11</span>
-                </div>
-                <div class="belm-comm-row__msg">Diagnostic file shared for SANY RS45.</div>
-              </div>
-            </div>
-
-            <div class="belm-comm-row">
-              <span class="belm-comm-row__icon belm-comm-row__icon--green">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="9" cy="8" r="3"/><path d="M2.5 20c0-3.6 2.9-6.2 6.5-6.2s6.5 2.6 6.5 6.2"/><circle cx="18" cy="9" r="2.2"/></svg>
-              </span>
-              <div class="belm-comm-row__body">
-                <div class="belm-comm-row__top">
-                  <span class="belm-comm-row__name">APM Terminals</span>
-                  <span class="belm-comm-row__time">12 Jan 2026 11:03</span>
-                </div>
-                <div class="belm-comm-row__msg">Customer updated on parts status.</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="belm-panel__footnote">Keep communication clear. Keep machines moving.</div>
+          <div class="belm-comm-list"><p>Loading communication history…</p></div>
+<div class="belm-panel__footnote">Keep communication clear. Keep machines moving.</div>
         </div>
 
         <div class="belm-panel">
           <div class="belm-panel__head">
             <div class="belm-panel__title">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
-              My Active Job Cards
+              <span id="liveJobFilter">Assigned Jobs</span>
             </div>
             <a href="my-job-cards.php" class="belm-panel__link">View all</a>
           </div>
@@ -276,65 +213,7 @@
               <thead>
                 <tr><th>Machine</th><th>Customer</th><th>Job Card</th><th>Status</th><th>Next Action</th></tr>
               </thead>
-              <tbody>
-                <tr>
-                  <td>
-                    <div class="belm-machine-cell">
-                      <span class="belm-machine-cell__icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l3-7h5l2 4h6l2 3"/><circle cx="7" cy="19" r="1.6"/><circle cx="17" cy="19" r="1.6"/></svg>
-                      </span>
-                      <span class="belm-machine-cell__name">Kalmar<br/>Reach Stacker</span>
-                    </div>
-                  </td>
-                  <td>ECLS ICD</td>
-                  <td>JC-2026-0148</td>
-                  <td><span class="belm-pill belm-pill--diagnosis">Diagnosis</span></td>
-                  <td>
-                    <div class="belm-action-cell">
-                      <a href="#" class="belm-btn-sm belm-btn-sm--solid-green">Open Job</a>
-                      <a href="#" class="belm-btn-sm belm-btn-sm--outline-blue">Update Diagnosis</a>
-                    </div>
-                  </td>
-                </tr>
-                <tr>
-                  <td>
-                    <div class="belm-machine-cell">
-                      <span class="belm-machine-cell__icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l3-7h5l2 4h6l2 3"/><circle cx="7" cy="19" r="1.6"/><circle cx="17" cy="19" r="1.6"/></svg>
-                      </span>
-                      <span class="belm-machine-cell__name">SANY RS45</span>
-                    </div>
-                  </td>
-                  <td>APM Terminals</td>
-                  <td>JC-2026-0151</td>
-                  <td><span class="belm-pill belm-pill--waiting">Waiting for Spares</span></td>
-                  <td>
-                    <div class="belm-action-cell">
-                      <a href="#" class="belm-btn-sm belm-btn-sm--solid-green">Open Job</a>
-                      <a href="#" class="belm-btn-sm belm-btn-sm--outline-gold">Request Spare</a>
-                    </div>
-                  </td>
-                </tr>
-                <tr>
-                  <td>
-                    <div class="belm-machine-cell">
-                      <span class="belm-machine-cell__icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/></svg>
-                      </span>
-                      <span class="belm-machine-cell__name">Caterpillar<br/>Forklift</span>
-                    </div>
-                  </td>
-                  <td>FMJ Ware</td>
-                  <td>JC-2026-0153</td>
-                  <td><span class="belm-pill belm-pill--testing">Testing</span></td>
-                  <td>
-                    <div class="belm-action-cell">
-                      <a href="#" class="belm-btn-sm belm-btn-sm--solid-green">Open Job</a>
-                      <a href="#" class="belm-btn-sm belm-btn-sm--outline-green">Start Testing</a>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
+              <tbody><tr><td colspan="5">Loading assigned Job Cards…</td></tr></tbody>
             </table>
           </div>
 
@@ -349,7 +228,8 @@
   </div>
 </div>
 
-<script src="assets/js/belm-technician-dashboard.js"></script>
+<script src="/job-card-detail-v734.js?v=checklist-route-20261203"></script>
+<script src="assets/js/belm-technician-dashboard.js?v=checklist-route-20261203"></script>
 <script src="/dashboard-live-v710.js?v=712-workshop-manager-role"></script>
 </body>
 </html>

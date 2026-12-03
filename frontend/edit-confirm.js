@@ -18,6 +18,12 @@
         </div>
         <p id="belmEditConfirmMessage" class="belm-edit-confirm-message"></p>
         <p class="belm-edit-confirm-error" id="belmEditConfirmError" hidden></p>
+        <label id="belmResetModeWrap" hidden>Password method
+          <select id="belmResetMode"><option value="generate">Generate Password</option><option value="custom">Set Custom Password</option></select>
+        </label>
+        <label id="belmCustomPasswordWrap" hidden>New password
+          <input id="belmCustomPassword" type="password" autocomplete="new-password" minlength="8" maxlength="72">
+        </label>
         <label id="belmEditConfirmPinWrap">Edit PIN
           <input id="belmEditConfirmPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off">
         </label>
@@ -72,11 +78,23 @@
     const pinWrap = document.getElementById("belmEditConfirmPinWrap");
     const passwordWrap = document.getElementById("belmEditConfirmPasswordWrap");
     const switchButton = document.getElementById("belmEditConfirmSwitch");
-    let usePassword = false;
+    const mode = document.getElementById("belmResetMode");
+    const customInput = document.getElementById("belmCustomPassword");
+    document.getElementById("belmResetModeWrap").hidden = !options.passwordChoice;
+    mode.value = "generate";
+    customInput.value = "";
+    document.getElementById("belmCustomPasswordWrap").hidden = true;
+    let usePassword = Boolean(options.passwordChoice);
+    function onMode() {
+      document.getElementById("belmCustomPasswordWrap").hidden = mode.value !== "custom";
+      if (mode.value === "custom") { usePassword = true; applyMode(); }
+      else { customInput.value = ""; applyMode(); }
+    }
+    mode.addEventListener("change", onMode);
     function applyMode() {
       pinWrap.hidden = usePassword;
       passwordWrap.hidden = !usePassword;
-      switchButton.hidden = !allowPassword;
+      switchButton.hidden = !allowPassword || (options.passwordChoice && mode.value === "custom");
       switchButton.textContent = usePassword ? "Use the Edit PIN instead" : "Use my admin password instead";
       document.getElementById("belmEditConfirmError").hidden = true;
       setTimeout(() => document.getElementById(usePassword ? "belmEditConfirmPassword" : "belmEditConfirmPin").focus(), 0);
@@ -97,6 +115,9 @@
     return new Promise((resolve) => {
       function cleanup() {
         dialog.close();
+        mode.removeEventListener("change", onMode);
+        customInput.value = "";
+        document.getElementById("belmEditConfirmPassword").value = "";
         submitButton.removeEventListener("click", onSubmit);
         cancelButton.removeEventListener("click", onCancel);
         closeButton.removeEventListener("click", onCancel);
@@ -128,8 +149,16 @@
             errorBox.hidden = false;
             return;
           }
+          const customPassword = customInput.value;
+          const custom = options.passwordChoice && mode.value === "custom";
+          if (custom && (new TextEncoder().encode(customPassword).length < 8 || new TextEncoder().encode(customPassword).length > 72)) {
+            errorBox.textContent = "Enter a password of 8 to 72 bytes.";
+            errorBox.hidden = false;
+            return;
+          }
           cleanup();
-          resolve({ adminPassword });
+          if (custom) resolve({ adminPassword, customPassword });
+          else resolve({ adminPassword });
           return;
         }
         if (!editPin) {

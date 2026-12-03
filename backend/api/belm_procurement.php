@@ -76,6 +76,7 @@ function belm_procurement_audit_rows(): array {
             'status' => (string)$r['status'],
             'supplier' => $r['supplier_name'] ?: '—',
             'actor' => $r['procurement_ordered_by_name'] ?: ($r['requested_by_name'] ?: '—'),
+            'orderedAt' => $r['procurement_ordered_at'] ?: '',
             'expectedAt' => $r['procurement_expected_at'] ?: '',
             'note' => trim((string)($r['procurement_supplier_reference'] ?? '').' '.(string)($r['procurement_note'] ?? '')),
         ];
@@ -105,6 +106,7 @@ function belm_procurement_audit_rows(): array {
             'status' => $r['procurement_order_status'] ?: $r['status'],
             'supplier' => $r['supplier_name'] ?: '—',
             'actor' => $r['procurement_ordered_by_name'] ?: ($r['requested_by_name'] ?: '—'),
+            'orderedAt' => $r['procurement_ordered_at'] ?: '',
             'expectedAt' => $r['procurement_expected_at'] ?: '',
             'note' => trim((string)($r['procurement_supplier_reference'] ?? '').' '.(string)($r['procurement_note'] ?? '')),
         ];

@@ -77,7 +77,7 @@
   ];
   const roots=new Set(['/','/login','/portal-cwm','/customer-admin-dashboard','/customer-operator-dashboard','/customer-technician-dashboard','/customer-workshop-manager','/customer-procurement-dashboard','/customer-store-dashboard','/customer-finance','/customer-workshop','/belm-workshop','/belm-procurement','/bank-controller','/settings-manager','/customers-manager','/roles-manager','/reports-manager','/concept-dashboards/01-admin-home','/concept-dashboards/02-technician','/concept-dashboards/03-procurement','/concept-dashboards/04-customer-registration','/concept-dashboards/05-inspection-repair','/concept-dashboards/06-storekeeper','/concept-dashboards/07-operator','/concept-dashboards/08-daily-checklist','/concept-dashboards/09-finance-accounts','/concept-dashboards/10-system-settings','/concept-dashboards/11-workshop-manager','/tech']);
 
-  function safeLocal(url){try{const u=new URL(url,location.origin);return u.origin===location.origin&&u.pathname!==location.pathname?u.pathname+u.search+u.hash:''}catch(_){return ''}}
+  function safeLocal(url){try{if(!url)return '';const u=new URL(url,location.origin);return u.origin===location.origin&&u.pathname!==location.pathname&&!/(?:^|\/)(?:login|logout(?:\.php|\.html)?|customer-app\.html|forgot-password)(?:\/|$)/i.test(u.pathname)?u.pathname+u.search+u.hash:''}catch(_){return ''}}
   const requestedBack=safeLocal(query.get('returnTo')||query.get('back')||'');
   function destination(){
     if(requestedBack)return requestedBack;
@@ -89,7 +89,7 @@
     const mod=String(query.get('module')||'').toLowerCase();
     if(mod&&moduleParents[mod]&&cleanPath.replace(/\/+$/,'')!==moduleParents[mod].replace(/\/+$/,''))return moduleParents[mod];
     for(const [prefix,parent] of prefixes){if(cleanPath===prefix||cleanPath.startsWith(prefix+'/'))return parent||roleHome();}
-    try{const ref=document.referrer?new URL(document.referrer):null;if(ref&&ref.origin===location.origin&&ref.pathname!==location.pathname&&!/\/(login|forgot-password)\/?$/.test(ref.pathname))return ref.pathname+ref.search+ref.hash}catch(_){}
+    try{const ref=document.referrer?new URL(document.referrer):null;if(ref&&safeLocal(ref.href))return safeLocal(ref.href)}catch(_){}
     return roleHome();
   }
   function labelFor(target){

@@ -224,6 +224,8 @@ function jcv814_process(array $job, int $openSpares): array {
 $ctx=jcv814_ctx($payload);
 
 if($method==='GET'&&$action==='list'){
+    if(($_GET['reportCentre']??'')==='1'&&!$ctx['isTechnician']&&!$ctx['isManager']) json_error('Not allowed to view technical reports.',403);
+    if(($_GET['includeSpares']??'')==='1'&&!$ctx['isTechnician']&&!$ctx['isManager']) json_error('Not allowed to view spare request reports.',403);
     $params=[];$where=["UPPER(COALESCE(j.status,''))<>'CANCELLED'"];
     if($ctx['kind']==='customer'){
         $where[]='j.customer_id=?';$params[]=$ctx['customerId'];
@@ -264,8 +266,9 @@ if($method==='GET'&&$action==='list'){
     $stmt->execute($params);$rows=[];
     foreach($stmt->fetchAll() as $row){
         $openSpares=(int)($row['open_spares']??0);$process=jcv814_process($row,$openSpares);
+        $reportSpares=[];if(($_GET['includeSpares']??'')==='1'){ $sp=db()->prepare('SELECT spare_name,part_number,quantity,unit,status,requested_at,fulfilled_at FROM breakdown_spare_requests WHERE job_card_id=? ORDER BY requested_at DESC');$sp->execute([$row['id']]);$reportSpares=$sp->fetchAll(); }
         $rows[]=[
-            'id'=>$row['id'],'caseId'=>$row['case_id'],'customerId'=>$row['customer_id'],'machineId'=>$row['machine_id'],
+            'reportSpares'=>$reportSpares,'id'=>$row['id'],'caseId'=>$row['case_id'],'customerId'=>$row['customer_id'],'machineId'=>$row['machine_id'],
             'jobCardNo'=>$row['job_card_no'],'title'=>$row['title'],'faultDescription'=>$row['fault_description'],'status'=>$row['status'],
             'technicianId'=>$row['technician_id'],'technicianName'=>$row['technician_name']?:'Unassigned','customerName'=>$row['customer_name'],
             'machineLabel'=>trim((string)($row['brand']??'').' '.(string)($row['model']??''))?:($row['machine_type']??'Machine'),
@@ -412,6 +415,15 @@ if($method==='PUT'&&$action==='final-result'&&$id!==''){
     jcv814_set_case($job,'REPAIR','Technician',$pending);
     jcv814_log($job,$ctx,'REPAIR','Technician',$note,$notes?:$pending);
     json_out(['ok'=>true,'status'=>'IN_PROGRESS','pendingReason'=>$pending,'message'=>'Final Result '.$result.'. Job Card remains pending / grounded.']);
+}
+
+if($method==='GET'&&$action==='stage-details'&&$id!==''){
+    $job=jcv814_job($ctx,$id);
+    $events=db()->prepare('SELECT stage,department,action,note,actor_name,created_at FROM breakdown_case_events WHERE case_id=? ORDER BY created_at ASC');
+    $events->execute([$job['case_id']]);
+    $spares=db()->prepare('SELECT spare_name,part_number,quantity,unit,status,approved_by_name,requested_at,fulfilled_at FROM breakdown_spare_requests WHERE job_card_id=? ORDER BY requested_at ASC');
+    $spares->execute([$id]);
+    json_out(['jobCardNo'=>$job['job_card_no'],'machine'=>trim((string)$job['brand'].' '.(string)$job['model']),'events'=>$events->fetchAll(),'spares'=>$spares->fetchAll(),'issuedBy'=>$job['issued_by_name']??null,'issuedAt'=>$job['issued_at']??null]);
 }
 
 if($method==='GET'&&$action==='report'&&$id!==''){

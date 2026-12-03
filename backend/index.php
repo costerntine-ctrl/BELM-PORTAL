@@ -182,6 +182,8 @@ switch($resource){
     case 'workshop-weekly-status.php': dispatch_root('workshop-weekly-status.php');
     case 'workshop-dashboard-metrics': dispatch('workshop_dashboard_metrics.php');
     case 'belm-workshop-home': dispatch('belm_workshop_home.php');
+    case 'operator-report-centre': dispatch('operator_report_centre.php');
+    case 'maintenance-alerts': dispatch('maintenance_alerts.php');
     case 'malfunction-reports': dispatch('malfunction_reports.php',['action'=>$segments[1]??'']);
     case 'breakdown-workflow': dispatch('breakdown_workflow.php',['action'=>$segments[1]??'','id'=>$segments[2]??'']);
     case 'belm-procurement': dispatch('belm_procurement.php',['id'=>$segments[1]??'']);

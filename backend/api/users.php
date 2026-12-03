@@ -363,8 +363,16 @@ if ($method === 'PUT' && !$action) {
 if ($method === 'PUT' && $action === 'reset-password') {
     // V322: account reset is confirmed with the signed-in admin's current
     // password so it works even when legacy action PINs are not configured.
-    require_registered_user_admin_confirmation($user, body());
-    $newPassword = secure_account_secret();
+    $resetBody = body();
+    require_super_admin($user);
+    if (array_key_exists('customPassword', $resetBody)) {
+        if (empty($resetBody['adminPassword'])) json_error('Confirm with your current admin password.', 403);
+        if (!is_string($resetBody['customPassword']) || strlen($resetBody['customPassword']) < 8 || strlen($resetBody['customPassword']) > 72 || strpos($resetBody['customPassword'], "\0") !== false) {
+            json_error('Password must contain 8 to 72 bytes and no null characters.', 422);
+        }
+    }
+    require_registered_user_admin_confirmation($user, $resetBody);
+    $newPassword = $resetBody['customPassword'] ?? secure_account_secret();
     $recoveryCode = account_recovery_code();
     $stmt = db()->prepare(
         'UPDATE users

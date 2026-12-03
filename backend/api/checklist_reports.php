@@ -627,6 +627,30 @@ function validate_checklist_report_answers(string $templateId, array $submittedA
     return ['answers' => $answers, 'overallStatus' => $worst];
 }
 
+// BELM admin assistance is a scoped operation, not technician impersonation.
+function checklist_assistance_technician(array $actor, string $id): array {
+    if (($actor['roleName'] ?? '') !== 'Super Admin' || !empty($actor['isCustomerManaged'])) json_error('BELM Admin assistance required.', 403);
+    $q = db()->prepare("SELECT u.id,u.name,u.assigned_customer_id,c.name AS customer_name FROM users u JOIN roles r ON r.id=u.role_id JOIN customers c ON c.id=u.assigned_customer_id WHERE u.id=? AND u.is_active=1 AND u.deleted_at IS NULL AND r.deleted_at IS NULL AND r.name='Technician' AND COALESCE(u.is_customer_managed,0)=0 AND c.deleted_at IS NULL AND c.is_active=1");
+    $q->execute([$id]); $row=$q->fetch();
+    if (!$row) json_error('Technician or current assignment is unavailable.',403);
+    return $row;
+}
+if ($method === 'GET' && $action === 'assistance-technicians') {
+    if (($user['roleName'] ?? '') !== 'Super Admin' || !empty($user['isCustomerManaged'])) json_error('BELM Admin assistance required.',403);
+    $rows=db()->query("SELECT u.id,u.name,c.name AS customer_name FROM users u JOIN roles r ON r.id=u.role_id JOIN customers c ON c.id=u.assigned_customer_id WHERE u.is_active=1 AND u.deleted_at IS NULL AND r.deleted_at IS NULL AND r.name='Technician' AND COALESCE(u.is_customer_managed,0)=0 AND c.deleted_at IS NULL AND c.is_active=1 ORDER BY u.name")->fetchAll();
+    json_out($rows);
+}
+$assistId=trim((string)($_SERVER['HTTP_X_BELM_ASSIST_TECHNICIAN'] ?? ''));
+$assist=null;
+if ($assistId !== '') $assist=checklist_assistance_technician($user,$assistId);
+if ($method === 'GET' && $action === 'assistance-machines') {
+    if (!$assist) json_error('Select a technician.',400);
+    $q=db()->prepare('SELECT id,brand,model,machine_type,serial_number,reg_number,fleet_number,status FROM machines WHERE customer_id=? AND deleted_at IS NULL ORDER BY brand,model');
+    $q->execute([$assist['assigned_customer_id']]);
+    $machines=array_values(array_filter($q->fetchAll(),fn($m)=>belm_customer_privacy_allows((string)$assist['assigned_customer_id'],'maintenanceRecords',(string)$m['id'])));
+    json_out(['customer'=>['id'=>$assist['assigned_customer_id'],'name'=>$assist['customer_name']], 'technician'=>['id'=>$assist['id'],'name'=>$assist['name']], 'actor'=>['id'=>$user['id'],'name'=>$user['name']], 'machines'=>$machines]);
+}
+
 // POST ?action=submit  { machineId, templateId, hourMeterReading, answers[] }
 // Inspector identity is always taken from the authenticated login; client-supplied names are ignored.
 if ($method === 'POST' && $action === 'submit') {
@@ -635,6 +659,7 @@ if ($method === 'POST' && $action === 'submit') {
         json_error('Machine and checklist template are required.');
     }
     $machine = require_report_machine_access($user, $b['machineId'], $b['templateId']);
+    if ($assist && (string)$machine['customer_id'] !== (string)$assist['assigned_customer_id']) json_error('Machine is outside the selected technician assignment.',403);
     if (!isset($b['hourMeterReading']) || $b['hourMeterReading'] === '') {
         json_error("Enter the machine's current hour meter reading before submitting.");
     }
@@ -771,6 +796,9 @@ if ($method === 'POST' && $action === 'submit') {
                 $b['machineId'],
             ]);
         }
+        if ($assist) {
+            $pdo->prepare('INSERT INTO activity_logs (id,user_id,action,entity,entity_id,metadata,created_at) VALUES (?,?,?,?,?,?,NOW())')->execute([uuid(),$user['id'],'checklist-assisted','checklist_report',$reportId,json_encode(['technicianId'=>$assist['id'],'technicianName'=>$assist['name'],'actorName'=>$user['name'],'customerId'=>$assist['assigned_customer_id'],'machineId'=>$b['machineId']])]);
+        }
         $pdo->commit();
     } catch (Throwable $error) {
         if ($pdo->inTransaction()) $pdo->rollBack();
@@ -836,7 +864,7 @@ if ($method === 'POST' && $action === 'submit') {
     $customerAlertResult = ['sent' => 0, 'failed' => 0, 'recipients' => []];
     $belmAlertResult = ['sent' => 0, 'failed' => 0, 'recipients' => []];
     $portalCommunicationId = null;
-    $isBelmTechnician = (($user['roleName'] ?? '') === 'Technician' && empty($user['isCustomerManaged']));
+    $isBelmTechnician = $assist !== null || (($user['roleName'] ?? '') === 'Technician' && empty($user['isCustomerManaged']));
     $machineName = trim(($machine['brand'] ?? '') . ' ' . ($machine['model'] ?? '')) ?: ($machine['machine_type'] ?? 'Machine');
     $serial = $machine['serial_number'] ?: ($machine['reg_number'] ?: 'Not recorded');
     $statusLabel = strtoupper((string)$worst);

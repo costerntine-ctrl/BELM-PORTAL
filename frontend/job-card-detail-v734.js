@@ -108,8 +108,9 @@
 
   function parseToken(t){if(!t)return null;try{const x=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(decodeURIComponent(Array.from(atob(x)).map(c=>`%${c.charCodeAt(0).toString(16).padStart(2,'0')}`).join('')))}catch{return null}}
   function token(){
-    if(isAdminJobCards&&adminToken)return adminToken;
+    if((isAdminJobCards||(location.pathname.includes('/02-technician/')&&localStorage.getItem('belm_active_account_type')==='admin'))&&adminToken)return adminToken;
     const tp=parseToken(techToken),cp=parseToken(customerToken);
+    if(location.pathname.includes('/02-technician/') && !tp && !cp && adminToken)return adminToken;
     if(tp&&String(tp.roleName||'').toLowerCase()==='technician')return techToken;
     if(cp&&String(cp.roleName||cp.customerRole||cp.role||'').toLowerCase()==='technician')return customerToken;
     return adminToken||customerToken||techToken;
@@ -211,6 +212,7 @@
     box.querySelector('[data-jc-work]')?.addEventListener('click',()=>{
       d.close();
       const existing=document.querySelector(`[data-report="${CSS.escape(String(j.id))}"]`);if(existing){existing.click();return}
+      if(!isTechPage&&location.pathname.includes('/02-technician/')){location.href='/technician-job-cards/?jobId='+encodeURIComponent(j.id);return;}
       if(isTechPage)document.querySelector(`[data-receive="${CSS.escape(String(j.id))}"]`)?.scrollIntoView({behavior:'smooth',block:'center'});
     });
     box.querySelector('[data-jc-dispatch]')?.addEventListener('click',()=>openDispatch(j));

@@ -51,3 +51,4 @@ self.addEventListener('fetch',event=>{
   }
   event.respondWith(fetch(event.request,{cache:'no-store'}).catch(()=>caches.match(event.request)));
 });
+self.addEventListener('notificationclick',event=>{if(event.notification.tag!=='belm-maintenance')return;event.notification.close();event.waitUntil((async()=>{const url=new URL(event.notification.data?.url||'/portal-v2/',self.location.origin);if(url.origin!==self.location.origin)return;const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const client of windows){if(new URL(client.url).origin===url.origin){await client.focus();return;}}await self.clients.openWindow(url.href);})());});

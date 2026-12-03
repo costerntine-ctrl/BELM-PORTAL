@@ -92,20 +92,33 @@
     if(flow.dataset.v815==='1'){updateStageState(doc);return true;}
     flow.dataset.v815='1';
     flow.innerHTML=processLabels.map(function(label,index){
-      var action=index===0||index===3;
+      var action=true;
       var tag=action?'button':'div';
       var extra=index===3?'<span class="jcm815-wa">WhatsApp alert</span>':'';
       var hint=index===0?'<small>Create / Reassign</small>':index===3?'<small>Open diagnosis report</small>':'';
-      return '<'+tag+' class="jcm815-stage" '+(action?'type="button" data-jcm815-action="'+(index===0?'assign':'review')+'"':'')+'><span>'+(index+1)+'. '+esc(label)+'</span>'+hint+extra+'<span class="jcm815-count" hidden>0</span></'+tag+'>';
+      return '<'+tag+' class="jcm815-stage" '+(action?'type="button" data-jcm815-action="'+(index===0?'assign':index===3?'review':String(index+1))+'"':'')+'><span>'+(index+1)+'. '+esc(label)+'</span>'+hint+extra+'<span class="jcm815-count" hidden>0</span></'+tag+'>';
     }).join('');
     flow.addEventListener('click',function(event){
       var button=event.target.closest('[data-jcm815-action]');
       if(!button)return;
       if(button.dataset.jcm815Action==='assign')focusAssignment(doc);
       if(button.dataset.jcm815Action==='review')openReviewPicker(doc);
+      if(/^[2-8]$/.test(button.dataset.jcm815Action))openStagePicker(doc,Number(button.dataset.jcm815Action));
     });
     updateStageState(doc);
     return true;
+  }
+
+  function openStagePicker(doc,stage){
+    closeModal(doc);
+    var rows=getRows(doc);
+    var backdrop=doc.createElement('div');backdrop.id='jcm815ReviewModal';backdrop.className='jcm815-modal-backdrop';
+    backdrop.innerHTML='<div class="jcm815-modal" role="dialog" aria-label="Process records"><div class="jcm815-modal-head"><h3>'+esc(processLabels[stage-1])+' · Job Cards</h3><button class="jcm815-close" type="button">Close</button></div><div class="jcm815-review-list"></div></div>';
+    var list=backdrop.querySelector('.jcm815-review-list');
+    rows.forEach(function(row,index){var summary=rowSummary(row);var item=doc.createElement('div');item.className='jcm815-review-item';item.innerHTML='<div><b>'+esc(summary.job)+'</b><small>'+esc(summary.technician)+'</small></div><button type="button" data-stage-open="'+index+'">View saved details</button>';list.appendChild(item);});
+    if(!rows.length)list.textContent='No Job Cards in the current list. Open Completed Reports for archived jobs.';
+    backdrop.addEventListener('click',function(e){if(e.target===backdrop||e.target.closest('.jcm815-close')){closeModal(doc);return;}var b=e.target.closest('[data-stage-open]');if(b){var row=rows[Number(b.dataset.stageOpen)];var target=row&&row.querySelector('[data-stage="'+stage+'"]');if(target){closeModal(doc);target.click();}}});
+    doc.body.appendChild(backdrop);
   }
 
   function focusAssignment(doc){

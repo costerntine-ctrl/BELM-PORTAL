@@ -62,6 +62,11 @@ document.addEventListener('DOMContentLoaded', function () {
   var token = techPayload && String(techPayload.roleName || techPayload.role || '').toLowerCase().includes('technician')
     ? techToken
     : customerRole.includes('technician') ? customerToken : '';
+  var adminToken = localStorage.getItem('belm_admin_token');
+  var adminPayload = parseToken(adminToken);
+  var adminWorkspace = Boolean(adminPayload && String(adminPayload.roleName || adminPayload.role || '').toLowerCase() === 'super admin' && (localStorage.getItem('belm_active_account_type') === 'admin' || !token));
+  if (adminWorkspace) token = adminToken;
+  var liveJobs = [], selectedFilter = 'Assigned Jobs';
   var customerScopedTechnician = Boolean(
     (techPayload && techPayload.isCustomerManaged) || customerRole.includes('technician')
   );
@@ -73,11 +78,11 @@ document.addEventListener('DOMContentLoaded', function () {
     var waiting = status === 'WAITING_FOR_PARTS' || Number(job.openSpareRequests || 0) > 0 || ['BOSS_APPROVAL','STORE_CHECK','PROCUREMENT','ACCOUNTS'].includes(stage);
     if (caseStatus === 'COMPLETED' || stage === 'COMPLETED' || status === 'COMPLETED') return 'Completed';
     if (stage === 'PENDING_APPROVAL' || status === 'PENDING_APPROVAL') return 'Completion Report';
-    if (String(job.test_result || '').trim()) return 'Testing';
-    if (String(job.work_done || '').trim()) return 'Repair';
+    if (status === 'TESTING' || String(job.test_result || '').trim()) return 'Testing';
     if (waiting) return 'Waiting for Spare';
+    if (String(job.work_done || '').trim() || job.maintenanceApproved) return 'Repair';
     if (String(job.diagnosis || '').trim()) return 'Diagnosis Report';
-    if (job.started_at || status === 'RECEIVED') return 'Inspection / Diagnosis';
+    if (job.started_at || job.received_at || status === 'RECEIVED' || status === 'IN_PROGRESS') return 'Inspection / Diagnosis';
     return 'Assigned / Receive';
   }
 
@@ -100,7 +105,7 @@ document.addEventListener('DOMContentLoaded', function () {
     section.id = 'technicianServiceWorkflow';
     section.className = 'belm-tech-workflow';
     section.innerHTML = [
-      '<div class="belm-tech-workflow__head"><div><small>TECHNICIAN SERVICE WORKFLOW</small><h2>Job Card Process</h2><p>Inspection / diagnosis must produce a report before repair continues.</p></div><a href="/tech-report/" class="belm-tech-workflow__checklist">Open Daily Checklist</a></div>',
+      '<div class="belm-tech-workflow__head"><div><small>TECHNICIAN SERVICE WORKFLOW</small><h2>Job Card Process</h2><p>Inspection / diagnosis must produce a report before repair continues.</p></div><a href="/concept-dashboards/02-technician/customer-machines.php?view=checklist" class="belm-tech-workflow__checklist">Open Daily Checklist</a></div>',
       '<div class="belm-tech-workflow__steps">',
       ['Received','Inspection / Diagnosis','Diagnosis Report','Waiting for Spare','Repair','Testing','Completion Report','Completed'].map(function (label, index) {
         var optional = label === 'Waiting for Spare' ? '<em>IF REQUIRED</em>' : '';
@@ -169,52 +174,67 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  async function loadTechnicianJobs() {
-    if (!token) return;
-    var response = await fetch('/api/breakdown-workflow/technician-jobs', {
-      cache: 'no-store',
-      headers: { Authorization: 'Bearer ' + token }
+  function matchesFilter(job, label) {
+    var stage = stageFor(job);
+    if (label === 'Assigned Jobs') return true;
+    if (label === 'In Progress') return ['Inspection / Diagnosis','Diagnosis Report','Repair','Testing'].includes(stage);
+    if (label === 'Waiting for Spares') return stage === 'Waiting for Spare';
+    if (label === 'Ready for Testing') return stage === 'Testing' || stage === 'Completion Report';
+    return stage === label;
+  }
+  function renderJobs() {
+    var cardValues = {};
+    document.querySelectorAll('.belm-stat-card').forEach(function(card) {
+      var label = card.querySelector('.belm-stat-card__label').textContent.trim();
+      cardValues[label] = liveJobs.filter(function(j){return matchesFilter(j,label);}).length;
+      card.querySelector('.belm-stat-card__value').textContent = String(cardValues[label]);
+      card.setAttribute('role','button'); card.tabIndex=0;
+      card.setAttribute('aria-pressed',String(selectedFilter===label));
+      card.onclick=function(){selectedFilter=label;renderJobs();document.querySelector('.belm-table').scrollIntoView({block:'nearest'});};
+      card.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();card.click();}};
     });
-    if (!response.ok) throw new Error('Job Card sync failed (' + response.status + ')');
-    var jobs = await response.json();
-    if (!Array.isArray(jobs)) throw new Error('Invalid Job Card response');
-
-    var active = jobs.filter(function (j) { return !['COMPLETED','CANCELLED'].includes(String(j.status || '').toUpperCase()); });
-    var stages = active.map(stageFor);
-    var cardValues = {
-      'Assigned Jobs': active.length,
-      'In Progress': stages.filter(function (s) { return ['Inspection / Diagnosis','Diagnosis Report','Repair','Testing'].includes(s); }).length,
-      'Waiting for Spares': stages.filter(function (s) { return s === 'Waiting for Spare'; }).length,
-      'Ready for Testing': stages.filter(function (s) { return s === 'Testing' || s === 'Completion Report'; }).length
-    };
-    document.querySelectorAll('.belm-stat-card').forEach(function (card) {
-      var labelEl = card.querySelector('.belm-stat-card__label');
-      var valueEl = card.querySelector('.belm-stat-card__value');
-      var label = labelEl ? labelEl.textContent.trim() : '';
-      if (valueEl && Object.prototype.hasOwnProperty.call(cardValues, label)) valueEl.textContent = String(cardValues[label]);
-    });
-
-    syncBlinkIndicators(stages, cardValues);
-
+    syncBlinkIndicators(liveJobs.map(stageFor),cardValues);
     var body = document.querySelector('.belm-table tbody');
     if (!body) return;
-    body.innerHTML = active.length ? active.slice(0, 5).map(function (job) {
-      var stage = stageFor(job);
-      var action = nextAction(stage);
-      var machine = job.machineLabel || job.machine_model || job.machine || 'Machine';
-      var customer = job.customer_name || job.customerName || 'Customer';
-      var jobNo = job.job_card_no || job.jobCardNo || 'Job Card';
-      return '<tr>' +
-        '<td><div class="belm-machine-cell"><span class="belm-machine-cell__name">' + esc(machine) + '</span></div></td>' +
-        '<td>' + esc(customer) + '</td>' +
-        '<td>' + esc(jobNo) + '</td>' +
-        '<td><span class="belm-pill belm-pill--diagnosis">' + esc(stage) + '</span></td>' +
-        '<td><div class="belm-action-cell"><a href="/technician-job-cards/" class="belm-btn-sm belm-btn-sm--solid-green">Open Job</a><a href="' + esc(action[1]) + '" class="belm-btn-sm belm-btn-sm--outline-blue">' + esc(action[0]) + '</a></div></td>' +
-      '</tr>';
-    }).join('') : '<tr><td colspan="5">No active Job Cards assigned to this technician.</td></tr>';
+    var rows = liveJobs.filter(function(j){return matchesFilter(j,selectedFilter);});
+    document.getElementById('liveJobFilter').textContent=selectedFilter+' ('+rows.length+')';
+    body.innerHTML = rows.length ? rows.map(function(job){
+      var stage=stageFor(job);
+      return '<tr><td>'+esc(job.machineLabel||'Machine')+'</td><td>'+esc(job.customer_name||'Customer')+'</td><td>'+esc(job.job_card_no)+'<br><small>'+esc(job.assignedTechnicianName||job.technician_name||'')+'</small></td><td><span class="belm-pill belm-pill--diagnosis">'+esc(stage)+'</span></td><td><button type="button" class="belm-btn-sm belm-btn-sm--solid-green" data-jc-detail="'+esc(job.id)+'">Open Job Card</button>'+(!adminWorkspace?'<a class="belm-btn-sm belm-btn-sm--outline-blue" href="/technician-job-cards/?jobId='+encodeURIComponent(job.id)+'">Work on Job</a>':'')+'</td></tr>';
+    }).join('') : '<tr><td colspan="5">No Job Cards in this category.</td></tr>';
+  }
+  async function loadTechnicianJobs() {
+    if (!token) throw new Error('Login required');
+    var headers={Authorization:'Bearer '+token};
+    var jobs=[];
+    if(adminWorkspace){
+      var page=1, pages=1;
+      do {
+        var r=await fetch('/api/job-card-workflow-v814?action=list&state=active&page='+page,{cache:'no-store',headers:headers});
+        if(!r.ok)throw new Error('Job Card sync failed ('+r.status+')');
+        var data=await r.json();
+        if(!Array.isArray(data.items))throw new Error('Invalid Job Card response');
+        pages=Number(data.pagination?.pages||1);
+        jobs.push(...data.items.filter(j=>j.technicianId).map(j=>({...j,job_card_no:j.jobCardNo,customer_name:j.customerName,technician_name:j.technicianName,current_stage:j.currentStage,started_at:j.startedAt,received_at:j.receivedAt,work_done:j.workDone,test_result:j.finalResult})));
+        page++;
+      }while(page<=pages);
+    }else{
+      var response=await fetch('/api/breakdown-workflow/technician-jobs',{cache:'no-store',headers:headers});
+      if(!response.ok)throw new Error('Job Card sync failed ('+response.status+')');
+      jobs=await response.json();
+      if(!Array.isArray(jobs))throw new Error('Invalid Job Card response');
+    }
+    liveJobs=Array.from(new Map(jobs.filter(j=>!['COMPLETED','CANCELLED'].includes(String(j.status||'').toUpperCase())).map(j=>[String(j.id),j])).values());
+    renderJobs();
+  }
+  function showJobError(error){
+    document.querySelectorAll('.belm-stat-card__value').forEach(el=>el.textContent='—');
+    var body=document.querySelector('.belm-table tbody');
+    if(body)body.innerHTML='<tr><td colspan="5">'+esc(error.message)+'</td></tr>';
   }
 
   async function loadTechnicianCommunications() {
+    if (adminWorkspace) {document.querySelector('.belm-comm-list').textContent='Open a Job Card to view its recorded communication and activity history.';return;}
     if (!token) return;
     var response = await fetch('/api/technician-dashboard', {
       cache: 'no-store',
@@ -246,9 +266,14 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function loadLiveDashboard() {
-    return Promise.all([loadTechnicianJobs(), loadTechnicianCommunications()]);
+    return Promise.all([loadTechnicianJobs().catch(showJobError), loadTechnicianCommunications()]);
   }
 
+  if(adminWorkspace){
+    document.querySelector('.belm-stat-card__hint').textContent='Active jobs allocated to BELM technicians';
+    document.querySelectorAll('.belm-nav__item,.belm-panel__link').forEach(function(a){if(/^(My Job Cards|View all)$/i.test(a.textContent.trim())){a.addEventListener('click',function(e){e.preventDefault();selectedFilter='Assigned Jobs';renderJobs();document.querySelector('.belm-table').scrollIntoView({block:'nearest'});});}});
+  }
+  window.addEventListener('belm-job-card-changed',()=>loadTechnicianJobs().catch(showJobError));
   ensureWorkflowPanel();
   updateStaticNavigation();
   window.setTimeout(updateStaticNavigation, 250);

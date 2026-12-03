@@ -3,7 +3,8 @@
   const params=new URLSearchParams(location.search);
   if(String(params.get('actor')||'').toLowerCase()!=='technician')return;
 
-  const token=localStorage.getItem('belm_tech_token')||'';
+  const assist=params.get('assist')||'';
+  const token=assist?(localStorage.getItem('belm_active_account_type')==='admin'?localStorage.getItem('belm_admin_token')||'':''):(localStorage.getItem('belm_tech_token')||'');
   const machineId=String(params.get('machine')||params.get('machineId')||'').trim();
   if(!token){location.replace('/login');return}
   if(!machineId){location.replace('/concept-dashboards/02-technician/daily-checklists.php');return}
@@ -12,7 +13,7 @@
   const norm=v=>String(v??'').trim();
   const byLabel=label=>Array.from(document.querySelectorAll('.belm-meta-row')).find(r=>norm(r.querySelector('.belm-meta-row__label')?.textContent).toLowerCase()===label.toLowerCase());
   const setMeta=(label,value,newLabel)=>{const row=byLabel(label);if(!row)return;if(newLabel){const l=row.querySelector('.belm-meta-row__label');if(l)l.textContent=newLabel}const el=row.querySelector('.belm-meta-row__value');if(el)el.textContent=value||'—'};
-  const authFetch=async(url,opt={})=>{const headers={Authorization:'Bearer '+token,...(opt.headers||{})};const init={cache:'no-store',...opt,headers};if(init.body&&typeof init.body!=='string'){init.headers={'Content-Type':'application/json',...headers};init.body=JSON.stringify(init.body)}const r=await fetch(url,init);const ct=String(r.headers.get('content-type')||'');const data=ct.includes('application/json')?await r.json().catch(()=>({})):await r.blob();if(!r.ok)throw new Error((data&&data.error)||('Request failed ('+r.status+').'));return data};
+  const authFetch=async(url,opt={})=>{const headers={Authorization:'Bearer '+token,...(assist?{'X-BELM-Assist-Technician':assist}:{}),...(opt.headers||{})};const init={cache:'no-store',...opt,headers};if(init.body&&typeof init.body!=='string'){init.headers={'Content-Type':'application/json',...headers};init.body=JSON.stringify(init.body)}const r=await fetch(url,init);const ct=String(r.headers.get('content-type')||'');const data=ct.includes('application/json')?await r.json().catch(()=>({})):await r.blob();if(!r.ok)throw new Error((data&&data.error)||('Request failed ('+r.status+').'));return data};
   const fmtNow=()=>{const d=new Date();return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})+' • '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})};
   const value=(o,...keys)=>{for(const k of keys)if(o&&o[k]!=null&&o[k]!=='')return o[k];return''};
 
@@ -158,7 +159,8 @@
     if(save)save.addEventListener('click',async()=>{save.disabled=true;try{await saveChecklist(false)}catch(e){alert(e.message)}finally{save.disabled=false}});
     if(unsafe)unsafe.addEventListener('click',async()=>{if(!confirm('Save this RED / unsafe checklist and send it into the Breakdown / Job Card workflow?'))return;unsafe.disabled=true;try{await saveChecklist(true)}catch(e){alert(e.message)}finally{unsafe.disabled=false}});
     if(pdf)pdf.addEventListener('click',async e=>{e.preventDefault();try{if(!savedReport?.id)throw new Error('Save the checklist first, then download the final PDF.');await download('/api/checklist-reports/'+encodeURIComponent(savedReport.id)+'/pdf','BELM-'+(savedReport.checklistNo||'Checklist')+'.pdf',pdf)}catch(err){alert(err.message)}});
-    if(csv)csv.addEventListener('click',async e=>{e.preventDefault();try{if(!savedReport?.id)throw new Error('Save the checklist first, then export the report CSV.');const q=new URLSearchParams({category:'checklists',machineId,reportId:savedReport.id});await download('/api/checklist-reports/technician-general/csv?'+q.toString(),'BELM-'+(savedReport.checklistNo||'Checklist')+'.csv',csv)}catch(err){alert(err.message)}});
+    if(csv&&assist){csv.disabled=true;csv.title='Assisted checklist: use PDF export.';}
+    if(csv&&!assist)csv.addEventListener('click',async e=>{e.preventDefault();try{if(!savedReport?.id)throw new Error('Save the checklist first, then export the report CSV.');const q=new URLSearchParams({category:'checklists',machineId,reportId:savedReport.id});await download('/api/checklist-reports/technician-general/csv?'+q.toString(),'BELM-'+(savedReport.checklistNo||'Checklist')+'.csv',csv)}catch(err){alert(err.message)}});
   }
 
   async function boot(){
@@ -168,9 +170,9 @@
     const comment=document.getElementById('operatorComment');if(comment)comment.placeholder='Technician overall comment / abnormal condition...';
 
     try{
-      reportContext=await authFetch('/api/checklist-reports/technician-general?machineId='+encodeURIComponent(machineId));
+      reportContext=await authFetch(assist?'/api/checklist-reports?action=assistance-machines':'/api/checklist-reports/technician-general?machineId='+encodeURIComponent(machineId));
       const customer=reportContext.customer||{};
-      let richer=await authFetch('/api/customers/'+encodeURIComponent(customer.id)).catch(()=>null);
+      let richer=assist?null:await authFetch('/api/customers/'+encodeURIComponent(customer.id)).catch(()=>null);
       const rows=Array.isArray(richer?.machines)?richer.machines:[];
       machine=rows.find(m=>String(m.id)===machineId)||null;
       if(!machine){
@@ -193,7 +195,7 @@
       setMeta('Machine',label);
       setMeta('Fleet No.',value(machine,'fleetNumber','fleet_number')||'—');
       setMeta('Customer',customer.name||'Assigned Customer');
-      setMeta('Operator',reportContext.technician?.name||'Technician','Technician');
+      setMeta('Operator',assist?reportContext.actor.name+' (assisting '+reportContext.technician.name+')':reportContext.technician?.name||'Technician','Inspector');
       const hours=value(latestReport,'hourMeterReading','hour_meter_reading')||value(service,'totalHours')||0;
       setHours(hours);
       const up=document.getElementById('hoursUp'),down=document.getElementById('hoursDown');

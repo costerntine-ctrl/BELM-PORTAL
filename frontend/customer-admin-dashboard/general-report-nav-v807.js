@@ -13,9 +13,9 @@
     analysisLink.innerHTML=(svg?svg.outerHTML:'')+'General Analysis';
   }
 
-  if(!links.some(a=>(a.getAttribute('href')||'').startsWith('/customer-general-report/'))){
+  if(!links.some(a=>(a.getAttribute('href')||'').startsWith('/reports-manager/'))){
     const link=document.createElement('a');
-    link.href='/customer-general-report/';
+    link.href='/reports-manager/?module=reports';
     link.className='belm-nav__item';
     link.setAttribute('data-customer-general-report','1');
     link.innerHTML=reportIcon+'General Report';

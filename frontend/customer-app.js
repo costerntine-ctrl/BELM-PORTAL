@@ -124,10 +124,28 @@
     navigator.serviceWorker.getRegistrations().then(registrations=>Promise.all(registrations.map(registration=>registration.unregister()))).catch(()=>{});
   })}
 
+  // Returning to login via Back is not a logout. Resume only an existing,
+  // unexpired session; never submit saved credentials automatically.
+  function resumeExistingSession(){
+    const keys={admin:'belm_admin_token',technician:'belm_tech_token',customer:'belm_customer_token',operator:'belm_operator_token'};
+    try {
+      const key=keys[localStorage.getItem('belm_active_account_type')];
+      const token=key&&localStorage.getItem(key);
+      if(!token)return false;
+      const raw=token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+      const payload=JSON.parse(atob(raw.padEnd(Math.ceil(raw.length/4)*4,'=')));
+      if(!Number.isFinite(payload.exp)||payload.exp*1000<=Date.now())return false;
+      location.replace('/portal-v2/');
+      return true;
+    }catch(_){return false;}
+  }
+  if(resumeExistingSession())return;
+
   // V834: credential fields remain the exact native inputs parsed from HTML.
   // Never clone, re-parent or replace them: Chrome/Edge Password Manager retains a
   // stable target while each mouse, keyboard and autofill event confirms editability.
   window.addEventListener('pageshow',()=>{
+    if(resumeExistingSession())return;
     loginPending=false;
     ensureEditable();
     button.disabled=false;

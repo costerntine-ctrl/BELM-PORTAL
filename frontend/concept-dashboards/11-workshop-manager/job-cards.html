@@ -22,6 +22,9 @@
    The old Live Job Card / Breakdown Queue is kept at job-cards-legacy.html (nothing deleted). */
 (function(){
   if(!localStorage.getItem('belm_admin_token')){location.replace(localStorage.getItem('belm_tech_token')?'/technician-job-cards/':'/login');return;}
+  var st=(new URLSearchParams(location.search).get('status')||'').toLowerCase();
+  var map={open:'Assigned Jobs',progress:'In Progress',waiting:'Waiting for Spares'};
+  if(!st||map[st]){location.replace('job-card-process.html'+(map[st]?'?f='+encodeURIComponent(map[st]):''));return;}
   location.replace('/malfunction-reports/?view=jobs&state=all&actor=admin');
 })();
 </script>

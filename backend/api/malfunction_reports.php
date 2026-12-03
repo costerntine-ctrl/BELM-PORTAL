@@ -114,9 +114,9 @@ function mf_machine_where(array $a, array &$p): string {
 }
 
 // SQL fragment limiting Job Cards of this module (alias j, bc, c) to the actor.
-function mf_job_where(array $a, array &$p): string {
+function mf_job_where(array $a, array &$p, bool $malfunctionOnly = true): string {
     if ($a['kind'] === 'operator') json_error('Operators cannot open Job Cards.', 403);
-    $w = "bc.source_type='MALFUNCTION_REPORT'";
+    $w = $malfunctionOnly ? "bc.source_type='MALFUNCTION_REPORT'" : '1=1';
     if ($a['kind'] === 'customer') { $w .= ' AND j.customer_id=?'; $p[] = $a['customerId']; }
     else $w .= ' AND c.is_machinery_admin=0';
     if ($a['isTechnician']) { $w .= ' AND j.technician_id=?'; $p[] = $a['actorId']; }
@@ -125,10 +125,10 @@ function mf_job_where(array $a, array &$p): string {
 
 const MF_STATE_SQL = [
     'assigned' => "UPPER(j.status) IN ('ASSIGNED','RECEIVED','OPEN','CREATED')",
-    'in_progress' => "UPPER(j.status)='IN_PROGRESS'",
-    'pending' => "UPPER(j.status) IN ('WAITING_FOR_PARTS','WAITING_PARTS')",
+    'in_progress' => "UPPER(j.status) IN ('IN_PROGRESS','PROGRESS','DIAGNOSIS','REPAIR','PARTS_READY','TESTING','REPORT_REVIEW')",
+    'pending' => "UPPER(j.status) IN ('WAITING_FOR_PARTS','WAITING_PARTS','WAITING','WAITING_FOR_SPARE','WAITING_BOSS_APPROVAL')",
     'completed' => "UPPER(j.status)='COMPLETED'",
-    'history' => "UPPER(j.status) IN ('COMPLETED','CANCELLED')",
+    'history' => "UPPER(j.status) IN ('COMPLETED','CANCELLED','REJECTED')",
     'all' => '1=1',
 ];
 
@@ -409,20 +409,24 @@ if ($method === 'GET' && $action === 'jobs') {
     $a = mf_actor($payload);
     $state = strtolower(trim((string)($_GET['state'] ?? 'all')));
     if (!isset(MF_STATE_SQL[$state])) json_error('Invalid state.', 422);
-    $p = []; $base = mf_job_where($a, $p);
-    $from = "FROM digital_job_cards j JOIN breakdown_cases bc ON bc.id=j.case_id JOIN customers c ON c.id=j.customer_id
-             JOIN machines m ON m.id=j.machine_id JOIN machine_malfunction_reports r ON r.id=bc.source_id";
+    // Every Job Card of this scope, whatever opened it (malfunction report, service request, operator report),
+    // so the list and its numbers match the Workshop dashboard.
+    $p = []; $base = mf_job_where($a, $p, false);
+    $from = "FROM digital_job_cards j LEFT JOIN breakdown_cases bc ON bc.id=j.case_id JOIN customers c ON c.id=j.customer_id
+             JOIN machines m ON m.id=j.machine_id LEFT JOIN machine_malfunction_reports r ON r.id=bc.source_id AND bc.source_type='MALFUNCTION_REPORT'";
     $counts = [];
     foreach (['assigned','in_progress','pending','completed','history'] as $k) {
         $cs = db()->prepare("SELECT COUNT(*) $from WHERE $base AND " . MF_STATE_SQL[$k]); $cs->execute($p); $counts[$k] = (int)$cs->fetchColumn();
     }
-    $s = db()->prepare("SELECT r.id AS report_id,j.id,j.job_card_no,j.status,j.priority,j.technician_name,j.created_at,j.completed_at,j.fault_description,
+    $s = db()->prepare("SELECT r.id AS report_id,j.id,j.case_id,j.job_card_no,j.status,j.priority,j.technician_name,j.created_at,j.completed_at,j.fault_description,j.title,
+                               j.due_date,j.received_at,j.started_at,bc.current_stage,bc.source_type,
                                c.name AS customer_name,m.brand,m.model,m.machine_type,m.fleet_number,m.serial_number
                         $from WHERE $base AND " . MF_STATE_SQL[$state] . ' ORDER BY COALESCE(j.completed_at,j.created_at) DESC LIMIT 200');
     $s->execute($p);
-    $rows = array_map(fn($r)=>['reportId'=>$r['report_id'],'id'=>$r['id'],'jobCardNo'=>$r['job_card_no'],'status'=>$r['status'],'priority'=>$r['priority'],
-        'technicianName'=>$r['technician_name'],'createdAt'=>$r['created_at'],'completedAt'=>$r['completed_at'],'description'=>$r['fault_description'],
-        'customerName'=>$r['customer_name'],'machineLabel'=>mf_label($r),'fleetNumber'=>$r['fleet_number'] ?? ''], $s->fetchAll());
+    $rows = array_map(fn($r)=>['reportId'=>$r['report_id'],'id'=>$r['id'],'caseId'=>$r['case_id'],'jobCardNo'=>$r['job_card_no'],'status'=>$r['status'],'priority'=>$r['priority'],
+        'technicianName'=>$r['technician_name'],'createdAt'=>$r['created_at'],'completedAt'=>$r['completed_at'],'description'=>$r['fault_description'] ?: $r['title'],
+        'dueDate'=>$r['due_date'],'receivedAt'=>$r['received_at'],'startedAt'=>$r['started_at'],'stage'=>$r['current_stage'],'source'=>$r['source_type'],
+        'machineType'=>$r['machine_type'],'customerName'=>$r['customer_name'],'machineLabel'=>mf_label($r),'fleetNumber'=>$r['fleet_number'] ?? ''], $s->fetchAll());
     json_out(['jobs'=>$rows,'counts'=>$counts,'isTechnician'=>$a['isTechnician'],'canCreateJobCard'=>$a['isManager']], 200);
 }
 
@@ -432,15 +436,15 @@ if ($method === 'GET' && $action === 'dashboard') {
     if ($a['kind'] === 'operator') json_error('Operators use the Operator dashboard.', 403);
     $p = []; $w = mf_machine_where($a, $p);
     $machines = mf_machine_rows($w, $p, 60);
-    $jp = []; $jw = mf_job_where($a, $jp);
-    $from = "FROM digital_job_cards j JOIN breakdown_cases bc ON bc.id=j.case_id JOIN customers c ON c.id=j.customer_id
-             JOIN machines m ON m.id=j.machine_id JOIN machine_malfunction_reports r ON r.id=bc.source_id";
+    $jp = []; $jw = mf_job_where($a, $jp, false);
+    $from = "FROM digital_job_cards j LEFT JOIN breakdown_cases bc ON bc.id=j.case_id JOIN customers c ON c.id=j.customer_id
+             JOIN machines m ON m.id=j.machine_id LEFT JOIN machine_malfunction_reports r ON r.id=bc.source_id AND bc.source_type='MALFUNCTION_REPORT'";
     $c = [];
     foreach (['assigned','in_progress','pending','completed'] as $k) {
         $cs = db()->prepare("SELECT COUNT(*) $from WHERE $jw AND " . MF_STATE_SQL[$k]); $cs->execute($jp); $c[$k] = (int)$cs->fetchColumn();
     }
     $as = db()->prepare("SELECT r.id AS report_id,j.job_card_no,j.status,j.technician_name,m.brand,m.model,m.machine_type,m.fleet_number
-                         $from WHERE $jw AND UPPER(j.status) NOT IN ('COMPLETED','CANCELLED') ORDER BY j.created_at DESC LIMIT 5");
+                         $from WHERE $jw AND UPPER(j.status) NOT IN ('COMPLETED','CANCELLED','REJECTED') ORDER BY j.created_at DESC LIMIT 5");
     $as->execute($jp);
     $active = array_map(fn($r)=>['reportId'=>$r['report_id'],'jobCardNo'=>$r['job_card_no'],'status'=>$r['status'],'technicianName'=>$r['technician_name'],'machineLabel'=>mf_label($r),'fleetNumber'=>$r['fleet_number'] ?? ''], $as->fetchAll());
     // Alerts: Workshop Manager = reports still waiting for a Job Card; Technician = Job Cards assigned but not started.

@@ -13,10 +13,22 @@ async function api(path,opt={}){const r=await fetch('/api/malfunction-reports/'+
 const post=(p,b)=>api(p,{method:'POST',body:JSON.stringify(b)});
 const note=m=>{$('notice').textContent=m||''};
 const home=isCustomer?(A==='customer'?'/customer-workshop-manager/':'/customer-technician-dashboard/'):(actor==='admin'?'/concept-dashboards/11-workshop-manager/':'/concept-dashboards/02-technician/');
-const STATUS={ASSIGNED:['Assigned','info'],RECEIVED:['Assigned','info'],OPEN:['Assigned','info'],CREATED:['Assigned','info'],IN_PROGRESS:['In Progress','info'],WAITING_FOR_PARTS:['Pending',''],COMPLETED:['Completed','ok'],CANCELLED:['Cancelled','bad']};
+const STATUS={ASSIGNED:['Assigned','info'],RECEIVED:['Assigned','info'],OPEN:['Assigned','info'],CREATED:['Assigned','info'],IN_PROGRESS:['In Progress','info'],WAITING_FOR_PARTS:['Pending',''],COMPLETED:['Completed','ok'],CANCELLED:['Cancelled','bad'],REJECTED:['Rejected','bad'],DIAGNOSIS:['Diagnosis','info'],PROGRESS:['In Progress','info'],REPAIR:['Repair','info'],PARTS_READY:['Parts Ready','info'],TESTING:['Testing','info'],REPORT_REVIEW:['Report Review','info'],WAITING:['Pending',''],WAITING_FOR_SPARE:['Pending',''],WAITING_BOSS_APPROVAL:['Waiting Approval','']};
 const pill=s=>{const x=STATUS[String(s).toUpperCase()]||[s,''];return '<span class="mf-pill '+x[1]+'">'+esc(x[0])+'</span>'};
 const mpill=s=>'<span class="mf-pill '+(s==='Under Repair'?'bad':s==='In Maintenance'?'info':'ok')+'">'+esc(s)+'</span>';
 const STEPS=[['INITIAL_INSPECTION','1. Initial Inspection'],['FINDINGS_REPORT','2. Findings Report'],['SOLUTION','3. Solution'],['PENDING','4. Pending (if applicable)'],['SOLVED','5. Solved (Job Completion)']];
+const TRACK=['Assigned','Received','Diagnosis','Repair','Testing','Completed'];
+function trackIndex(j){const st=String(j.status||'').toUpperCase(),sg=String(j.stage||'').toUpperCase();
+  if(st==='COMPLETED'||sg==='COMPLETED')return 5;
+  if(['TESTING','REPORT_REVIEW'].includes(st)||sg==='TESTING')return 4;
+  if(['REPAIR','PARTS_READY','WAITING_FOR_PARTS','WAITING_PARTS','WAITING','WAITING_FOR_SPARE','WAITING_BOSS_APPROVAL'].includes(st)||sg==='REPAIR')return 3;
+  if(['IN_PROGRESS','PROGRESS','DIAGNOSIS'].includes(st)||sg==='DIAGNOSIS'||j.startedAt)return 2;
+  if(st==='RECEIVED'||j.receivedAt)return 1;
+  return 0}
+function trackHtml(j){const st=String(j.status||'').toUpperCase();if(['CANCELLED','REJECTED'].includes(st))return '';const at=trackIndex(j);
+  return '<div class="mf-track" aria-label="Job process">'+TRACK.map((n,i)=>'<span class="mf-step'+(i<at?' done':i===at?' now':'')+'">'+esc(n)+'</span>').join('')+'</div>'}
+const jobHref=j=>j.reportId?url('job',{report:j.reportId}):'/breakdown-workflow/?actor='+(isCustomer?'customer':(A==='admin'?'admin':'technician'));
+const due=j=>j.dueDate?' · Due '+esc(String(j.dueDate).slice(0,10)):'';
 let me={manager:false,tech:false},counts={};
 
 function menu(){
@@ -33,7 +45,7 @@ function menu(){
       link('Machine Reports',url('machine-reports'),'machine-reports'),link('Assignments',url('assignments'),'assignments'),ext('Operational Communication',comm),ext('My Report',rep),ext('My Analysis',ana));
   }else if(jobCtx){
     out.push(link('Job Card',url('jobs',{state:'all'}),'jobs-all'),
-      link('Assigned Jobs',url('jobs',{state:'assigned'}),'jobs-assigned',true,counts.assigned),link('In Progress',url('jobs',{state:'in_progress'}),'jobs-in_progress',true,counts.in_progress),
+      link('Assigned Jobs',url('jobs',{state:'assigned'}),'jobs-assigned',true,counts.assigned),link('In Progress',url('jobs',{state:'in_progress'}),'jobs-in_progress',true,(counts.inProgress??counts.in_progress)),
       link('Pending Jobs',url('jobs',{state:'pending'}),'jobs-pending',true,counts.pending),link('Completed Jobs',url('jobs',{state:'completed'}),'jobs-completed',true,counts.completed),link('Job Card History',url('jobs',{state:'history'}),'jobs-history',true));
     if(m)out.push('<hr>',link('Create Job Card',url('create'),'create'));
   }else{
@@ -77,10 +89,10 @@ V.dashboard=async()=>{title(me.manager?'Workshop Manager Dashboard':'Technician 
   $('view').innerHTML=h;bindMachine();$('flt').onchange=()=>{$('mgrid').innerHTML=machineGrid(d.machines);bindMachine()};
   const f=$('qf');if(f)f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('[type=submit]');b.disabled=true;try{const r=await post('create-job-card',{machineId:f.m.value,technicianId:f.t.value,instruction:f.d.value.trim()});location.href=url('job',{report:r.id})}catch(err){note(err.message);b.disabled=false}};
 };
-function alertsTech(d){return '<section class="mf-card"><div class="mf-ph mf-row"><span>Alerts</span><a href="'+url('alerts')+'" style="color:#fff">View All</a></div>'+(d.activeJobs.filter(j=>/ASSIGNED|OPEN|CREATED|RECEIVED/i.test(j.status)).map(j=>'<a class="mf-row" href="'+url('job',{report:j.reportId})+'"><span><b>New Job Card '+esc(j.jobCardNo)+'</b> · '+esc(j.machineLabel)+'</span>'+pill(j.status)+'</a>').join('')||'<p class="mf-mute">No new Job Cards waiting for you.</p>')+'<div class="mf-after">After solved, hide from alert and save in Job Card and Maintenance Report section.</div></section>'}
+function alertsTech(d){return '<section class="mf-card"><div class="mf-ph mf-row"><span>Alerts</span><a href="'+url('alerts')+'" style="color:#fff">View All</a></div>'+(d.activeJobs.filter(j=>/ASSIGNED|OPEN|CREATED|RECEIVED/i.test(j.status)).map(j=>'<a class="mf-row" href="'+esc(jobHref(j))+'"><span><b>New Job Card '+esc(j.jobCardNo)+'</b> · '+esc(j.machineLabel)+'</span>'+pill(j.status)+'</a>').join('')||'<p class="mf-mute">No new Job Cards waiting for you.</p>')+'<div class="mf-after">After solved, hide from alert and save in Job Card and Maintenance Report section.</div></section>'}
 V.alerts=async()=>{title('Alerts');
   if(me.manager){const d=await api('list?status=OPEN');$('view').innerHTML=(d.reports.map(alertCard).join('')||'<p class="mf-mute">No active alerts. Solved reports are hidden from alerts and saved in Job Card and Maintenance Report.</p>');return}
-  const d=await api('jobs?state=assigned');$('view').innerHTML=d.jobs.length?d.jobs.map(j=>'<a class="mf-card" href="'+url('job',{report:j.reportId})+'" style="text-decoration:none;color:inherit;border-color:var(--bad)"><b style="color:var(--bad)">New Job Card '+esc(j.jobCardNo)+'</b><div>'+esc(j.machineLabel)+' – '+esc(j.description)+'</div><div class="mf-mute">'+esc(fmt(j.createdAt))+'</div></a>').join(''):'<p class="mf-mute">No new Job Cards waiting for you.</p>';};
+  const d=await api('jobs?state=assigned');$('view').innerHTML=d.jobs.length?d.jobs.map(j=>'<a class="mf-card" href="'+esc(jobHref(j))+'" style="text-decoration:none;color:inherit;border-color:var(--bad)"><b style="color:var(--bad)">New Job Card '+esc(j.jobCardNo)+'</b><div>'+esc(j.machineLabel)+' – '+esc(j.description)+'</div><div class="mf-mute">'+esc(fmt(j.createdAt))+'</div></a>').join(''):'<p class="mf-mute">No new Job Cards waiting for you.</p>';};
 function machineCard(m){const checkup=isCustomer?'/customer-checkup/?machine='+encodeURIComponent(m.id):'/customers-manager/?action=checkup&machine='+encodeURIComponent(m.id);
   const attrs=' data-machine-type="'+esc(m.machineType||'')+'" data-machine-id="'+esc(m.id)+'" data-belm-machine-fleet="'+esc(m.fleetNumber||m.label)+'" data-belm-machine-title="'+esc(m.label)+'" data-belm-machine-meta="'+esc([m.machineType,'Serial: '+(m.serialNumber||'—')].join(' · '))+'" data-belm-machine-customer="'+esc(m.customerName||'')+'" data-machine-condition-level="'+esc(String(m.status||'').toUpperCase())+'"';
   return '<article class="machine-card mf-shared-wrap"'+attrs+'><div class="mf-mcard"><img src="'+(window.BelmMachineTypes?BelmMachineTypes.imageFor(m.machineType):'/malfunction-reports/machine-default.webp')+'" alt="'+esc(m.label)+'" loading="lazy" width="120" height="110"><div class="mf-mbody"><div class="mf-row"><b>'+esc(m.fleetNumber||m.label)+'</b>'+mpill(m.status)+'</div><div>'+esc(m.label)+'</div><div class="mf-mute">Assigned Technician: <b>'+esc(m.technicians||'—')+'</b></div><div class="mf-mute">Customer: '+esc(m.customerName)+' · Serial: '+esc(m.serialNumber||'—')+'</div><button class="mf-btn blue" data-report="'+esc(m.id)+'" data-label="'+esc(m.label)+'">Report It</button><a class="mf-btn ghost" href="'+checkup+'">Machine Check-up (Checklist)</a></div></div></article>'}
@@ -111,8 +123,9 @@ V.create=async()=>{if(!me.manager)throw new Error('Only the Workshop Manager can
   const f=$('f');f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('[type=submit]');b.disabled=true;try{const body={technicianId:f.t.value,instruction:f.d.value.trim(),priority:f.p.value};if(rep)body.id=rep.id;else body.machineId=f.m.value;const r=await post('create-job-card',body);location.href=url('job',{report:r.id})}catch(err){note(err.message);b.disabled=false}};};
 
 V.jobs=async()=>{const s=state||'all';title({all:'Job Cards',assigned:'Assigned Jobs',in_progress:'In Progress',pending:'Pending Jobs',completed:'Completed Jobs',history:'Job Card History'}[s]||'Job Cards');
+  if(me.manager){try{await fetch('/api/breakdown-workflow/sync',{headers:{Authorization:'Bearer '+token}})}catch(_){}}
   const d=await api('jobs?state='+encodeURIComponent(s));
-  $('view').innerHTML=d.jobs.length?d.jobs.map(j=>'<a class="mf-card" href="'+url('job',{report:j.reportId})+'" style="text-decoration:none;color:inherit"><div class="mf-row"><b>'+esc(j.jobCardNo)+' – '+esc(j.fleetNumber||j.machineLabel)+'</b>'+pill(j.status)+'</div><div>'+esc(j.description)+'</div><div class="mf-mute">'+esc(j.customerName)+' · '+esc(j.technicianName||'')+' · Priority '+esc(j.priority)+' · '+esc(fmt(j.completedAt||j.createdAt))+'</div></a>').join(''):'<p class="mf-mute">No Job Cards here.</p>';};
+  $('view').innerHTML=d.jobs.length?d.jobs.map(j=>'<a class="mf-card" href="'+esc(jobHref(j))+'" style="text-decoration:none;color:inherit"><div class="mf-row"><b>'+esc(j.jobCardNo)+' – '+esc(j.fleetNumber||j.machineLabel)+'</b>'+pill(j.status)+'</div><div>'+esc(j.description)+'</div>'+trackHtml(j)+'<div class="mf-mute">'+esc(j.customerName)+' · '+esc(j.machineLabel)+' · '+esc(j.technicianName||'Unassigned')+' · Priority '+esc(j.priority)+due(j)+' · '+esc(fmt(j.completedAt||j.createdAt))+'</div></a>').join(''):'<p class="mf-mute">No Job Cards here.</p>';};
 
 V.job=async()=>{title('Job Card');const d=await api('job?id='+encodeURIComponent(reportId));const r=d.report,S=d.steps||{};const j=d.job?{...d.job,job_card_no:d.job.jobCardNo||d.job.job_card_no,technician_name:d.job.technicianName||d.job.technician_name,created_at:d.job.createdAt||d.job.created_at}:null;
   if(!j){$('view').innerHTML='<p class="mf-mute">No Job Card has been created for this report yet.</p>'+(me.manager?'<a class="mf-btn" href="'+url('create',{report:r.id})+'">Create Job Card</a>':'');return}

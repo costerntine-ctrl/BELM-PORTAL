@@ -55,3 +55,8 @@ table.mf-t{width:100%;border-collapse:collapse;font-size:14px}.mf-t th,.mf-t td{
 :root[data-theme] .mf-btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
 :root[data-theme="dark"] .mf-pill{color:#fde68a}:root[data-theme="dark"] .mf-pill.ok{color:#86efac}:root[data-theme="dark"] .mf-pill.bad{color:#fca5a5}:root[data-theme="dark"] .mf-pill.info{background:#12294a;color:#93c5fd}
 .mf-main,main{padding-bottom:84px}
+
+.mf-track{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0 6px}
+.mf-step{font:800 11px Inter,Arial,sans-serif;padding:4px 9px;border-radius:999px;border:1px solid var(--line,#8aa);opacity:.55}
+.mf-step.done{opacity:1;background:rgba(32,184,93,.18);border-color:#20b85d}
+.mf-step.now{opacity:1;background:#1677e8;border-color:#1677e8;color:#fff}

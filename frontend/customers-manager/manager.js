@@ -532,15 +532,7 @@
           </label>
         </aside>
         <section class="fleet-machine-card fleet-maintenance-summary" data-machine-id="${id}">
-          <header class="machine-card-top fleet-card-heading">
-            <div><p class="eyebrow">${escapeHtml(customer.name)}</p><h1>${nameAttr}</h1></div>
-            <span class="fleet-activity" data-maintenance-activity>${escapeHtml(activityOptions[activity] || activity)}</span>
-          </header>
-          <dl class="fleet-machine-facts">
-            ${[["Machine Type", machine.machineType], ["Fleet No.", machine.fleetNumber], ["Registration", machine.regNumber],
-                ["Serial", machine.serialNumber], ["Capacity", machine.capacity], ["Location", machine.location]]
-              .map(([label, value]) => `<div><dt>${label}</dt><dd>${escapeHtml(value || "—")}</dd></div>`).join("")}
-          </dl>
+          <div class="fleet-shared-card-slot">${typeof machineCard === "function" ? machineCard(customer.id, machine, customer.belmServiceProviderActive, customer.privacyAccess || {}, customer.name) : ""}</div>
           <section class="machine-report-hub" aria-label="Machine reports">
             <h2>Machine Reports</h2>
             <div class="machine-report-hub-grid">
@@ -558,6 +550,7 @@
     }
     if (maintenancePage) {
       renderMaintenancePage();
+      if (typeof loadServiceDueBadges === "function") loadServiceDueBadges();
       return;
     }
     const query = document.getElementById("searchInput").value.trim().toLowerCase();

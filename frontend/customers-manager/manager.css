@@ -1969,3 +1969,9 @@ html.belm-embedded body,html.belm-embedded .shell{
 .machine-report-hub-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
 .machine-report-hub-card{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border:1px solid var(--line,#2a3b52);border-radius:12px;text-decoration:none;color:inherit;background:rgba(255,255,255,.04)}
 .machine-report-hub-card:hover{border-color:#f2c200}.machine-report-hub-card strong{font-size:14px}.machine-report-hub-card span{color:#f2c200;font-weight:700;font-size:13px}
+
+/* V870 - Maintenance page uses the same shared machine card as every other machine list. */
+.fleet-shared-card-slot{margin-bottom:16px}
+.fleet-maintenance-summary>.belm-machine-photo-box{display:none!important}
+.fleet-shared-card-slot .belm-shared-actions-v827,.fleet-shared-card-slot .belm-shared-drawer-v838{display:none!important}
+#machineMaintenancePage .fleet-shared-card-slot .belm-shared-machine-card-v827.belm-shared-machine-card-v827.belm-shared-machine-card-v827.machine-card{margin-inline:0!important}

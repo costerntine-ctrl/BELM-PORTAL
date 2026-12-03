@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="cache-control" content="no-store">
+<title>BELM Workshop Manager — Job Card Process</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#071526;color:#fff;font-family:Arial,Helvetica,sans-serif}
+.top{display:flex;align-items:center;gap:12px;padding:12px 20px;background:#081d36;border-bottom:1px solid rgba(61,140,230,.35)}
+.top a{color:#9fd0ff;text-decoration:none;font-weight:700;font-size:13px}.top b{font-size:15px}.top .sp{flex:1}
+.top button{background:#1f6fd6;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer}
+main{max-width:1280px;margin:0 auto;padding:20px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.stat{display:flex;gap:14px;align-items:center;padding:18px;border:1px solid rgba(61,140,230,.4);border-radius:16px;background:linear-gradient(135deg,#0a2547,#0d355e);cursor:pointer;text-align:left;color:#fff;font:inherit}
+.stat.on{outline:2px solid #29a5f5;box-shadow:0 0 18px rgba(41,165,245,.35)}
+.stat i{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-style:normal;font-size:20px;background:#1f6fd6}
+.stat.g i{background:#1ea45a}.stat.a i{background:#c9a23a}
+.stat small{display:block;font-size:13px;font-weight:700}.stat strong{display:block;font-size:30px;line-height:1.15}.stat span{font-size:12px;color:#afc7e1}
+.wf{margin:18px 0 22px;padding:20px;border:1px solid rgba(61,140,230,.45);border-radius:16px;background:linear-gradient(135deg,rgba(8,34,67,.96),rgba(13,53,94,.9))}
+.wf-h small{color:#f4c51c;font-size:10px;font-weight:900;letter-spacing:.1em}.wf-h h2{margin:4px 0 3px;font-size:20px}.wf-h p{margin:0 0 14px;color:#afc7e1;font-size:12px}
+.steps{display:grid;grid-template-columns:repeat(8,minmax(100px,1fr));gap:8px;overflow-x:auto;padding:10px 6px 4px}
+.step{position:relative;padding:12px 8px;border:1px solid rgba(109,173,236,.35);border-radius:11px;background:rgba(5,20,39,.5);text-align:center;cursor:pointer;color:#fff;font:inherit}
+.step.on{border-color:#f4c51c;background:rgba(244,197,28,.12)}
+.step span{display:grid;place-items:center;width:28px;height:28px;margin:0 auto 8px;border:2px solid #29a5f5;border-radius:50%;font-size:11px;font-weight:900}
+.step b{display:block;font-size:10px;line-height:1.25}.step em{display:block;margin-top:5px;color:#f4c51c;font-size:8px;font-style:normal;font-weight:900}
+.step u{position:absolute;top:-8px;right:-6px;min-width:22px;padding:2px 6px;border-radius:99px;background:#e0443a;font-size:11px;font-weight:900;text-decoration:none}
+.step.zero u{background:#3b5f86}
+.step.live{animation:bl 1.6s infinite}@keyframes bl{50%{box-shadow:0 0 14px rgba(41,165,245,.7)}}
+.grid{display:grid;grid-template-columns:minmax(260px,1fr) 2fr;gap:16px}
+.panel{padding:18px;border:1px solid rgba(61,140,230,.35);border-radius:16px;background:#0a2240}
+.panel h3{margin:0 0 12px;font-size:16px;display:flex;justify-content:space-between}
+table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:#afc7e1;padding:8px;background:#0b2b4e}
+td{padding:10px 8px;border-top:1px solid rgba(255,255,255,.08);vertical-align:middle}tr.sel td{background:rgba(41,165,245,.12)}tbody tr{cursor:pointer}
+.pill{display:inline-block;padding:5px 12px;border-radius:99px;background:#1f78d1;font-size:12px;font-weight:700}
+.open{display:inline-block;padding:8px 14px;border-radius:8px;background:#22b565;color:#fff;font-weight:800;font-size:12px;text-decoration:none}
+.muted{color:#afc7e1;font-size:13px;line-height:1.5}.kv{margin:0 0 10px}.kv b{display:block;color:#f4c51c;font-size:11px;letter-spacing:.06em}
+@media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="top"><a href="index.html">← Workshop Manager</a><b>Job Card Process</b><span class="sp"></span><button id="refresh" type="button">Refresh</button></div>
+<main>
+<section class="stats" id="stats"></section>
+<section class="wf"><div class="wf-h"><small>WORKSHOP SERVICE WORKFLOW</small><h2>Job Card Process</h2><p>Inspection / diagnosis must produce a report before repair continues. Numbers show live Job Cards at each step.</p></div><div class="steps" id="steps"></div></section>
+<section class="grid">
+<div class="panel"><h3>Communication History</h3><div id="comm" class="muted">Select a Job Card to view its recorded diagnosis, work, spares and blockers.</div></div>
+<div class="panel"><h3><span id="listTitle">Assigned Jobs</span></h3><div style="overflow-x:auto"><table><thead><tr><th>Machine</th><th>Customer</th><th>Job Card</th><th>Status</th><th>Next Action</th></tr></thead><tbody id="rows"><tr><td colspan="5">Loading…</td></tr></tbody></table></div></div>
+</section>
+</main>
+<script>
+(function(){
+var token=localStorage.getItem('belm_admin_token');
+if(!token){location.replace('/login');return;}
+var STEPS=['Received','Inspection / Diagnosis','Diagnosis Report','Waiting for Spare','Repair','Testing','Completion Report','Completed'];
+var CARDS=[['Assigned Jobs','Active jobs allocated to BELM technicians','📋',''],['In Progress','Currently working','⚙','g'],['Waiting for Spares','Awaiting parts delivery','📦','a'],['Ready for Testing','Ready to be tested','🧪','']];
+var jobs=[],completed=0,filter='Assigned Jobs',selected=null;
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]})}
+function stageFor(j){
+  var stage=String(j.currentStage||'').toUpperCase(),status=String(j.status||'').toUpperCase(),cs=String(j.case_status||'').toUpperCase();
+  var waiting=status==='WAITING_FOR_PARTS'||Number(j.open_spares||0)>0||['BOSS_APPROVAL','STORE_CHECK','PROCUREMENT','ACCOUNTS'].indexOf(stage)>-1;
+  if(cs==='COMPLETED'||stage==='COMPLETED'||status==='COMPLETED')return 'Completed';
+  if(stage==='PENDING_APPROVAL'||status==='PENDING_APPROVAL')return 'Completion Report';
+  if(status==='TESTING'||String(j.finalResult||j.test_result||'').trim())return 'Testing';
+  if(waiting)return 'Waiting for Spare';
+  if(String(j.workDone||'').trim())return 'Repair';
+  if(String(j.diagnosis||'').trim())return 'Diagnosis Report';
+  if(j.startedAt||j.receivedAt||status==='RECEIVED'||status==='IN_PROGRESS')return 'Inspection / Diagnosis';
+  return 'Received';
+}
+function match(j,f){var s=stageFor(j);
+  if(f==='Assigned Jobs')return true;
+  if(f==='In Progress')return['Inspection / Diagnosis','Diagnosis Report','Repair','Testing'].indexOf(s)>-1;
+  if(f==='Waiting for Spares')return s==='Waiting for Spare';
+  if(f==='Ready for Testing')return s==='Testing'||s==='Completion Report';
+  return s===f;}
+function action(s){return({'Received':'Receive Job Card','Inspection / Diagnosis':'Follow Diagnosis','Diagnosis Report':'Review Diagnosis','Waiting for Spare':'View Spare Status','Repair':'Follow Repair','Testing':'Follow Testing','Completion Report':'Approve Completion'})[s]||'Open Job Card'}
+function render(){
+  var counts={};STEPS.forEach(function(s){counts[s]=0});jobs.forEach(function(j){counts[stageFor(j)]++});counts['Completed']=completed;
+  document.getElementById('stats').innerHTML=CARDS.map(function(c){var n=jobs.filter(function(j){return match(j,c[0])}).length;
+    return '<button type="button" class="stat '+c[3]+(filter===c[0]?' on':'')+'" data-f="'+c[0]+'"><i>'+c[2]+'</i><div><small>'+c[0]+'</small><strong>'+n+'</strong><span>'+c[1]+'</span></div></button>'}).join('');
+  document.getElementById('steps').innerHTML=STEPS.map(function(s,i){var n=counts[s]||0;
+    return '<button type="button" class="step'+(filter===s?' on':'')+(n&&s!=='Completed'?' live':'')+(n?'':' zero')+'" data-f="'+s+'"><u>'+n+'</u><span>'+(i+1)+'</span><b>'+s+'</b>'+(s==='Waiting for Spare'?'<em>IF REQUIRED</em>':'')+'</button>'}).join('');
+  var list=filter==='Completed'?[]:jobs.filter(function(j){return match(j,filter)});
+  document.getElementById('listTitle').textContent=(filter==='Completed'?'Completed (see Job Cards → Completed)':filter+' ('+list.length+')');
+  document.getElementById('rows').innerHTML=list.length?list.map(function(j){var s=stageFor(j);
+    return '<tr data-id="'+esc(j.id)+'" class="'+(selected===j.id?'sel':'')+'"><td>'+esc(j.machineLabel||[j.brand,j.model].filter(Boolean).join(' ')||'Machine')+'</td><td>'+esc(j.customerName||j.customer_name||'Customer')+'</td><td>'+esc(j.jobCardNo||'')+'<br><small class="muted">'+esc(j.technicianName||'Unassigned')+'</small></td><td><span class="pill">'+esc(s)+'</span></td><td><a class="open" href="/breakdown-workflow/?actor=admin">'+esc(action(s))+'</a></td></tr>'}).join(''):'<tr><td colspan="5">No Job Cards in this category.</td></tr>';
+  var j=jobs.filter(function(x){return x.id===selected})[0];
+  document.getElementById('comm').innerHTML=j?'<div class="kv"><b>JOB CARD</b>'+esc(j.jobCardNo)+' · '+esc(j.technicianName||'Unassigned')+'</div><div class="kv"><b>DIAGNOSIS</b>'+esc(j.diagnosis||'Not recorded yet')+'</div><div class="kv"><b>WORK DONE</b>'+esc(j.workDone||'Not recorded yet')+'</div><div class="kv"><b>SPARES</b>'+esc(j.spare_names||'None requested')+'</div>'+(j.blocker_reason?'<div class="kv"><b>BLOCKER</b>'+esc(j.blocker_reason)+'</div>':''):'Select a Job Card to view its recorded diagnosis, work, spares and blockers.';
+}
+document.addEventListener('click',function(e){
+  var f=e.target.closest('[data-f]');if(f){filter=f.getAttribute('data-f');render();return}
+  var r=e.target.closest('tr[data-id]');if(r&&!e.target.closest('a')){selected=r.getAttribute('data-id');render()}});
+async function pull(state){var out=[],page=1,pages=1,total=0;
+  do{var r=await fetch('/api/job-card-workflow-v814?action=list&state='+state+'&page='+page,{cache:'no-store',headers:{Authorization:'Bearer '+token}});
+    if(r.status===401){location.replace('/login');return{items:out,total:total}}
+    if(!r.ok)throw new Error('Job Card sync failed ('+r.status+')');
+    var d=await r.json();pages=Number(d.pagination&&d.pagination.pages||1);total=Number(d.pagination&&d.pagination.total||0);out=out.concat(d.items||[]);page++}while(page<=pages);
+  return{items:out,total:total}}
+async function load(){
+  try{var a=await pull('active'),c=await pull('completed');
+    var seen={};jobs=a.items.filter(function(j){if(seen[j.id])return false;seen[j.id]=1;return String(j.status||'').toUpperCase()!=='CANCELLED'});
+    completed=c.total||c.items.length;render()}
+  catch(err){document.getElementById('rows').innerHTML='<tr><td colspan="5">'+esc(err.message)+'</td></tr>'}}
+document.getElementById('refresh').onclick=load;load();setInterval(function(){if(!document.hidden)load()},60000);
+})();
+</script>
+</body>
+</html>

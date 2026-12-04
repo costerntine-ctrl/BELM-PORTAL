@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="/dashboard-preferences.css?v=96-dashboard-colors">
 <script defer src="/dashboard-preferences.js?v=54"></script>
 <link rel="stylesheet" href="/belm-logo-palette.css?v=2-brand">
+<link rel="stylesheet" href="./company-debt-profit.css?v=920-debt-profit">
 </head>
 <body class="management-page bank-compact-page">
   <header class="management-topbar bank-topbar">
@@ -78,6 +79,14 @@
         <div style="overflow:auto"><table style="width:100%"><thead><tr><th>Tax month</th><th>Output VAT</th><th>Input VAT</th><th>TRA paid</th><th>Adjustments +/-</th><th>Estimated cumulative balance</th></tr></thead><tbody id="vatLedgerRows"><tr><td colspan="6">Loading…</td></tr></tbody></table></div>
         <p id="vatReconcileCount" aria-live="polite"></p>
         <p id="vatLedgerWarning" style="font-size:.85rem"></p>
+      </div>
+    </section>
+
+    <section class="dashboard-section" aria-labelledby="debtProfitTitle" id="debtProfitSection">
+      <div class="dashboard-section-head"><div><p class="section-kicker">AFTER INPUT &amp; OUTPUT VAT</p><h2 id="debtProfitTitle">Company Debt &amp; Company Profit</h2></div><span class="section-hint" id="dpSynced">Syncing…</span></div>
+      <div class="dp-grid">
+        <article class="dp-card dp-debt" id="dpDebt"><header><span>Company Debt</span><small>VAT owed to TRA (estimated)</small></header><strong id="dpDebtValue">—</strong><dl id="dpDebtLines"></dl><p class="dp-note">Output VAT − Input VAT ± adjustments − TRA payments. Customer Debt above is money owed <b>to</b> the company, not by it.</p></article>
+        <article class="dp-card dp-profit" id="dpProfit"><header><span>Company Profit</span><small>After expenses and cost of goods (provisional)</small></header><strong id="dpProfitValue">—</strong><dl id="dpProfitLines"></dl><p class="dp-note" id="dpProfitNote">Provisional operating result, not audited net profit.</p></article>
       </div>
     </section>
 
@@ -236,5 +245,6 @@
   <script src="/bank-controller/vat-sync.js?v=1-paid-invoice-vat"></script>
   <script src="/bank-controller/vat-ledger-ui.js?v=20"></script>
   <script src="/bank-controller/finance-review.js?v=23"></script>
+<script src="./company-debt-profit.js?v=920-debt-profit"></script>
 </body>
 </html>

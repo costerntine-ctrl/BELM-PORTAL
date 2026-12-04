@@ -186,7 +186,7 @@ json_out([
     'spares'=>$spares,
     'permissions'=>[
         'canCancel'=>jc_detail_can_cancel($ctx,$job),
-        'canReceive'=>(!empty($ctx['isTechnician']) || $jcProxy) && !in_array(strtoupper((string)$job['status']), ['RECEIVED','IN_PROGRESS','WAITING_FOR_PARTS','PENDING_APPROVAL','COMPLETED','CANCELLED'], true),
+        'canReceive'=>(!empty($ctx['isTechnician']) || $jcProxy) && empty($job['received_at']) && !in_array(strtoupper((string)$job['status']), ['PENDING_APPROVAL','COMPLETED','CANCELLED'], true),
         'canWork'=>(!empty($ctx['isTechnician']) || $jcProxy) && !in_array(strtoupper((string)$job['status']), ['PENDING_APPROVAL','COMPLETED','CANCELLED'], true),
         'proxy'=>$jcProxy,
         'canDispatch'=>empty($ctx['isTechnician']) && $ctx['kind']==='belm',

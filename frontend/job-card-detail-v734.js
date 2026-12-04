@@ -302,11 +302,6 @@
     box.querySelectorAll('[data-jc-close]').forEach(b=>b.onclick=()=>d.close());
     box.querySelectorAll('[data-jc-step]').forEach(b=>b.addEventListener('click',async()=>{
       const i=Number(b.dataset.jcStep),label=st[i].label;
-      if(label==='Received'&&per.canReceive){
-        if(!confirm('Accept this Job Card?'))return;
-        try{await request(`/api/breakdown-workflow/job-receive/${encodeURIComponent(j.id)}`,{method:'PUT',body:'{}'});refreshParent();await open({id:j.id});document.querySelector('#belmJobCardDetailDialog [data-jc-step="2"]')?.click()}catch(e){alert(e.message)}
-        return;
-      }
       if(label==='Dispatched'&&per.canDispatch){box.querySelector('[data-jc-dispatch]')?.click();return}
       box.querySelectorAll('[data-jc-step]').forEach(x=>x.classList.toggle('selected',x===b));
       const panel=box.querySelector('#belmJcStepPanel'),det=stepDetail(i,data);
@@ -314,7 +309,23 @@
       /* Workflow action for the step (same actions the footer buttons perform). */
       const workSteps=['Diagnosis','Diagnosis Report','Repair / Action','Testing'];
       let act=null;
-      if((workSteps.includes(label)||label==='Completed')&&per.canWork){
+      const hasTech=!!String(j.technician_id||j.technicianId||'').trim();
+      const needTech=label!=='Dispatched'&&!hasTech&&!jobClosed(j);
+      const goNext=async(n)=>{refreshParent();await open({id:j.id});document.querySelector(`#belmJobCardDetailDialog [data-jc-step="${n}"]`)?.click()};
+      if(needTech){
+        const w=document.createElement('div');w.className='belm-jc-form';
+        w.innerHTML='<p class="warn">No Technician is assigned to this Job Card, so this step cannot be recorded yet.</p>'+(per.canDispatch?'<div class="row"><button type="button" class="go" data-assign-now>Assign Technician</button></div>':'<p class="warn">Ask the Workshop Manager to assign a Technician.</p>');
+        ensureFormStyle();panel.appendChild(w);
+        w.querySelector('[data-assign-now]')?.addEventListener('click',()=>box.querySelector('[data-jc-dispatch]')?.click());
+      }
+      else if(label==='Received'&&per.canReceive&&!j.received_at){
+        ensureFormStyle();
+        const w=document.createElement('div');w.className='belm-jc-form';
+        w.innerHTML='<p class="warn">'+(per.proxy?'The Technician has not accepted yet. Accept on the Technician\'s behalf to continue.':'Accept this Job Card to start the work.')+'</p><div class="row"><button type="button" class="go" data-accept-now>'+(per.proxy?'Accept for Technician':'Accept Job Card')+'</button></div><div class="msg" role="status"></div>';
+        panel.appendChild(w);
+        w.querySelector('[data-accept-now]').onclick=async()=>{const m=w.querySelector('.msg');try{m.textContent='Accepting…';await request('/api/breakdown-workflow/job-receive/'+encodeURIComponent(j.id),{method:'PUT',body:'{}'});await goNext(2)}catch(err){m.style.color='#ff8a80';m.textContent=err.message}};
+      }
+      else if((workSteps.includes(label)||label==='Completed')&&per.canWork){
         stepForm(label,j,panel,per,async(next)=>{refreshParent();await open({id:j.id});const idx=Math.min(Number(next),st.length-1);document.querySelector(`#belmJobCardDetailDialog [data-jc-step="${idx}"]`)?.click()});
       }
       else if(label==='Dispatched'&&per.canDispatch)act={text:'Technician Dispatch',run:()=>box.querySelector('[data-jc-dispatch]')?.click()};

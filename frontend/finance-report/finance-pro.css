@@ -1,0 +1,61 @@
+/* BELM Finance pages (Financial Analysis + Financial Reports): readable, theme-aware, professional layout.
+   Cards and text always use matching light/dark tokens, so text is never light-on-white. */
+html:root{--fp-bg:#eef3fa;--fp-card:#ffffff;--fp-card2:#f5f8fd;--fp-text:#0f1f3a;--fp-muted:#53647f;--fp-line:#d5e0ef;--fp-blue:#034daa;--fp-navy:#003577;--fp-yellow:#ffe500;--fp-green:#008536;--fp-red:#c62828;--fp-shadow:0 6px 22px rgba(3,40,92,.10)}
+html[data-theme="dark"]:root,html[data-theme="dark"]{--fp-bg:#0a1428;--fp-card:#111f38;--fp-card2:#0d1a31;--fp-text:#eef4ff;--fp-muted:#a6b8d8;--fp-line:#24395e;--fp-shadow:0 6px 22px rgba(0,0,0,.35)}
+html body{background:var(--fp-bg)!important;color:var(--fp-text)!important}
+html body .topbar{background:var(--fp-card)!important;border-bottom:3px solid var(--fp-yellow)!important;color:var(--fp-text)!important;box-shadow:var(--fp-shadow)}
+html body .brand-block strong{color:var(--fp-blue)!important;letter-spacing:.04em}
+html[data-theme="dark"] body .brand-block strong{color:#ffe500!important}
+html body .brand-block span{color:var(--fp-muted)!important}
+html body .button{background:var(--fp-blue)!important;color:#fff!important;border:1px solid var(--fp-blue)!important;border-radius:10px;font-weight:700;min-height:42px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;cursor:pointer;transition:filter .15s,transform .05s}
+html body .button:hover{filter:brightness(1.1)}html body .button:active{transform:translateY(1px)}
+html body .button.ghost{background:var(--fp-card)!important;color:var(--fp-blue)!important;border:1px solid var(--fp-line)!important}
+html[data-theme="dark"] body .button.ghost{color:#cfe0ff!important}
+html body .button:disabled{opacity:.6;cursor:wait}
+html body .hero,html body .filter-card,html body .panel,html body .modal-card{background:var(--fp-card)!important;color:var(--fp-text)!important;border:1px solid var(--fp-line)!important;border-radius:16px!important;box-shadow:var(--fp-shadow)}
+html body .hero{border-left:6px solid var(--fp-yellow)!important}
+html body .hero h1,html body .section-head h2,html body .modal-head h2{color:var(--fp-text)!important}
+html body .hero p,html body .section-head p,html body .modal-head p,html body .muted{color:var(--fp-muted)!important}
+html body .eyebrow{color:var(--fp-blue)!important;font-weight:800;letter-spacing:.14em}
+html[data-theme="dark"] body .eyebrow{color:#ffe500!important}
+html body .sync-box{background:var(--fp-card2)!important;border:1px solid var(--fp-line)!important;color:var(--fp-text)!important;border-radius:14px}
+html body .sync-box strong,html body .sync-box div{color:var(--fp-text)!important}
+html body .sync-box small{color:var(--fp-muted)!important}
+html body .filter-grid label{color:var(--fp-muted)!important;font-weight:700;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+html body .filter-grid input,html body .filter-grid select{background:var(--fp-card2)!important;color:var(--fp-text)!important;border:1px solid var(--fp-line)!important;border-radius:10px;min-height:44px;font-size:15px;font-weight:600}
+html body .filter-grid input:focus,html body .filter-grid select:focus{outline:2px solid var(--fp-blue);outline-offset:1px}
+html body .filter-grid option{background:var(--fp-card);color:var(--fp-text)}
+html body .filter-actions{color:var(--fp-muted)!important}
+html body #filterCount{color:var(--fp-muted)!important;font-weight:700}
+html body .metric,html body .document-grid article{background:var(--fp-card)!important;color:var(--fp-text)!important;border:1px solid var(--fp-line)!important;border-radius:14px!important;box-shadow:var(--fp-shadow)}
+html body .metric span,html body .document-grid span{color:var(--fp-muted)!important;font-weight:700;text-transform:uppercase;font-size:12px;letter-spacing:.06em}
+html body .metric strong,html body .document-grid strong{color:var(--fp-text)!important}
+html body .metric small{color:var(--fp-muted)!important}
+html body .metric.income{border-left:6px solid var(--fp-green)!important}html body .metric.expense{border-left:6px solid var(--fp-red)!important}html body .metric.balance{border-left:6px solid var(--fp-blue)!important}html body .metric.neutral{border-left:6px solid var(--fp-yellow)!important}
+html body .metric.income strong{color:var(--fp-green)!important}html body .metric.expense strong{color:var(--fp-red)!important}
+html[data-theme="dark"] body .metric.income strong{color:#4ade80!important}html[data-theme="dark"] body .metric.expense strong{color:#ff8a80!important}
+html body .table-wrap{border:1px solid var(--fp-line);border-radius:12px;overflow:auto}
+html body table{color:var(--fp-text)!important;background:transparent!important}
+html body th{background:var(--fp-navy)!important;color:#fff!important;font-size:12px;letter-spacing:.05em;text-transform:uppercase;position:sticky;top:0}
+html body td{color:var(--fp-text)!important;border-bottom:1px solid var(--fp-line)!important;background:transparent!important}
+html body tbody tr:nth-child(even) td{background:var(--fp-card2)!important}
+html body tbody tr:hover td{background:rgba(3,77,170,.10)!important}
+html body td.amount-col,html body th.amount-col{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+html body .empty{color:var(--fp-muted)!important;text-align:center;padding:28px!important}
+html body .pill{font-weight:800;border-radius:999px;padding:3px 10px;font-size:12px}
+html body .pill.green{background:rgba(0,133,54,.14)!important;color:#0a7a35!important}html body .pill.red{background:rgba(198,40,40,.14)!important;color:#c62828!important}html body .pill.yellow{background:rgba(255,229,0,.28)!important;color:#7a6200!important}
+html[data-theme="dark"] body .pill.green{color:#4ade80!important}html[data-theme="dark"] body .pill.red{color:#ff8a80!important}html[data-theme="dark"] body .pill.yellow{color:#ffe500!important}
+html body .audit-btn{background:var(--fp-card2)!important;color:var(--fp-blue)!important;border:1px solid var(--fp-line)!important;border-radius:8px;font-weight:700}
+html[data-theme="dark"] body .audit-btn{color:#cfe0ff!important}
+/* Alert: amber warning, always readable */
+html body .alert{background:#fff8e1!important;color:#5d4300!important;border:1px solid #f0c24b!important;border-left:6px solid #f5a300!important;border-radius:12px;padding:12px 16px;font-weight:600}
+html[data-theme="dark"] body .alert{background:#2a2108!important;color:#ffe08a!important;border-color:#6b5300!important}
+html body .modal{background:rgba(5,12,28,.65)!important}
+html body .modal-card .close-button{background:var(--fp-card2)!important;color:var(--fp-text)!important;border:1px solid var(--fp-line)!important}
+html body .audit-summary>div,html body .audit-event{background:var(--fp-card2)!important;color:var(--fp-text)!important;border:1px solid var(--fp-line)!important;border-radius:12px}
+html body .audit-summary small,html body .audit-meta{color:var(--fp-muted)!important}
+html body .json-block{background:#0b1730!important;color:#d7e6ff!important;border-radius:10px}
+@media (max-width:720px){html body .topbar{height:auto;padding:12px 16px;gap:10px;flex-wrap:wrap}html body .top-actions{width:100%;display:flex;gap:8px}html body .top-actions .button{flex:1}html body .hero h1{font-size:28px}}
+html body #pageAlert.alert{background:#fff8e1!important;color:#5d4300!important;border:1px solid #f0c24b!important;border-left:6px solid #f5a300!important}
+html[data-theme="dark"] body #pageAlert.alert{background:#2a2108!important;color:#ffe08a!important;border:1px solid #6b5300!important;border-left:6px solid #f5a300!important}
+html body .hero>div>.button{margin:8px 0 12px}

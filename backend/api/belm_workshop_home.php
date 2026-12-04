@@ -2,7 +2,11 @@
 require_once __DIR__ . '/../config/helpers.php';
 
 $user = require_auth();
-if (!belm_user_has_named_role($user, ['Super Admin', 'Engineer', 'Workshop Manager'])) {
+// Finance / Accounts read the workshop petty-cash ledger (read-only) for Financial Analysis and Reports.
+$__financeRead = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET'
+    && trim((string)($_GET['section'] ?? '')) === 'petty-cash'
+    && belm_user_has_named_role($user, ['Finance', 'Finance Manager', 'Accounts', 'Accountant', 'Accounts Manager', 'Admin', 'Administrator']);
+if (!$__financeRead && !belm_user_has_named_role($user, ['Super Admin', 'Engineer', 'Workshop Manager'])) {
     require_page_access($user, 'customers');
 }
 

@@ -311,10 +311,10 @@ if ($action === 'check-up' && $method === 'POST') {
     $reportMessage = implode("
 ", $lines);
 
-    $modeStmt = db()->prepare('SELECT is_machinery_admin FROM customers WHERE id=? AND deleted_at IS NULL');
-    $modeStmt->execute([$payload['customerId']]);
-    $belmServiceActive = empty($modeStmt->fetchColumn());
-    $notifyBelm = $abnormal && $belmServiceActive;
+    // V937: a Machine Operator works with BELM and the customer together. An
+    // abnormal check-up always reaches BELM too, whatever the Service Provider
+    // switch says (the switch only pauses the Customer Technician login).
+    $notifyBelm = (bool)$abnormal;
     db()->prepare(
         "INSERT INTO operator_reports
          (id, machine_id, customer_id, operator_id, operator_name, operator_contact, message, status, notify_belm, report_type, created_at)
@@ -353,6 +353,9 @@ if ($action === 'check-up' && $method === 'POST') {
             $whatsappDelivery = belm_send_operator_message_whatsapp_group(
                 (string)$payload['customerId'], $subject, $bodyText
             );
+            try {
+                customer_send_team_alert((string)$payload['customerId'], ['operator-reports', 'report-problem'], $subject, $bodyText, true);
+            } catch (Throwable $ignored) {}
         } catch (Throwable $ignored) {
             $whatsappDelivery = ['sent' => 0, 'failed' => 0, 'pending' => 0, 'skipped' => 0, 'recipients' => []];
         }
@@ -476,8 +479,8 @@ if ($action === 'sign-out' && $method === 'POST') {
         );
         $contextStmt->execute([$payload['customerId'], $machineId]);
         $context = $contextStmt->fetch() ?: [];
-        $selfServiceMode = !empty($context['is_machinery_admin']);
-        $notifyBelm = !$selfServiceMode;
+        // V937: the operator's end-of-shift problem goes to the customer team AND BELM.
+        $notifyBelm = true;
         $reportId = uuid();
         $operatorName = (string)($payload['name'] ?? 'Operator');
         $reportMessage = "End-of-shift report: $problemDescription (Containers handled: {$shift['container_count']})";
@@ -542,7 +545,7 @@ if ($action === 'sign-out' && $method === 'POST') {
                     'OFFICIAL OPERATOR REPORT - ' . ($context['customer_name'] ?? 'Customer') . ' - ' . $machineLabel,
                     $bodyText . "
 
-BELM Service Provider is active for this customer.",
+Sent by the customer's Machine Operator to the customer team and BELM.",
                     $context['customer_email'] ?? null
                 );
             } catch (Throwable $ignored) {}

@@ -86,6 +86,7 @@
   if(!customer||!departmentStates||departmentStates.generalReport!=='REMOVED'){
    rows.push(entry(role==='admin'?'General Report':'My Reports',report,'Reports'));
    if(!['admin','system','registration'].includes(role))rows.push(entry('My Analysis','/role-analysis/','Reports'));
+   if(role==='admin'&&!customer)rows.push(entry('System Analysis','/reports-manager/?module=reports&section=analysis','Reports'));
   }
   rows.push(entry('My Profile','/my-profile/','Account'));
   return rows;

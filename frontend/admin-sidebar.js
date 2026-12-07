@@ -292,7 +292,7 @@
   }
   let reportAdmin=false;
   try{const payload=JSON.parse(atob((localStorage.getItem('belm_admin_token')||'').split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));reportAdmin=payload.roleName==='Super Admin';}catch{}
-  if(reportAdmin){let general=false;moduleConfig.items=moduleConfig.items.filter(item=>{if(/\/(role-reports|role-analysis|reports-manager)(?:[/?]|$)/.test(item.href||'')){if(general)return false;general=true;item.label='General Report';item.href='/reports-manager/?module=reports';}return true;});}
+  if(reportAdmin){let general=false;moduleConfig.items=moduleConfig.items.filter(item=>{if(/\/(role-reports|role-analysis|reports-manager)(?:[/?]|$)/.test(item.href||'')){if(general)return false;general=true;item.label='General Report';item.href='/reports-manager/?module=reports';}return true;});if(!moduleConfig.items.some(item=>/section=analysis/.test(item.href||'')))moduleConfig.items.push({label:'System Analysis',short:'SA',href:'/reports-manager/?module=reports&section=analysis'});}
   const visiblePages = moduleConfig.items;
   const sidebar = document.createElement("aside");
   sidebar.id = "belmAdminSidebar";

@@ -86,6 +86,22 @@
     try{return new URL(link?.href||'',location.origin).searchParams.get('machine')||''}catch{return''}
   }
 
+
+  /* V953 Emergency Task: when the server says the Technician belongs to another customer, offer an explicit Emergency Task button that retries with a Temporary Override. */
+  function emergencyPost(send,payload,doc){
+    return Promise.resolve().then(()=>send(payload)).catch(err=>{
+      const msg=String(err&&err.message||'');
+      if(payload.temporaryOverride||!/Temporary Override|belongs to another customer/i.test(msg))throw err;
+      const d=doc||document;
+      return new Promise((resolve,reject)=>{
+        const o=d.createElement('div');
+        o.style.cssText='position:fixed;inset:0;z-index:2147483647;background:rgba(3,9,18,.78);display:grid;place-items:center;padding:16px';
+        o.innerHTML='<div style="max-width:460px;width:100%;background:#0e1c30;color:#fff;border:2px solid #ffe400;border-radius:16px;padding:20px;font:14px/1.5 Inter,Arial,sans-serif"><div style="color:#ffe400;font-weight:900;letter-spacing:.06em;font-size:12px">EMERGENCY TASK</div><h3 style="margin:6px 0 10px;font-size:18px">Technician belongs to another customer</h3><p style="margin:0 0 14px;color:#cfe0f3">This assignment needs a Temporary Override. It applies to this Job Card only; the Technician stays attached to the home customer. Use only for an urgent task.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" data-e="go" style="flex:1;border:0;border-radius:10px;padding:12px;background:#ffe400;color:#111;font-weight:900;cursor:pointer">Emergency Task - Allow Assignment</button><button type="button" data-e="no" style="border:1px solid #29415f;border-radius:10px;padding:12px;background:transparent;color:#fff;font-weight:800;cursor:pointer">Cancel</button></div></div>';
+        o.addEventListener('click',ev=>{const b=ev.target.closest('[data-e]');if(!b)return;o.remove();if(b.dataset.e==='go')resolve(send({...payload,temporaryOverride:true,emergency:true}));else reject(err)});
+        d.body.appendChild(o);
+      });
+    });
+  }
   async function engineeringApi(path,opt={}){
     const timeoutMs=Math.max(1500,Number(opt.timeoutMs||8000));
     const controller=new AbortController();
@@ -219,10 +235,10 @@
     directJobAlert('Creating and assigning Job Card...');
     try{
       const title=description.split(/\n|\.|;/)[0].trim().slice(0,120)||`Job for ${directJobContext.data.fleet}`;
-      const result=await engineeringApi('/engineering?action=dispatch',{method:'POST',body:JSON.stringify({
+      const result=await emergencyPost(p=>engineeringApi('/engineering?action=dispatch',{method:'POST',body:JSON.stringify(p)}),{
         jobCardMode:'create',jobCardId:'',jobCardNo:'',technicianId,customerId,machineId:directJobContext.machineId,
         title,description,priority:'NORMAL',dueDate:null,jobLocation:String(customer?.address||customer?.customerAddress||'').trim(),temporaryOverride:temporary
-      })});
+      });
       directJobAlert(`✓ ${result?.jobCardNo||'Job Card'} created and assigned to ${tech?.name||'Technician'}.`);
       const cardButton=directJobContext.card.querySelector('.belm-machine-summary-report');
       if(cardButton){cardButton.textContent=`✓ ${result?.jobCardNo||'Created'}`;setTimeout(()=>{cardButton.textContent='Create Job Card'},2200)}

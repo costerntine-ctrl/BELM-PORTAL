@@ -1716,6 +1716,7 @@ if ($method === 'PUT' && $action === 'job-report' && $id !== '') {
     if($requiredSpare!=='' && $requiredSpareQty<=0) json_error('Required Spare quantity must be greater than zero.');
     if($diagnosis==='') json_error('Diagnosis is required.');
     if($complete && $work==='') json_error('Work done is required before submitting the Job Card for approval.');
+    if($complete && trim((string)($b['testResult']??''))==='') json_error('Testing result is required before completing the Job Card.');
     $activeSpareStmt=db()->prepare("SELECT COUNT(*) AS total,string_agg(spare_name, ', ' ORDER BY requested_at) AS names FROM breakdown_spare_requests WHERE job_card_id=? AND UPPER(COALESCE(status,'')) NOT IN ('REJECTED','PARTS_READY')");
     $activeSpareStmt->execute([$id]);
     $activeSpareRow=$activeSpareStmt->fetch()?:['total'=>0,'names'=>''];

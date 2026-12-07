@@ -40,3 +40,14 @@ html body .report,html body .spare,html body .cell{background:var(--jr-card2)!im
 html body .report b,html body .spare b{color:var(--jr-muted)!important}
 html body .close{background:var(--jr-card2)!important;color:var(--jr-text)!important}
 html{background:var(--jr-bg)!important;min-height:100%}html body{min-height:100vh}html body .note,html body footer,html body .foot{color:var(--jr-muted)!important}
+/* Detail dialog: solid overlay and explicit text colours for every element inside */
+html body .detail{background:rgba(5,12,28,.78)!important}
+html body .sheet,html body .sheet div,html body .sheet p,html body .sheet span:not(.pill){color:var(--jr-text)!important}
+html body .sheet .muted,html body .sheet .cell span,html body .sheet .report b,html body .sheet .spare b{color:var(--jr-muted)!important}
+html body .sheet .cell b,html body .sheet .report,html body .sheet .spare{color:var(--jr-text)!important}
+html body .sheet h2,html body .sheet #detailTitle{color:var(--jr-blue)!important;font-size:24px}
+html[data-theme="dark"] body .sheet h2,html[data-theme="dark"] body .sheet #detailTitle{color:#ffe500!important}
+html body .sheet .section h3{font-size:15px;letter-spacing:.04em;text-transform:uppercase}
+html body .sheet .cell{background:var(--jr-card2)!important;border:1px solid var(--jr-line)}
+html body .sheet .spare{background:rgba(255,229,0,.12)!important;border-color:rgba(255,229,0,.45)!important}
+html body .sheet .pill{color:inherit}

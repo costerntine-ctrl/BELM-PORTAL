@@ -246,6 +246,7 @@
       f.innerHTML='<label>Diagnosis Report — what did you find?<textarea name="t" required placeholder="Write the inspection / diagnosis findings"></textarea></label><div class="row"><label style="flex:1 1 220px">Required spare (only if the job must wait for a part)<input name="sp" placeholder="Spare name"></label><label style="width:90px">Qty<input name="q" type="number" min="0.01" step="0.01" value="1"></label></div><div class="row"><button type="submit">Save Diagnosis Report</button></div>'+msg;
       f.t.value=j.diagnosis||'';
       build=async()=>{const t=f.t.value.trim();if(!t)throw new Error('Write the diagnosis report first.');
+        if(!j.started_at)await request('/api/breakdown-workflow/job-open/'+encodeURIComponent(j.id),{method:'PUT',body:'{}'});
         await request('/api/breakdown-workflow/job-report/'+encodeURIComponent(j.id),{method:'PUT',body:reportBody(j,{diagnosis:t,requiredSpare:f.sp.value.trim(),requiredSpareQty:Number(f.q.value||1)})});return f.sp.value.trim()?3:4};
     }else if(label==='Repair / Action'){
       if(!String(j.diagnosis||'').trim()){f.innerHTML='<p class="warn">Write the Diagnosis Report first, then record the repair.</p>';panel.appendChild(f);return}

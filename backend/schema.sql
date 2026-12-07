@@ -1937,3 +1937,15 @@ CREATE TABLE IF NOT EXISTS job_card_maintenance_reports (
 
 -- V934 - Registration & Sales: permanent vs non-permanent customers.
 ALTER TABLE customers ADD COLUMN IF NOT EXISTS customer_class VARCHAR(20) NOT NULL DEFAULT 'PERMANENT';
+
+-- V952 one-time data alignment (owner instruction, 8 Dec 2026): every customer registered at that
+-- time is serviced by BELM. Runs once only (marker row), so later per-customer "BELM Service OFF"
+-- choices made in the portal are never reverted by a deploy.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM system_settings WHERE "key" = 'migration_v952_all_customers_belm_service') THEN
+    UPDATE customers SET is_machinery_admin = 0, updated_at = NOW() WHERE deleted_at IS NULL AND is_machinery_admin <> 0;
+    INSERT INTO system_settings (id, "key", "value", updated_at)
+    VALUES (md5(random()::text || clock_timestamp()::text), 'migration_v952_all_customers_belm_service', '"done"'::jsonb, NOW());
+  END IF;
+END $$;

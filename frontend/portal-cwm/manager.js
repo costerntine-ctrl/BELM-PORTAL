@@ -177,6 +177,9 @@
     const openHref = isCustomerHome ? roleEntry.href : `/customer-workshop/?actor=belm&customerId=${encodeURIComponent(customer.id || "")}`;
 
     if (!isCustomerHome) {
+      if (window.BelmCards) {
+        return window.BelmCards.customerCard({ customer, machines: customer.machines || [], active: Number(customer.isActive ?? 1) === 1, buttonLabel: "Open Workshop", href: openHref });
+      }
       return `<article class="cwm-welcome-card cwm-list-card-v621" data-customer-card="${escapeHtml(customer.id || "self")}"><div class="cwm-welcome-copy"><p class="cwm-welcome-kicker">CUSTOMER WORKSHOP</p><h2>${escapeHtml(name.toUpperCase())}</h2></div><div class="cwm-welcome-details"><div><span>ADDRESS:</span><b>${escapeHtml(customer.address || "Not recorded")}</b></div><div><span>EMAIL:</span><b>${escapeHtml(customer.email || "Not recorded")}</b></div><div><span>PHONE:</span><b>${escapeHtml(customer.phone || "Not recorded")}</b></div></div><a class="cwm-open-workshop" href="${openHref}">OPEN WORKSHOP</a></article>`;
     }
 

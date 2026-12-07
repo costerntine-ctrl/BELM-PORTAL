@@ -79,35 +79,20 @@
     }
 
     const tinVrn = [customer.tinNumber || "-", customer.vrn || "-"].join(" / ");
+    const customerMachines = Array.isArray(customer.machines) ? customer.machines : [];
     details.innerHTML = `
-      <article class="panel myc-customer-card">
-        <div class="myc-card-accent" aria-hidden="true"></div>
-        <div class="myc-card-body">
-          <div class="myc-card-head">
-            <div>
-              <p class="eyebrow">Customer</p>
-              <h2>${escapeHtml(customer.name || "Unnamed customer")}</h2>
-            </div>
-            <span class="myc-status ${Number(customer.isActive) === 1 ? "" : "off"}">${Number(customer.isActive) === 1 ? "Active" : "Inactive"}</span>
-          </div>
-
-          <p class="myc-registered">Registered ${escapeHtml(formatRegisteredDate(customer.createdAt))}</p>
-
-          <div class="myc-info-grid">
-            <div class="myc-info-item"><span>Email</span><strong>${escapeHtml(customer.email || "-")}</strong></div>
-            <div class="myc-info-item"><span>Phone</span><strong>${escapeHtml(customer.phone || "-")}</strong></div>
-            <div class="myc-info-item"><span>Address</span><strong>${escapeHtml(customer.address || "-")}</strong></div>
-            <div class="myc-info-item"><span>TIN / VRN</span><strong>${escapeHtml(tinVrn)}</strong></div>
-          </div>
-
-          <nav class="myc-quick-actions" aria-label="Customer quick actions">
-            <a class="myc-quick-action action-black" href="/customers-manager/?customer=${encodeURIComponent(customer.id)}&view=machines">View Your Machine</a>
-            <a class="myc-quick-action action-blue" href="/engineering-manager/">Workshop</a>
-            <a class="myc-quick-action action-green" href="/spare-parts-manager/">Procurement</a>
-            <a class="myc-quick-action action-yellow" href="/reports-manager/">General Report</a>
-          </nav>
-        </div>
-      </article>`;
+      <div class="belm-unified-customer-wrap">${window.BelmCards.customerCard({
+        customer,
+        machines: customerMachines,
+        active: Number(customer.isActive) === 1,
+        buttonLabel: "View Your Machine",
+        href: `/customers-manager/?customer=${encodeURIComponent(customer.id)}&view=machines`,
+      })}</div>
+      <nav class="myc-quick-actions myc-quick-actions-below" aria-label="Customer quick actions">
+        <a class="myc-quick-action action-blue" href="/engineering-manager/">Workshop</a>
+        <a class="myc-quick-action action-green" href="/spare-parts-manager/">Procurement</a>
+        <a class="myc-quick-action action-yellow" href="/reports-manager/">General Report</a>
+      </nav>`;
   }
 
   function applySearch() {

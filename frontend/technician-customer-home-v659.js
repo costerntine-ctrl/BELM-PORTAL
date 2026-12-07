@@ -70,12 +70,9 @@
           <div><i>●</i><span><small>PHONE</small><b>${esc(customer?.phone||customer?.contact||'Not recorded')}</b></span></div>
         </div>
 
-        <section class="belm-tech-home-customer-card">
-          <div class="belm-tech-home-card-head"><div><small>ASSIGNED CUSTOMER</small><h2>${esc(customer?.name||'Customer')}</h2></div><span>${machines.length} MACHINE${machines.length===1?'':'S'}</span></div>
-          <div class="belm-tech-home-slider" data-tech-home-slider>${machines.length?machines.map((m,i)=>machineSummary(m,i,machines.length,openJobs)).join(''):'<div class="belm-tech-home-empty">No assigned machines found.</div>'}</div>
-          ${machines.length>1?`<div class="belm-tech-home-nav"><button type="button" data-machine-prev aria-label="Previous machine">‹</button><div>${machines.map((_,i)=>`<i class="${i===0?'active':''}" data-dot="${i}"></i>`).join('')}</div><button type="button" data-machine-next aria-label="Next machine">›</button></div>`:''}
-          <button class="belm-tech-home-open" type="button" data-open-customer-machine ${machines.length?'':'disabled'}>${esc(actionLabel())}</button>
-        </section>
+        ${customerManaged()
+          ? `<section class="belm-unified-machine-grid machine-grid" id="belmTechHomeMachines">${machines.length?machines.map(m=>window.BelmCards.machineArticle(m,{customerName:customer?.name,actions:[{label:'Machine Check-up',href:'/concept-dashboards/08-daily-checklist/?actor=technician&machine='+encodeURIComponent(m.id)},{label:'Job Card',href:'/technician-job-cards/?machine='+encodeURIComponent(m.id)}]})).join(''):'<div class="belm-tech-home-empty">No assigned machines found.</div>'}</section>`
+          : `<div class="belm-unified-customer-wrap">${window.BelmCards.customerCard({customer,machines,buttonLabel:'View Customer Machine'}).replace('<button type="button" class="primary fleet-maintenance-link"','<button type="button" data-open-customer-machine class="primary fleet-maintenance-link"')}</div>`}
       </section>`;
 
     const root=document.getElementById('root');
@@ -91,7 +88,7 @@
     dots.forEach((d,i)=>d.addEventListener('click',()=>show(i)));
 
     const openCurrentMachine=()=>{
-      const machine=machines[current];
+      const machine=machines[current]||null;
       if(machine?.id){try{sessionStorage.setItem('belm_selected_machine_id',String(machine.id))}catch(_){}}
       const url=new URL(location.href);url.searchParams.set('view','machines');if(machine?.id)url.searchParams.set('machine',String(machine.id));location.href=url.pathname+url.search;
     };
@@ -103,8 +100,10 @@
     });
   }
 
+  function ensureUnified(){return new Promise(r=>{if(window.BelmCards)return r();const el=document.createElement('script');el.src='/belm-unified-cards.js?v=941b-unified';el.onload=el.onerror=()=>r();document.head.appendChild(el)})}
   async function boot(){
     const cid=customerId();if(!cid)return;
+    await ensureUnified();if(!window.BelmCards)return;
     try{
       const customer=await api(`/api/customers/${encodeURIComponent(cid)}`);
       const jobs=new Map();

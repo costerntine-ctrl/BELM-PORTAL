@@ -30,6 +30,7 @@
     const id = customer.id || '';
     const name = customer.name || 'Customer';
     const href = `/customer-workshop/?actor=belm&customerId=${encodeURIComponent(id)}`;
+    if (window.BelmCards) return window.BelmCards.customerCard({ customer, machines: customer.machines || [], active: Number(customer.isActive ?? 1) === 1, buttonLabel: 'Open Workshop', href });
     return `<article class="cwm-welcome-card cwm-list-card-v621" data-customer-card="${escapeHtml(id)}">
       <div class="cwm-welcome-copy"><p class="cwm-welcome-kicker">CUSTOMER WORKSHOP</p><h2>${escapeHtml(name.toUpperCase())}</h2></div>
       <div class="cwm-welcome-details">

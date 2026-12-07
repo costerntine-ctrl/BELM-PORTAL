@@ -512,7 +512,8 @@
       ? `<a href="/concept-dashboards/11-workshop-manager/job-cards.html?machine=${encodeURIComponent(machine.id)}">Job Card</a>`
       : action("Job Card", `data-view-reports="${id}" data-machine-name="${nameAttr}" data-start-report-tab="jobcard"`, maintenanceAllowed);
     const fleetNo = escapeHtml(machine.fleetNumber || machine.fleet_number || machine.regNumber || machine.reg_number || "");
-    const ico = (symbol, label) => `<span class="mm-ico" aria-hidden="true">${symbol}</span><span class="mm-label">${label}</span>`;
+    const MM_ICONS = {"check": "<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 11l3 3 8-8\"/><path d=\"M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9\"/></svg>", "job": "<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"7\" width=\"18\" height=\"13\" rx=\"2\"/><path d=\"M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18\"/></svg>", "hist": "<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 8v5l3 2\"/><path d=\"M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3 9\"/><path d=\"M3 4v5h5\"/></svg>", "parts": "<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z\"/></svg>", "edit": "<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 20h9\"/><path d=\"M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z\"/></svg>", "del": "<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6\"/></svg>", "op": "<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21a8 8 0 0 1 16 0\"/></svg>", "fuel": "<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3\"/><path d=\"M7 8h4\"/></svg>", "doc": "<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z\"/><path d=\"M14 3v5h5M9 13h6M9 17h6\"/></svg>", "cal": "<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M8 3v4M16 3v4M3 10h18\"/></svg>"};
+    const ico = (key, label) => `<span class="mm-ico mm-ico-${key}" aria-hidden="true">${MM_ICONS[key] || ""}</span><span class="mm-label">${label}</span>`;
     maintenancePanel.innerHTML = `
       <a class="fleet-back" href="/customers-manager/">← Machines</a>
       <header class="mm-head">
@@ -529,22 +530,22 @@
           </label>
           <div class="mm-group"><span class="mm-group-title">Service &amp; Reports</span>
             <nav aria-label="Machine maintenance">
-              ${action(ico("🩺", "Machine Check-up"), `data-checkup="${id}" data-machine-type="${escapeHtml(machine.machineType)}" data-machine-name="${nameAttr}"`, maintenanceAllowed)}
-              ${jobCard.replace(">Job Card<", `>${ico("🧰", "Job Card")}<`)}
-              ${action(ico("📑", "Report History"), `data-view-reports="${id}" data-machine-name="${nameAttr}"`, maintenanceAllowed)}
+              ${action(ico("check", "Machine Check-up"), `data-checkup="${id}" data-machine-type="${escapeHtml(machine.machineType)}" data-machine-name="${nameAttr}"`, maintenanceAllowed)}
+              ${jobCard.replace(">Job Card<", `>${ico("job", "Job Card")}<`)}
+              ${action(ico("hist", "Report History"), `data-view-reports="${id}" data-machine-name="${nameAttr}"`, maintenanceAllowed)}
             </nav></div>
           <div class="mm-group"><span class="mm-group-title">Parts</span>
-            <nav>${action(ico("⚙️", "Machine Parts"), `data-service-parts="${id}" data-machine-name="${nameAttr}"`, partsAllowed)}</nav></div>
+            <nav>${action(ico("parts", "Machine Parts"), `data-service-parts="${id}" data-machine-name="${nameAttr}"`, partsAllowed)}</nav></div>
           ${!isTechnicianRole ? `<div class="mm-group mm-manage"><span class="mm-group-title">Manage Machine</span>
-            <nav>${action(ico("✏️", "Edit Machine"), `data-edit-machine="${id}" data-customer="${escapeHtml(customer.id)}"`, true)}
-            ${action(ico("🗑️", "Delete Machine"), `class="fleet-delete-machine" data-delete-machine="${id}"`, true)}</nav></div>` : ""}
+            <nav>${action(ico("edit", "Edit Machine"), `data-edit-machine="${id}" data-customer="${escapeHtml(customer.id)}"`, true)}
+            ${action(ico("del", "Delete Machine"), `class="fleet-delete-machine" data-delete-machine="${id}"`, true)}</nav></div>` : ""}
         </aside>
         <section class="fleet-machine-card fleet-maintenance-summary" data-machine-id="${id}">
           <div class="fleet-shared-card-slot">${typeof machineCard === "function" ? machineCard(customer.id, machine, customer.belmServiceProviderActive, customer.privacyAccess || {}, customer.name) : ""}</div>
           <section class="machine-report-hub" aria-label="Machine reports">
             <h2>Machine Reports</h2>
             <div class="machine-report-hub-grid">
-              ${maintenanceAllowed ? machineReportHubTypes.map(type => `<a class="machine-report-hub-card" href="${machineReportWindowUrl(machine.id, type)}"><i class="mm-hub-ico" aria-hidden="true">${({checklist:"✅",jobcard:"🧰",operator:"🚜",fuel:"⛽",history:"🕑",daily:"📅"})[type] || "📄"}</i><strong>${escapeHtml(reportTypes[type])}</strong><span>Open →</span></a>`).join("") : '<p class="muted">Reports restricted by customer settings.</p>'}
+              ${maintenanceAllowed ? machineReportHubTypes.map(type => `<a class="machine-report-hub-card" href="${machineReportWindowUrl(machine.id, type)}"><i class="mm-hub-ico mm-ico-${type}" aria-hidden="true">${MM_ICONS[({checklist:"check",jobcard:"job",operator:"op",fuel:"fuel",history:"hist",daily:"cal"})[type]] || MM_ICONS.doc}</i><strong>${escapeHtml(reportTypes[type])}</strong><span>Open →</span></a>`).join("") : '<p class="muted">Reports restricted by customer settings.</p>'}
             </div>
           </section>
         </section>

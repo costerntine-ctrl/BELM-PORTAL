@@ -67,3 +67,25 @@ html[data-theme="dark"] #machineMaintenancePage .machine-report-hub-card span:no
 #machineMaintenancePage .fleet-shared-card-slot .belm-shared-machine-card-v827.belm-shared-machine-card-v827.belm-shared-machine-card-v827{max-width:none!important;width:100%!important}
 #machineMaintenancePage .fleet-shared-card-slot .belm-shared-machine-card-v827>.belm-shared-summary-v827{border-radius:16px!important}
 #machineMaintenancePage .belm-shared-summary-v827 h3{writing-mode:horizontal-tb;word-break:normal;overflow-wrap:anywhere}
+/* V933: SVG icons, touch-friendly sizes */
+#machineMaintenancePage .mm-ico,#machineMaintenancePage .mm-hub-ico{color:var(--mm-blue)}
+html[data-theme="dark"] #machineMaintenancePage .mm-ico,html[data-theme="dark"] #machineMaintenancePage .mm-hub-ico{color:#8fb8ff}
+#machineMaintenancePage .mm-ico svg,#machineMaintenancePage .mm-hub-ico svg{width:20px;height:20px;display:block}
+#machineMaintenancePage .mm-ico-check{background:rgba(6,181,12,.15);color:#0a9a10}
+html[data-theme="dark"] #machineMaintenancePage .mm-ico-check{color:#5fe06a}
+#machineMaintenancePage .mm-ico-job{background:rgba(255,228,0,.2);color:#9a7d00}
+html[data-theme="dark"] #machineMaintenancePage .mm-ico-job{color:#ffe400}
+#machineMaintenancePage .mm-ico-del{color:#d9291a}
+html[data-theme="dark"] #machineMaintenancePage .mm-ico-del{color:#ff8b7e}
+#machineMaintenancePage .mm-ico{flex:0 0 38px;height:38px;border-radius:11px}
+#machineMaintenancePage .mm-hub-ico{width:44px;height:44px}
+#machineMaintenancePage .mm-group nav :is(a,button){min-height:52px}
+#machineMaintenancePage .belm-machine-photo-actions button{min-height:36px;padding:6px 12px;font-size:12px}
+@media(max-width:700px){
+  #machineMaintenancePage .mm-group nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #machineMaintenancePage .mm-group nav :is(a,button){flex-direction:column;justify-content:center;text-align:center;gap:6px;padding:12px 8px;font-size:13px;min-height:84px}
+  #machineMaintenancePage .mm-group nav:has(> :only-child){grid-template-columns:1fr}
+  #machineMaintenancePage .mm-group nav:has(> :only-child) :is(a,button){flex-direction:row;min-height:56px;text-align:left}
+  #machineMaintenancePage .belm-pa-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  #machineMaintenancePage .belm-machine-photo-actions button{width:40px;height:40px;padding:0;justify-content:center;border-radius:50%}
+}

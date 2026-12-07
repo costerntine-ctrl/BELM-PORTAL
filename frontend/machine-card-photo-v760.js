@@ -21,7 +21,7 @@
     .belm-machine-photo-placeholder{padding:12px;text-align:center;color:#9fb7ce;font:800 11px/1.3 Inter,Arial,sans-serif;letter-spacing:.03em}
     .belm-shared-visual-v827{position:relative}.belm-machine-photo-actions{position:absolute;right:7px;bottom:7px;display:flex;gap:6px;z-index:2}
     .belm-machine-photo-actions button{border:1px solid rgba(255,255,255,.36);border-radius:8px;background:rgba(3,18,33,.88);color:#fff;padding:6px 9px;font:800 12px Inter,Arial,sans-serif;min-height:38px;cursor:pointer;backdrop-filter:blur(5px)}
-    .belm-machine-photo-actions button:hover{background:#0c67a3}.belm-machine-photo-actions button:disabled{opacity:.55;cursor:wait}
+    .belm-machine-photo-actions button{display:inline-flex;align-items:center;gap:6px}.belm-machine-photo-actions button:hover{background:#0c67a3}.belm-machine-photo-actions button:disabled{opacity:.55;cursor:wait}
     .belm-machine-photo-box.is-loading:after{content:'Loading photo…';position:absolute;inset:0;display:grid;place-items:center;background:rgba(5,20,35,.72);color:#fff;font:800 10px Inter,Arial,sans-serif}
     .belm-machine-photo-box.is-saving:after{content:'Saving photo…';position:absolute;inset:0;display:grid;place-items:center;background:rgba(5,20,35,.78);color:#fff;font:800 10px Inter,Arial,sans-serif}
     .belm-machine-summary-visual.belm-has-machine-photo{padding:0!important;overflow:hidden!important;min-height:160px!important}.belm-machine-summary-visual.belm-has-machine-photo>span{display:none!important}.belm-machine-summary-visual .belm-machine-summary-photo{width:100%;height:100%;min-height:160px;object-fit:contain;display:block;background:#edf2f7}
@@ -80,7 +80,7 @@
     box.classList.remove('is-saving');
     if(data.canUpload){
       const actions=document.createElement('div');actions.className='belm-machine-photo-actions';
-      const upload=document.createElement('button');upload.type='button';upload.textContent=data.photoData?'Change Photo':'Upload Photo';
+      const upload=document.createElement('button');upload.type='button';{const t=data.photoData?'Change Photo':'Upload Photo';upload.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="belm-pa-label">'+t+'</span>';upload.title=t;upload.setAttribute('aria-label',t);}
       const input=document.createElement('input');input.type='file';input.accept='image/*';input.hidden=true;
       upload.onclick=event=>{event.preventDefault();event.stopPropagation();input.click();};
       actions.addEventListener('click',event=>event.stopPropagation());
@@ -89,7 +89,7 @@
         try{box.classList.add('is-saving');upload.disabled=true;const photoData=await fileToSmallJpeg(file);const saved=await request(id,{method:'PUT',body:JSON.stringify({photoData})});renderBox(card,id,saved)}catch(e){box.classList.remove('is-saving');upload.disabled=false;alert(e.message||'Could not save machine photo.')}
       };
       actions.append(upload,input);
-      if(data.photoData){const remove=document.createElement('button');remove.type='button';remove.textContent='Remove';remove.onclick=async event=>{event.preventDefault();event.stopPropagation();if(!confirm('Remove this machine photo?'))return;try{box.classList.add('is-saving');const d=await request(id,{method:'DELETE'});renderBox(card,id,d)}catch(e){box.classList.remove('is-saving');alert(e.message||'Could not remove machine photo.')}};actions.appendChild(remove)}
+      if(data.photoData){const remove=document.createElement('button');remove.type='button';remove.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg><span class="belm-pa-label">Remove</span>';remove.title='Remove photo';remove.setAttribute('aria-label','Remove photo');remove.onclick=async event=>{event.preventDefault();event.stopPropagation();if(!confirm('Remove this machine photo?'))return;try{box.classList.add('is-saving');const d=await request(id,{method:'DELETE'});renderBox(card,id,d)}catch(e){box.classList.remove('is-saving');alert(e.message||'Could not remove machine photo.')}};actions.appendChild(remove)}
       box.appendChild(actions);
     }
   }

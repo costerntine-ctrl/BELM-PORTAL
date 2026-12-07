@@ -19,20 +19,6 @@
     if(raw.includes('GREEN')||raw.includes('NORMAL')||raw.includes('OK'))return{status:'GREEN',label:'Normal condition',note:'Machine condition is within the accepted range.'};
     return{status:'UNKNOWN',label:'Condition not checked',note:'Complete a machine check-up to establish current condition.'};
   }
-  function operator(machine){
-    const r=machine?.latestOperatorMessage||machine?.latest_operator_message||null;
-    if(!r||!String(r.message||'').trim())return{text:'No operator message reported yet.',meta:'Waiting for Operator report'};
-    const who=String(r.operatorName||r.operator_name||'Operator').trim();
-    return{text:String(r.message).trim(),meta:`${who}${r.status?` · ${String(r.status).toUpperCase()}`:''}`};
-  }
-  function reasons(machine,c){
-    const a=Array.isArray(machine?.alertReasons)?machine.alertReasons.filter(Boolean):Array.isArray(machine?.alert_reasons)?machine.alert_reasons.filter(Boolean):[];
-    if(a.length)return a.join(' · ');
-    if(c.status==='RED')return 'Critical machine alert — do not operate until corrected.';
-    if(c.status==='YELLOW')return 'Machine needs attention — inspection or maintenance is required.';
-    if(c.status==='GREEN')return 'No active machine alert.';
-    return 'Machine condition has not been checked yet.';
-  }
   function opValue(machine){return String(machine?.operationalStatus||machine?.operational_status||'NORMAL').toUpperCase()}
   const safetyRank={UNKNOWN:0,GREEN:1,YELLOW:2,RED:3};
   function safetyLevel(value){
@@ -77,7 +63,10 @@
   }
 
   function card(machine,nativeButton){
-    const c=condition(machine),op=operator(machine),model=machine.model||machine.machineModel||'Machine',type=machine.machineType||machine.machine_type||'Machine',serial=machine.serialNumber||machine.serial_number||machine.regNumber||machine.reg_number||'—',fleet=machine.fleetNumber||machine.fleet_number||'—',status=opValue(machine);
+    const c=condition(machine),model=machine.model||machine.machineModel||'Machine',type=machine.machineType||machine.machine_type||'Machine',serial=machine.serialNumber||machine.serial_number||machine.regNumber||machine.reg_number||'—',fleet=machine.fleetNumber||machine.fleet_number||'—',status=opValue(machine);
+    // V942: one status panel only. Active alert reasons replace the generic note (no separate Operator/Alert boxes).
+    const alertText=(Array.isArray(machine?.alertReasons)?machine.alertReasons:Array.isArray(machine?.alert_reasons)?machine.alert_reasons:[]).filter(Boolean).join(' · ');
+    const note=(c.status==='RED'||c.status==='YELLOW')&&alertText?alertText:c.note;
     // V767: RED + YELLOW = RED. Use the highest active safety source for the card shell.
     const overallSafety=highestSafety(c.status,machine.serviceStatus?.level,machine.service_status?.level,machine.serviceRange,machine.service_range,status==='GROUNDED'?'RED':'UNKNOWN');
     const el=document.createElement('article');
@@ -85,8 +74,7 @@
     el.innerHTML=`
       <div class="top"><div><h2>${esc(model)}</h2><div class="identity">${esc(type)} · ${esc(serial)}</div></div><div class="fleet"><small>FLEET NO.</small><b>${esc(fleet)}</b></div></div>
       <div class="stripe"></div>
-      <section class="health"><div><small>MACHINE STATUS</small><strong>${esc(c.status)}</strong></div><div><small>CONDITION</small><strong>${esc(c.label)}</strong><p>${esc(c.note)}</p></div></section>
-      <section class="alerts"><div class="operator"><small>OPERATOR MESSAGE</small><strong>${esc(op.text)}</strong><p>${esc(op.meta)}</p></div><div class="machine-alert"><small>MACHINE ALERT</small><strong>${esc(reasons(machine,c))}</strong><p>Service range: ${esc(machine.serviceRange||machine.service_range||'checking…')}</p></div></section>
+      <section class="health"><div><small>MACHINE STATUS</small><strong>${esc(c.status)}</strong></div><div><small>CONDITION</small><strong>${esc(c.label)}</strong><p>${esc(note)}</p></div></section>
       <details><summary><b>MACHINE DETAILS</b><span>Type, registration, serial & service kit</span></summary><div class="detail-grid"><div><small>Brand</small><b>${esc(machine.brand||'Not recorded')}</b></div><div><small>Machine Type</small><b>${esc(type)}</b></div><div><small>Serial No.</small><b>${esc(machine.serialNumber||machine.serial_number||'Not recorded')}</b></div><div><small>Registration</small><b>${esc(machine.regNumber||machine.reg_number||'Not recorded')}</b></div><div><small>Service Kit</small><b>${esc(machine.serviceKit||machine.service_kit||'Not recorded')}</b></div><div><small>Last Checked</small><b>${esc(machine.lastCheckedAt||machine.last_checked_at||'Never checked')}</b></div></div></details>
       <section class="activity"><div><b>ACTIVITY STATUS</b><small>Synced live to Customer and BELM</small></div><select aria-label="Activity Status">${Object.entries(opLabels).map(([v,l])=>`<option value="${v}" ${v===status?'selected':''}>${esc(l)}</option>`).join('')}</select></section>
       <div class="actions"><button class="report" type="button">▤ <span>Report</span></button><button class="check" type="button">▣ <span>Check Up</span>${overallSafety==='RED'||overallSafety==='YELLOW'?'<i>!</i>':''}</button><button class="parts" type="button">⚙ <span>Service Parts</span></button><button class="jobs" type="button">▰ <span>Machine Job Cards</span></button></div>`;

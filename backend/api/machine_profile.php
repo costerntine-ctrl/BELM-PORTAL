@@ -44,6 +44,33 @@ $r = db()->prepare("SELECT r.id, r.description, r.status, r.reporter_name, r.cre
     WHERE r.machine_id=? ORDER BY r.created_at DESC LIMIT 15");
 $r->execute([$id]); $reports = $r->fetchAll();
 $last = $checks[0] ?? null;
+
+// V946: Check Up tab = the checklist template for this machine's type, with the latest
+// check-up's answers lined up against each template item (same template the check-up forms use).
+$template = null;
+try {
+    $key = static function ($v): string { return preg_replace('/[^a-z0-9]+/', '', strtolower(trim((string)$v))) ?: ''; };
+    $typeKey = $key($m['machine_type'] ?? '');
+    $hasMaster = (bool)db()->query("SELECT 1 FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='checklist_templates' AND column_name='is_master' LIMIT 1")->fetchColumn();
+    $cands = db()->query('SELECT id, name, machine_type, service_type, created_at FROM checklist_templates WHERE deleted_at IS NULL AND is_active=1' . ($hasMaster ? ' AND is_master=1' : '') . ' ORDER BY created_at DESC')->fetchAll();
+    $pick = null;
+    foreach ($cands as $cand) { if ($typeKey !== '' && $key($cand['machine_type']) === $typeKey) { $pick = $cand; break; } }
+    if ($pick) {
+        $it = db()->prepare('SELECT id, label, input_type, safety_level, options, "order" FROM checklist_template_items WHERE template_id=? ORDER BY "order" ASC, id ASC');
+        $it->execute([$pick['id']]);
+        $items = $it->fetchAll();
+        $ans = [];
+        if ($last) {
+            $as = db()->prepare('SELECT template_item_id, value, safety_level, note FROM checklist_answers WHERE report_id=?');
+            $as->execute([$last['id']]);
+            foreach ($as->fetchAll() as $a) $ans[$a['template_item_id']] = $a;
+        }
+        $template = ['id' => $pick['id'], 'name' => $pick['name'], 'serviceType' => $pick['service_type'], 'machineType' => $pick['machine_type'], 'items' => array_map(static function ($i) use ($ans) {
+            $a = $ans[$i['id']] ?? null;
+            return ['id' => $i['id'], 'label' => $i['label'], 'inputType' => $i['input_type'], 'value' => $a['value'] ?? null, 'level' => $a ? strtoupper((string)$a['safety_level']) : null, 'note' => $a['note'] ?? null];
+        }, $items)];
+    }
+} catch (Throwable $e) { $template = null; }
 json_out([
     'machine' => [
         'id' => $id, 'customer' => $m['customer_name'], 'customerAddress' => $m['customer_address'],
@@ -60,6 +87,7 @@ json_out([
         'checkedToday' => $last ? (bool)$last['is_today'] : false,
         'operatorOnShift' => $op['name'] ?? null, 'shiftStartedAt' => $op['signed_in_at'] ?? null,
     ],
+    'template' => $template,
     'checkups' => $checks,
     'reports' => $reports,
 ]);

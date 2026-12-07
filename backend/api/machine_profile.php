@@ -14,8 +14,8 @@ if ($p['type'] === 'staff') {
     $belm = empty($u['isCustomerManaged']);
     if (!$belm) { $cid = (string)($u['assignedCustomerId'] ?? ''); if ($cid === '') json_error('No assigned customer', 403); $where[] = 'm.customer_id=?'; $args[] = $cid; }
     elseif ($role === 'technician') {
-        $where[] = "(EXISTS (SELECT 1 FROM machine_technician_assignments a WHERE a.machine_id=m.id AND a.technician_id=? AND a.ended_at IS NULL) OR EXISTS (SELECT 1 FROM digital_job_cards j WHERE j.machine_id=m.id AND j.technician_id=? AND j.status NOT IN ('COMPLETED','CANCELLED')))";
-        $args[] = (string)$u['id']; $args[] = (string)$u['id'];
+        $where[] = "(EXISTS (SELECT 1 FROM machine_technician_assignments a WHERE a.machine_id=m.id AND a.technician_id=? AND a.ended_at IS NULL) OR EXISTS (SELECT 1 FROM digital_job_cards j WHERE j.machine_id=m.id AND j.technician_id=? AND j.status NOT IN ('COMPLETED','CANCELLED')) OR (?::text<>'' AND m.customer_id::text=?::text))";
+        $args[] = (string)$u['id']; $args[] = (string)$u['id']; $hc=(string)($u['assignedCustomerId'] ?? ''); $args[] = $hc; $args[] = $hc;
     }
 } elseif ($p['type'] === 'customer') {
     $u = require_customer_auth(); $where[] = 'm.customer_id=?'; $args[] = (string)$u['id'];

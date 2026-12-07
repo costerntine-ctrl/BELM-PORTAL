@@ -1,0 +1,69 @@
+/* Machine Maintenance page - professional layout (V932). Scoped to #machineMaintenancePage. */
+#machineMaintenancePage{--mm-bg:var(--panel,#fff);--mm-card:rgba(127,140,160,.08);--mm-line:var(--line,#d5e0ec);--mm-text:var(--ink,var(--text,#14243a));--mm-muted:var(--muted,#5a6d84);--mm-blue:#184ca7;--mm-green:#06b50c;--mm-yellow:#ffe400}
+html[data-theme="dark"] #machineMaintenancePage{--mm-bg:#0d1b2e;--mm-card:rgba(255,255,255,.05);--mm-line:#28415c;--mm-text:#eaf1fa;--mm-muted:#a7b9cd}
+#machineMaintenancePage .fleet-back{display:inline-flex;align-items:center;gap:6px;margin-bottom:12px;padding:8px 14px;border:1px solid var(--mm-line);border-radius:999px;text-decoration:none;font-weight:800;font-size:13px;color:var(--mm-text);background:var(--mm-bg)}
+#machineMaintenancePage .fleet-back:hover{border-color:var(--mm-blue)}
+/* page head */
+#machineMaintenancePage .mm-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin:0 0 16px;padding:18px 22px;border-radius:16px;color:#fff;border-bottom:4px solid var(--mm-yellow);background:linear-gradient(120deg,#0a2a63,#184ca7 75%,#1f63c8)}
+#machineMaintenancePage .mm-head small{display:block;font-size:11px;font-weight:900;letter-spacing:.14em;color:var(--mm-yellow)}
+#machineMaintenancePage .mm-head h1{margin:4px 0 2px;font-size:26px;line-height:1.15;color:#fff}
+#machineMaintenancePage .mm-head p{margin:0;font-size:13px;color:#d6e6fb;font-weight:600}
+#machineMaintenancePage .mm-status{display:inline-flex;align-items:center;gap:8px;padding:8px 15px;border-radius:999px;font-size:12px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff}
+#machineMaintenancePage .mm-status::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--mm-green);box-shadow:0 0 8px currentColor}
+#machineMaintenancePage .mm-status.op-GROUNDED::before{background:#ff5a4a}
+#machineMaintenancePage .mm-status[class*="IN_PROGRESS"]::before{background:var(--mm-yellow)}
+/* layout */
+#machineMaintenancePage .fleet-maintenance-layout{display:grid;grid-template-columns:290px minmax(0,1fr);gap:18px;align-items:start}
+#machineMaintenancePage .fleet-maintenance-sidebar{position:sticky;top:12px;display:grid;gap:14px;padding:16px;border:1px solid var(--mm-line);border-radius:16px;background:var(--mm-bg);color:var(--mm-text);box-shadow:0 6px 20px rgba(12,38,65,.08)}
+#machineMaintenancePage .fleet-maintenance-sidebar h2{display:none}
+#machineMaintenancePage .operational-status-picker{margin:0;padding:12px;border:1px solid var(--mm-line);border-radius:12px;background:var(--mm-card);font-size:11px;color:var(--mm-muted);letter-spacing:.08em}
+#machineMaintenancePage .operational-status-picker select{margin-top:7px;padding:10px 12px;font-size:13px;font-weight:800;border-radius:9px}
+#machineMaintenancePage .mm-group{display:grid;gap:7px}
+#machineMaintenancePage .mm-group-title{font-size:10.5px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--mm-muted);padding:0 2px}
+#machineMaintenancePage .mm-group nav{display:grid;gap:7px}
+#machineMaintenancePage .mm-group nav :is(a,button){display:flex;align-items:center;gap:11px;width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid var(--mm-line);border-radius:11px;background:var(--mm-card);color:var(--mm-text);font:700 14px/1.2 Inter,system-ui,sans-serif;text-align:left;text-decoration:none;cursor:pointer;transition:border-color .15s,transform .15s,background .15s}
+#machineMaintenancePage .mm-group nav :is(a,button):hover:not(:disabled){border-color:var(--mm-blue);transform:translateX(2px);background:rgba(24,76,167,.1)}
+#machineMaintenancePage .mm-group nav :is(a,button):disabled{opacity:.5;cursor:not-allowed}
+#machineMaintenancePage .mm-ico{flex:0 0 32px;height:32px;display:grid;place-items:center;border-radius:9px;background:rgba(24,76,167,.14);font-size:16px}
+#machineMaintenancePage .mm-manage{padding-top:12px;border-top:1px dashed var(--mm-line)}
+#machineMaintenancePage .mm-manage .fleet-delete-machine{border-color:rgba(224,58,43,.55);color:#d9291a}
+html[data-theme="dark"] #machineMaintenancePage .mm-manage .fleet-delete-machine{color:#ff8b7e}
+#machineMaintenancePage .mm-manage .fleet-delete-machine .mm-ico{background:rgba(224,58,43,.15)}
+/* machine card in a wide, two-column arrangement */
+#machineMaintenancePage .fleet-maintenance-summary{min-width:0}
+#machineMaintenancePage .fleet-shared-card-slot{margin-bottom:18px}
+#machineMaintenancePage .belm-shared-summary-v827{display:grid!important;grid-template-columns:minmax(260px,340px) minmax(0,1fr);column-gap:26px;row-gap:0;padding:24px 26px 20px!important;align-items:start}
+#machineMaintenancePage .belm-shared-head-v827{grid-column:1/-1;margin-bottom:16px}
+#machineMaintenancePage .belm-shared-visual-v827{grid-column:1;grid-row:2/7;aspect-ratio:4/3;max-height:none;min-height:220px;margin:0}
+#machineMaintenancePage .belm-shared-type-v840{grid-column:2;grid-row:2;margin:0 0 8px}
+#machineMaintenancePage .belm-shared-summary-v827 h3{grid-column:2;grid-row:3;font-size:28px!important}
+#machineMaintenancePage .belm-shared-meta-v827{grid-column:2;grid-row:4;min-height:0;font-size:13px!important}
+#machineMaintenancePage .belm-shared-facts-v827{grid-column:2;grid-row:5;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px;border:0}
+#machineMaintenancePage .belm-shared-fact-v827{padding:11px 12px!important;border:1px solid rgba(164,188,215,.2);border-radius:11px;background:rgba(255,255,255,.04)}
+#machineMaintenancePage .belm-shared-fact-v827 span{font-size:10px}
+#machineMaintenancePage .belm-shared-fact-v827 b{font-size:14px}
+#machineMaintenancePage .belm-shared-fact-v827:nth-child(n+7){grid-column:1/-1}
+#machineMaintenancePage .belm-shared-alert-v827{margin:0!important}
+#machineMaintenancePage .belm-shared-service-v827{grid-column:1/-1;margin-top:16px;padding:11px 14px;border-radius:11px;background:rgba(255,255,255,.05);font-size:13px;font-weight:700}
+#machineMaintenancePage .belm-shared-bar-v827{grid-column:1/-1;margin:10px 0 0}
+/* photo buttons: compact, top-right of the photo */
+#machineMaintenancePage .belm-machine-photo-actions{top:8px;right:8px;bottom:auto}
+#machineMaintenancePage .belm-machine-photo-actions button{padding:5px 10px;font-size:11px;border-radius:999px}
+/* machine report hub */
+#machineMaintenancePage .machine-report-hub{margin-top:0;padding:18px;border:1px solid var(--mm-line);border-radius:16px;background:var(--mm-bg);color:var(--mm-text)}
+#machineMaintenancePage .machine-report-hub h2{display:flex;align-items:center;gap:10px;font-size:17px;margin:0 0 12px;color:var(--mm-text)}
+#machineMaintenancePage .machine-report-hub h2::before{content:"";width:5px;height:18px;border-radius:3px;background:linear-gradient(var(--mm-blue),var(--mm-green))}
+#machineMaintenancePage .machine-report-hub-grid{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+#machineMaintenancePage .machine-report-hub-card{position:relative;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;padding:14px;border:1px solid var(--mm-line);border-radius:13px;background:var(--mm-card);color:var(--mm-text);transition:transform .15s,border-color .15s}
+#machineMaintenancePage .machine-report-hub-card:hover{transform:translateY(-2px);border-color:var(--mm-blue)}
+#machineMaintenancePage .mm-hub-ico{grid-row:1/3;width:40px;height:40px;display:grid;place-items:center;font-style:normal;font-size:19px;border-radius:11px;background:rgba(24,76,167,.14)}
+#machineMaintenancePage .machine-report-hub-card strong{font-size:13.5px;line-height:1.3}
+#machineMaintenancePage .machine-report-hub-card span:not(.mm-ico){color:var(--mm-blue);font-weight:800;font-size:12px}
+html[data-theme="dark"] #machineMaintenancePage .machine-report-hub-card span:not(.mm-ico){color:#ffe400}
+@media(max-width:1180px){#machineMaintenancePage .belm-shared-summary-v827{grid-template-columns:1fr}#machineMaintenancePage .belm-shared-visual-v827{grid-column:1;grid-row:auto;aspect-ratio:16/9;min-height:180px;margin-bottom:14px}#machineMaintenancePage .belm-shared-type-v840,#machineMaintenancePage .belm-shared-summary-v827 h3,#machineMaintenancePage .belm-shared-meta-v827,#machineMaintenancePage .belm-shared-facts-v827{grid-column:1;grid-row:auto}}
+@media(max-width:900px){#machineMaintenancePage .fleet-maintenance-layout{grid-template-columns:1fr}#machineMaintenancePage .fleet-maintenance-sidebar{position:static}#machineMaintenancePage .belm-shared-facts-v827{grid-template-columns:repeat(2,minmax(0,1fr))}#machineMaintenancePage .mm-head h1{font-size:22px}}
+@media(max-width:520px){#machineMaintenancePage .belm-shared-facts-v827{grid-template-columns:1fr}}
+/* the shared card is capped at 340px for list views; the maintenance page uses the full width */
+#machineMaintenancePage .fleet-shared-card-slot .belm-shared-machine-card-v827.belm-shared-machine-card-v827.belm-shared-machine-card-v827{max-width:none!important;width:100%!important}
+#machineMaintenancePage .fleet-shared-card-slot .belm-shared-machine-card-v827>.belm-shared-summary-v827{border-radius:16px!important}
+#machineMaintenancePage .belm-shared-summary-v827 h3{writing-mode:horizontal-tb;word-break:normal;overflow-wrap:anywhere}

@@ -511,32 +511,40 @@
     const jobCard = maintenanceAllowed && customer.belmServiceProviderActive !== false
       ? `<a href="/concept-dashboards/11-workshop-manager/job-cards.html?machine=${encodeURIComponent(machine.id)}">Job Card</a>`
       : action("Job Card", `data-view-reports="${id}" data-machine-name="${nameAttr}" data-start-report-tab="jobcard"`, maintenanceAllowed);
+    const fleetNo = escapeHtml(machine.fleetNumber || machine.fleet_number || machine.regNumber || machine.reg_number || "");
+    const ico = (symbol, label) => `<span class="mm-ico" aria-hidden="true">${symbol}</span><span class="mm-label">${label}</span>`;
     maintenancePanel.innerHTML = `
       <a class="fleet-back" href="/customers-manager/">← Machines</a>
+      <header class="mm-head">
+        <div><small>MACHINE MAINTENANCE</small><h1>${escapeHtml(name)}</h1><p>${escapeHtml(customer.name || "")}${fleetNo ? ` · Fleet ${fleetNo}` : ""}</p></div>
+        <span class="mm-status op-${escapeHtml(activity)}" data-maintenance-activity>${escapeHtml(activityOptions[activity] || activity)}</span>
+      </header>
       <div class="fleet-maintenance-layout">
         <aside class="fleet-maintenance-sidebar" aria-label="Maintenance sidebar">
-          <h2>Maintenance</h2>
-          <nav aria-label="Machine maintenance">
-            ${action("Machine Check-up", `data-checkup="${id}" data-machine-type="${escapeHtml(machine.machineType)}" data-machine-name="${nameAttr}"`, maintenanceAllowed)}
-            ${jobCard}
-            ${action("Report History", `data-view-reports="${id}" data-machine-name="${nameAttr}"`, maintenanceAllowed)}
-            ${action("Machine Parts", `data-service-parts="${id}" data-machine-name="${nameAttr}"`, partsAllowed)}
-            ${!isTechnicianRole ? action("Edit Machine", `data-edit-machine="${id}" data-customer="${escapeHtml(customer.id)}"`, true) : ""}
-            ${!isTechnicianRole ? action("Delete Machine", `class="fleet-delete-machine" data-delete-machine="${id}"`, true) : ""}
-          </nav>
           <label class="operational-status-picker op-${escapeHtml(activity)}">Machine Status
             <select data-operational-status="${id}" ${maintenanceAllowed ? "" : "disabled"}>
               ${Object.entries(activityOptions).map(([value, label]) =>
                 `<option value="${value}" ${value === activity ? "selected" : ""}>${label}</option>`).join("")}
             </select>
           </label>
+          <div class="mm-group"><span class="mm-group-title">Service &amp; Reports</span>
+            <nav aria-label="Machine maintenance">
+              ${action(ico("🩺", "Machine Check-up"), `data-checkup="${id}" data-machine-type="${escapeHtml(machine.machineType)}" data-machine-name="${nameAttr}"`, maintenanceAllowed)}
+              ${jobCard.replace(">Job Card<", `>${ico("🧰", "Job Card")}<`)}
+              ${action(ico("📑", "Report History"), `data-view-reports="${id}" data-machine-name="${nameAttr}"`, maintenanceAllowed)}
+            </nav></div>
+          <div class="mm-group"><span class="mm-group-title">Parts</span>
+            <nav>${action(ico("⚙️", "Machine Parts"), `data-service-parts="${id}" data-machine-name="${nameAttr}"`, partsAllowed)}</nav></div>
+          ${!isTechnicianRole ? `<div class="mm-group mm-manage"><span class="mm-group-title">Manage Machine</span>
+            <nav>${action(ico("✏️", "Edit Machine"), `data-edit-machine="${id}" data-customer="${escapeHtml(customer.id)}"`, true)}
+            ${action(ico("🗑️", "Delete Machine"), `class="fleet-delete-machine" data-delete-machine="${id}"`, true)}</nav></div>` : ""}
         </aside>
         <section class="fleet-machine-card fleet-maintenance-summary" data-machine-id="${id}">
           <div class="fleet-shared-card-slot">${typeof machineCard === "function" ? machineCard(customer.id, machine, customer.belmServiceProviderActive, customer.privacyAccess || {}, customer.name) : ""}</div>
           <section class="machine-report-hub" aria-label="Machine reports">
             <h2>Machine Reports</h2>
             <div class="machine-report-hub-grid">
-              ${maintenanceAllowed ? machineReportHubTypes.map(type => `<a class="machine-report-hub-card" href="${machineReportWindowUrl(machine.id, type)}"><strong>${escapeHtml(reportTypes[type])}</strong><span>Open →</span></a>`).join("") : '<p class="muted">Reports restricted by customer settings.</p>'}
+              ${maintenanceAllowed ? machineReportHubTypes.map(type => `<a class="machine-report-hub-card" href="${machineReportWindowUrl(machine.id, type)}"><i class="mm-hub-ico" aria-hidden="true">${({checklist:"✅",jobcard:"🧰",operator:"🚜",fuel:"⛽",history:"🕑",daily:"📅"})[type] || "📄"}</i><strong>${escapeHtml(reportTypes[type])}</strong><span>Open →</span></a>`).join("") : '<p class="muted">Reports restricted by customer settings.</p>'}
             </div>
           </section>
         </section>

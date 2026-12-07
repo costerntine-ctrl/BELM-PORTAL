@@ -133,6 +133,42 @@ function bootAdminDashboardCore() {
       'body.belm-light .belm-fleet-message__body{background:rgba(255,255,255,.72);color:#16364f!important;border-left-color:#2f86d6}',
       'body.belm-light .belm-promo__stat{background:rgba(255,255,255,.50)}',
       'body.belm-light .belm-promo__stat span{color:#456782!important}',
+      '.belm-promo{min-height:340px!important;padding:24px 26px 20px!important;border-radius:18px!important;position:relative;overflow:hidden}',
+      '.belm-promo::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:linear-gradient(#ffe400,#06b50c)}',
+      '.belm-fleet-message__top{display:flex!important;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}',
+      '.belm-fleet-message__top .belm-fleet-message__kicker{margin:0!important}',
+      '.belm-fleet-message__state{display:inline-flex!important;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;font-size:11px!important;font-weight:800!important;letter-spacing:.8px;text-transform:uppercase;background:rgba(255,255,255,.08);color:#e6f1fb!important;border:1px solid rgba(255,255,255,.14)}',
+      '.belm-fleet-message__state i{width:8px;height:8px;border-radius:50%;background:#ffe400;box-shadow:0 0 8px currentColor}',
+      '.belm-promo.fleet-message-due .belm-fleet-message__state i{background:#ffb02c}',
+      '.belm-promo.fleet-message-overdue .belm-fleet-message__state i{background:#ff5a4a}',
+      '.belm-promo.fleet-message-live .belm-fleet-message__state i{background:#06b50c}',
+      '.belm-fleet-message__chips{display:flex!important;flex-wrap:wrap;gap:8px;margin-top:12px}',
+      '.belm-fleet-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:8px;background:rgba(24,76,167,.35);border:1px solid rgba(127,176,255,.35);color:#cfe6ff;font-size:12.5px;font-weight:700}',
+      '.belm-fleet-chip.ref{background:rgba(255,228,0,.10);border-color:rgba(255,228,0,.35);color:#ffe98a}',
+      '.belm-fleet-message__body{display:flex!important;gap:12px;align-items:flex-start;margin-top:16px!important;margin-bottom:2px!important;font-size:15px!important;line-height:1.5!important}',
+      '.belm-fleet-message__body::before{content:"\\1F527";flex:0 0 auto;font-size:18px;line-height:1.4}',
+      '.belm-fleet-meter{display:block!important;margin-top:18px}',
+      '.belm-fleet-meter__head,.belm-fleet-meter__foot{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:700;color:#a9c2d8}',
+      '.belm-fleet-meter__head b{color:#fff;font-size:13px}',
+      '.belm-fleet-meter__bar{height:9px;margin:6px 0;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden}',
+      '.belm-fleet-meter__bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#06b50c,#ffe400)}',
+      '.belm-fleet-meter[data-level="warn"] .belm-fleet-meter__bar i{background:linear-gradient(90deg,#ffe400,#ffb02c)}',
+      '.belm-fleet-meter[data-level="over"] .belm-fleet-meter__bar i{background:linear-gradient(90deg,#ff8a3c,#ff4b3a)}',
+      '.belm-fleet-cta{display:block!important;margin-top:14px;color:#ffe400!important;font-size:12.5px!important;font-weight:800!important;letter-spacing:.3px}',
+      '.belm-promo__stats{padding-top:14px!important;gap:8px!important}',
+      '.belm-promo__stat{text-align:center;border:1px solid rgba(255,255,255,.08)}',
+      '.belm-promo__stat strong{font-size:14px!important}',
+      'body.belm-light .belm-fleet-message__state{background:rgba(255,255,255,.7);color:#16364f!important;border-color:#8ab9df}',
+      'body.belm-light .belm-fleet-chip{background:#dcecff;border-color:#8ab9df;color:#0f4b7c}',
+      'body.belm-light .belm-fleet-chip.ref{background:#fff6c2;border-color:#e0c600;color:#6b5a00}',
+      'body.belm-light .belm-fleet-meter__head,body.belm-light .belm-fleet-meter__foot{color:#456782}',
+      'body.belm-light .belm-fleet-meter__head b{color:#09243e}',
+      'body.belm-light .belm-fleet-meter__bar{background:rgba(9,36,62,.14)}',
+      'body.belm-light .belm-fleet-cta{color:#184ca7!important}',
+      'body.belm-light .belm-fleet-message__kicker{background:#fff1a8!important;border-color:#d9b800!important;color:#6b5200!important}',
+      'body.belm-light .belm-promo.fleet-message-reminder .belm-fleet-message__body{background:#fff9d6;border-left-color:#e0b800;color:#3d3200!important}',
+      'body.belm-light .belm-promo.fleet-message-overdue .belm-fleet-message__body{background:#ffe8e4;color:#5a1a14!important}',
+      'body.belm-light .belm-promo.fleet-message-overdue .belm-fleet-message__kicker{background:#ffd9d3!important;color:#8a1f12!important;border-color:#e0584a!important}',
       '@media(max-width:720px){.belm-promo{min-height:290px!important;padding:20px!important}.belm-fleet-message__machine{font-size:23px!important}.belm-fleet-message__body{font-size:14px!important}.belm-promo__stats{gap:6px!important}.belm-promo__stat{padding:8px 5px!important}}'
     ].join('');
     document.head.appendChild(style);
@@ -171,13 +207,26 @@ function bootAdminDashboardCore() {
     else if (message.severity === 'DUE') promo.classList.add('fleet-message-due');
     else if (message.type === 'SERVICE_REMINDER') promo.classList.add('fleet-message-reminder');
 
+    promo.classList.toggle('fleet-message-live', message.type !== 'SERVICE_REMINDER' && message.severity !== 'OVERDUE' && message.severity !== 'DUE');
     var kicker = message.type === 'SERVICE_REMINDER' ? 'SERVICE REMINDER' : 'MACHINE UPDATE';
-    promoTitle.innerHTML = '<span class="belm-fleet-message__kicker">' + fleetEscape(kicker) + '</span>' +
+    var stateText = message.severity === 'OVERDUE' ? 'Overdue' : message.severity === 'DUE' ? 'Service due' : (message.type === 'SERVICE_REMINDER' ? 'Upcoming' : 'Live');
+    var text = String(message.message || '');
+    var rem = /(\d+(?:\.\d+)?)\s*(?:hrs?|hours?)\s+remaining/i.exec(text), interval = /(\d+)\s*-?\s*hour\s+service/i.exec(text), meter = '';
+    if (interval && (rem || message.severity === 'OVERDUE' || /overdue/i.test(text))) {
+      var total = Number(interval[1]), left = rem ? Number(rem[1]) : 0;
+      var pct = (message.severity === 'OVERDUE' || /overdue/i.test(text)) ? 100 : Math.max(0, Math.min(100, Math.round((total - left) / total * 100)));
+      var level = pct >= 100 ? 'over' : pct >= 85 ? 'warn' : 'ok';
+      meter = '<span class="belm-fleet-meter" data-level="' + level + '"><span class="belm-fleet-meter__head"><span>Service interval used</span><b>' + pct + '%</b></span>' +
+        '<span class="belm-fleet-meter__bar" style="display:block"><i style="width:' + pct + '%"></i></span>' +
+        '<span class="belm-fleet-meter__foot"><span>' + (pct >= 100 ? 'Service overdue' : fleetEscape(String(left)) + ' hrs remaining') + '</span><span>' + fleetEscape(String(total)) + '-hour service</span></span></span>';
+    }
+    promoTitle.innerHTML = '<span class="belm-fleet-message__top"><span class="belm-fleet-message__kicker">' + fleetEscape(kicker) + '</span><span class="belm-fleet-message__state"><i></i>' + fleetEscape(stateText) + '</span></span>' +
       '<span class="belm-fleet-message__machine">' + fleetEscape(message.title || message.machine || 'Machine') + '</span>' +
-      '<span class="belm-fleet-message__customer">' + fleetEscape(message.customer || '') + ' · ' + fleetEscape(message.reference || '') + '</span>' +
-      '<span class="belm-fleet-message__body">' + fleetEscape(message.message || '') + '</span>';
+      '<span class="belm-fleet-message__chips">' + (message.customer ? '<span class="belm-fleet-chip">' + fleetEscape(message.customer) + '</span>' : '') + (message.reference ? '<span class="belm-fleet-chip ref">' + fleetEscape(message.reference) + '</span>' : '') + '</span>' +
+      '<span class="belm-fleet-message__body"><span>' + fleetEscape(text) + '</span></span>' + meter +
+      '<span class="belm-fleet-cta">Open machine record →</span>';
 
-    if (promoRule) promoRule.style.width = message.type === 'SERVICE_REMINDER' ? '76px' : '40px';
+    if (promoRule) promoRule.style.display = 'none';
     promo.setAttribute('role','link');
     promo.setAttribute('tabindex','0');
     promo.dataset.route = message.route || '/customers-manager/?view=all-machines';

@@ -1,9 +1,9 @@
 (function(){
   if(document.readyState==='loading'){
-    document.write('<script src="assets/js/belm-admin-dashboard-core-v808.js"><\/script>');
+    document.write('<script src="assets/js/belm-admin-dashboard-core-v808.js?v=930c-card"><\/script>');
   } else {
     var core=document.createElement('script');
-    core.src='assets/js/belm-admin-dashboard-core-v808.js';
+    core.src='assets/js/belm-admin-dashboard-core-v808.js?v=930c-card';
     document.head.appendChild(core);
   }
 

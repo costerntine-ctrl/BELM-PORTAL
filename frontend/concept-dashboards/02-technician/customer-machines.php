@@ -111,8 +111,8 @@ header('Cache-Control: no-store, no-cache, must-revalidate');
 <script defer src="/theme-manager.js?v=54"></script>
 <script defer src="/language-preferences.js?v=54"></script>
 <script defer src="/belm-i18n.js?v=927-lang"></script>
-<link rel="stylesheet" href="/dashboard-preferences.css?v=96-dashboard-colors">
-<script defer src="/dashboard-preferences.js?v=54"></script>
+<link rel="stylesheet" href="/dashboard-preferences.css?v=930c-prefs">
+<script defer src="/dashboard-preferences.js?v=930c-prefs"></script>
 </head>
 <body class="belm-admin belm-assigned-page" data-assigned-page="machines">
 <div class="belm-shell" id="belmShell">

@@ -215,6 +215,13 @@ switch($resource){
     case 'petty-cash': dispatch('petty_cash.php',['id'=>$segments[1]??($_GET['id']??null),'action'=>$_GET['action']??'']);
     case 'role-communications': dispatch('role_communications.php',['id'=>$segments[1]??'','action'=>$segments[2]??'']);
     case 'preferences': dispatch('preferences.php');
+    // V940: My Tasks (technician) and admin task assignment.
+    //   GET /tasks/user/{userId}   PUT /tasks/{id}/done   DELETE /tasks/{id}   POST /tasks
+    // Without this route tasks.php never received userId/id, so every technician
+    // got "You can only view your own tasks." and an empty My Tasks page.
+    case 'tasks':
+        if (($segments[1] ?? '') === 'user') dispatch('tasks.php',['userId'=>$segments[2]??'']);
+        dispatch('tasks.php',['id'=>$segments[1]??null,'action'=>$segments[2]??'']);
     default:
         $candidate = __DIR__ . '/api/' . preg_replace('/[^a-zA-Z0-9_-]/', '', $resource) . '.php';
         if ($resource !== '' && is_file($candidate)) {

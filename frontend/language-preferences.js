@@ -4,26 +4,33 @@
   let revision = 0;
   let selectorCount = 0;
   const languages = {en:'English',sw:'Kiswahili',zh:'中文（简体）'};
-  function identity() {
-    const active = String(localStorage.getItem('belm_active_account_type') || '').toLowerCase();
-    const tokenKey = {customer:'belm_customer_token',technician:'belm_tech_token',admin:'belm_admin_token',operator:'belm_operator_token'}[active];
-    const token = tokenKey ? localStorage.getItem(tokenKey) : null;
-    if (!token) return null;
+  const TOKEN_KEYS = {customer:'belm_customer_token',technician:'belm_tech_token',admin:'belm_admin_token',operator:'belm_operator_token'};
+  function decode(token) {
     try {
       const raw = token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
-      const payload = JSON.parse(atob(raw + '='.repeat((4-raw.length%4)%4)));
-      const id = payload.actorType === 'assistant' ? payload.actorId : (payload.sub || payload.userId || payload.id || payload.customerId);
-      if (!id) return null;
-      return active + ':' + (payload.actorType === 'assistant' ? 'assistant:' : '') + String(id);
+      return JSON.parse(atob(raw + '='.repeat((4-raw.length%4)%4)));
     } catch (_) { return null; }
   }
+  // Use the stored active account when it has a valid token; otherwise fall back to any signed-in account
+  // (a stale/missing belm_active_account_type used to make the language selector do nothing).
+  function account() {
+    const active = String(localStorage.getItem('belm_active_account_type') || '').toLowerCase();
+    const order = [active, 'admin', 'technician', 'customer', 'operator'].filter((v,i,a) => v && a.indexOf(v) === i);
+    for (const type of order) {
+      const k = TOKEN_KEYS[type]; const token = k ? localStorage.getItem(k) : null;
+      if (!token) continue;
+      const payload = decode(token); if (!payload) continue;
+      const id = payload.actorType === 'assistant' ? payload.actorId : (payload.sub || payload.userId || payload.id || payload.customerId);
+      if (!id) continue;
+      return {type, token, id: type + ':' + (payload.actorType === 'assistant' ? 'assistant:' : '') + String(id)};
+    }
+    return null;
+  }
+  function identity() { const a = account(); return a ? a.id : null; }
   function key() { const id = identity(); return id ? 'belm_language_pref:' + id : null; }
   function get() { const k=key(); const v=k?localStorage.getItem(k):null; return languages[v]?v:'en'; }
-  function authToken() {
-    const active=String(localStorage.getItem('belm_active_account_type')||'').toLowerCase();
-    const preferred={customer:'belm_customer_token',technician:'belm_tech_token',admin:'belm_admin_token',operator:'belm_operator_token'}[active];
-    return preferred ? localStorage.getItem(preferred) : null;
-  }
+  function authToken() { const a = account(); return a ? a.token : null; }
+  function pendingKey() { const k = key(); return k ? k + ':pending' : null; }
   async function loadRemote(select,status) {
     const token=authToken();if(!token)return;
     const started = revision;
@@ -32,6 +39,7 @@
       if(!r.ok)throw new Error('Unable to read language setting');
       const data=await r.json();
       if (started !== revision || token !== authToken()) return;
+      if (await flushPending()) { select.value=get(); status.textContent='Saved for your account.'; return; }
       const lang=languages[data.language]?data.language:get();
       select.value=lang;set(lang);
       status.textContent='Saved for your account; available on your devices.';
@@ -39,11 +47,20 @@
   }
   async function saveRemote(value,status){
     const token=authToken();if(!token){status.textContent='Sign in to save your language.';return;}
+    const pk=pendingKey();
     try {
+      if(pk)localStorage.setItem(pk,value);
       const r=await fetch('/api/preferences',{method:'PUT',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({language:value})});
-      if(!r.ok)throw new Error('Save failed');
+      if(!r.ok){let m='';try{m=(await r.json()).error||''}catch(_){}throw new Error(m||('HTTP '+r.status))}
+      if(pk)localStorage.removeItem(pk);
       status.textContent='Language saved to your account.';
-    }catch(_){status.textContent='Saved on this device only; account sync failed.';}
+    }catch(e){status.textContent='Saved on this device only; account sync failed ('+e.message+').';}
+  }
+  async function flushPending(){
+    const pk=pendingKey(),token=authToken();if(!pk||!token)return false;
+    const v=localStorage.getItem(pk);if(!languages[v])return false;
+    try{const r=await fetch('/api/preferences',{method:'PUT',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({language:v})});if(r.ok){localStorage.removeItem(pk);return true}}catch(_){}
+    return true; // still pending: keep the device choice, do not let the server overwrite it
   }
   function set(value) {
     if (!languages[value]) return false;
@@ -78,6 +95,7 @@
       const response = await fetch('/api/preferences', {headers:{Authorization:'Bearer '+token},cache:'no-store'});
       if (!response.ok) return;
       const data = await response.json();
+      if (await flushPending()) return;
       if (started === revision && token === authToken() && languages[data.language]) set(data.language);
     } catch (_) { /* retain device preference if offline */ }
   }

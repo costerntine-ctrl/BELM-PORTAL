@@ -67,12 +67,17 @@ if ($method === 'PUT') {
     if (array_key_exists('language', $b)) {
         $language = strtolower(trim((string)$b['language']));
         if (!in_array($language, ['en','sw','zh'], true)) json_error('Language must be en, sw or zh.');
-        db()->prepare(
-            'INSERT INTO user_preferences (account_type, account_id, preferred_language, updated_at)
-             VALUES (?,?,?,NOW())
-             ON CONFLICT (account_type, account_id) DO UPDATE
-             SET preferred_language = EXCLUDED.preferred_language, updated_at = NOW()'
-        )->execute([$accountType, $accountId, $language]);
+        try {
+            $upd = db()->prepare('UPDATE user_preferences SET preferred_language = ?, updated_at = NOW() WHERE account_type = ? AND account_id = ?');
+            $upd->execute([$language, $accountType, $accountId]);
+            if ($upd->rowCount() === 0) {
+                db()->prepare('INSERT INTO user_preferences (account_type, account_id, preferred_language, updated_at) VALUES (?,?,?,NOW())')
+                    ->execute([$accountType, $accountId, $language]);
+            }
+        } catch (Throwable $e) {
+            error_log('preferences language save: ' . $e->getMessage());
+            json_error('Could not save language: ' . $e->getMessage(), 500);
+        }
         json_out(['ok' => true, 'language' => $language]);
     }
     $theme = strtolower(trim((string)($b['theme'] ?? '')));

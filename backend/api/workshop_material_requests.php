@@ -64,6 +64,19 @@ $uid=trim((string)($user['id']??''));
 $name=trim((string)($user['name']??''))?:'BELM User';
 $role=wmr_role($user);
 
+if($method==='GET' && $action==='customers'){
+    $cs=$pdo->query("SELECT id,name FROM customers WHERE deleted_at IS NULL AND COALESCE(TRIM(name),'')<>'' ORDER BY name")->fetchAll()?:[];
+    $ms=$pdo->query("SELECT id,customer_id,brand,model,fleet_number,reg_number,serial_number,machine_type FROM machines WHERE deleted_at IS NULL ORDER BY brand,model")->fetchAll()?:[];
+    $byCustomer=[];
+    foreach($ms as $m){
+        $label=trim(implode(' ',array_filter([trim((string)($m['brand']??'')),trim((string)($m['model']??''))])));
+        $ref=trim((string)($m['fleet_number']??''))?:trim((string)($m['reg_number']??''))?:trim((string)($m['serial_number']??''));
+        if($label==='')$label=trim((string)($m['machine_type']??''))?:'Machine';
+        $byCustomer[(string)$m['customer_id']][]=['id'=>(string)$m['id'],'label'=>$label.($ref!==''?' / '.$ref:'')];
+    }
+    $out=[];foreach($cs as $c)$out[]=['id'=>(string)$c['id'],'name'=>(string)$c['name'],'machines'=>$byCustomer[(string)$c['id']]??[]];
+    json_out(['ok'=>true,'customers'=>$out,'defaultCustomerId'=>trim((string)($user['assignedCustomerId']??''))]);
+}
 if($method==='GET' && $action==='pending'){
     $new=(int)$pdo->query("SELECT COUNT(*) FROM workshop_material_requests WHERE status='SUBMITTED'")->fetchColumn();
     $pending=(int)$pdo->query("SELECT COUNT(*) FROM workshop_material_requests WHERE status IN ('SUBMITTED','ACKNOWLEDGED')")->fetchColumn();

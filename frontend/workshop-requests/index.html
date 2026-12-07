@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta http-equiv="cache-control" content="no-store">
   <title>Workshop Material Requests — BELM Operations Portal</title>
-  <link rel="stylesheet" href="/workshop-requests/app.css?v=1">
+  <link rel="stylesheet" href="/workshop-requests/app.css?v=926-multi">
   <link rel="stylesheet" href="/theme-global.css?v=917-unified">
   <script src="/theme-manager.js?v=917-unified"></script>
 <script src="/navigation-context-v763.js?v=20261203-back-session"></script><script defer src="/language-preferences.js?v=917-unified"></script>
@@ -39,11 +39,12 @@
         <label>Part Number <small>(optional)</small><input id="partNumber" maxlength="100" placeholder="Part number"></label>
         <label>Quantity<input id="quantity" type="number" min="0.01" step="0.01" value="1" required></label>
         <label>Unit<select id="unit"><option value="pcs">pcs</option><option value="litres">litres</option><option value="kg">kg</option><option value="set">set</option><option value="box">box</option><option value="drum">drum</option></select></label>
-        <label>Customer / Site<input id="customerSite" maxlength="255" placeholder="e.g. ECLS ICD"></label>
-        <label class="full">Machine / Fleet Number<input id="machineRef" maxlength="255" placeholder="e.g. SANY RS45V / RS-03"></label>
+        <label>Customer / Site<select id="customerSite" required><option value="">— Select customer —</option></select></label>
+        <label class="full">Machine / Fleet Number<select id="machineRef"><option value="">— Select machine —</option></select><input id="machineOther" class="hidden" maxlength="255" placeholder="Type machine / fleet number" style="margin-top:8px"></label>
         <label class="full">Purpose / Reason<textarea id="purpose" rows="3" placeholder="Why is this material required?"></textarea></label>
       </div>
-      <div class="form-actions"><button type="submit" class="btn ghost" id="saveBtn">Save Draft</button><button type="button" class="btn submit" id="submitBtn" disabled>Submit Request</button></div>
+      <div id="itemList" class="item-list hidden"></div>
+      <div class="form-actions"><button type="button" class="btn ghost" id="addItemBtn">+ Add another item</button><button type="submit" class="btn ghost" id="saveBtn">Save Draft</button><button type="button" class="btn submit" id="submitBtn" disabled>Submit Request</button></div>
     </form>
 
     <aside class="panel status-panel">
@@ -60,6 +61,6 @@
     <div class="table-wrap"><table><thead><tr><th>Date</th><th>Request No.</th><th>Type</th><th>Item</th><th>Qty</th><th>Site / Machine</th><th>Requested By</th><th>Status</th><th>Actions</th></tr></thead><tbody id="rows"><tr><td colspan="9" class="empty">Loading requests…</td></tr></tbody></table></div>
   </section>
 </main>
-<script src="/workshop-requests/app.js?v=1"></script>
+<script src="/workshop-requests/app.js?v=926-multi"></script>
 </body>
 </html>

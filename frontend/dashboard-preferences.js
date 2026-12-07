@@ -55,4 +55,4 @@
   setInterval(keepWidgetPlaced, 2500);
 })();
 
-(function(){if(document.querySelector('script[data-belm-alert-loader]'))return;const s=document.createElement("script");s.src="/maintenance-alerts.js?v=20261203";s.dataset.belmAlertLoader="1";document.head.appendChild(s);})();
+(function(){if(document.querySelector('script[data-belm-alert-loader]'))return;const s=document.createElement("script");s.src="/maintenance-alerts.js?v=931-alerts";s.dataset.belmAlertLoader="1";document.head.appendChild(s);})();

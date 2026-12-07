@@ -62,4 +62,55 @@ html[data-theme] :is(.belm-panel,.belm-stat-card) :is(button,a):focus-visible { 
 #belmMaintenanceAlerts.is-docked section{top:48px;bottom:auto;right:0}
 #belmHeaderTools{display:flex;align-items:center;gap:10px;flex:0 0 auto;margin-left:auto;position:relative;z-index:100000}
 #belmHeaderTools .belm-dashboard-preferences.is-docked,#belmHeaderTools #belmMaintenanceAlerts.is-docked{margin-left:0}
-@media(max-width:700px){#belmHeaderTools{gap:6px}#belmHeaderTools #belmMaintenanceAlerts summary{font-size:0;padding:0;width:40px;height:40px;display:grid;place-items:center}#belmHeaderTools #belmMaintenanceAlerts summary::after{content:'\1F514';font-size:18px}}
+@media(max-width:700px){#belmHeaderTools{gap:6px}html body #belmHeaderTools #belmMaintenanceAlerts summary>span:nth-child(2){display:none}}
+
+/* V931: Maintenance alerts panel - readable in light and dark, with filters and clear actions. */
+html body #belmMaintenanceAlerts{--ma-bg:#ffffff;--ma-card:#f5f8fc;--ma-text:#14243a;--ma-muted:#5a6d84;--ma-line:#d5e0ec;--ma-blue:#184ca7}
+html[data-theme="dark"] body #belmMaintenanceAlerts{--ma-bg:#0d1b2e;--ma-card:#13263d;--ma-text:#eaf1fa;--ma-muted:#a7b9cd;--ma-line:#28415c;--ma-blue:#5b9bff}
+html body #belmMaintenanceAlerts summary{display:inline-flex;align-items:center;gap:8px;list-style:none;background:#184ca7;color:#fff;font-weight:700;padding:9px 14px;border-radius:999px;box-shadow:0 2px 10px #0003}
+html body #belmMaintenanceAlerts summary::-webkit-details-marker{display:none}
+html body #belmMaintenanceAlerts .belm-alert-badge{min-width:22px;padding:1px 7px;border-radius:999px;text-align:center;font-size:12px;background:rgba(255,255,255,.2);color:#fff}
+html body #belmMaintenanceAlerts .belm-alert-badge.has{background:#ffe400;color:#14243a}
+html body #belmMaintenanceAlerts .belm-alert-badge.crit{background:#e03a2b;color:#fff;animation:maPulse 1.8s infinite}
+@keyframes maPulse{50%{box-shadow:0 0 0 5px rgba(224,58,43,.25)}}
+html body #belmMaintenanceAlerts section{width:min(430px,calc(100vw - 24px));max-height:min(78vh,640px);padding:0;overflow:hidden;display:flex;flex-direction:column;background:var(--ma-bg);color:var(--ma-text);border:1px solid var(--ma-line);border-radius:16px;box-shadow:0 18px 48px #0005}
+html body #belmMaintenanceAlerts .belm-alert-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:16px 16px 8px;border-bottom:3px solid #ffe400}
+html body #belmMaintenanceAlerts h2{margin:0;font-size:18px;color:var(--ma-text)}
+html body #belmMaintenanceAlerts .belm-alert-sub{margin:3px 0 0;font-size:12px;font-weight:700;color:var(--ma-muted)}
+html body #belmMaintenanceAlerts .belm-alert-tools{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+html body #belmMaintenanceAlerts .belm-alert-tools button{margin:0;padding:7px 11px;font-size:12px;font-weight:700;border:1px solid var(--ma-line);border-radius:8px;background:var(--ma-card);color:var(--ma-text);cursor:pointer;white-space:nowrap}
+html body #belmMaintenanceAlerts .belm-alert-tools button:hover:not(:disabled){border-color:var(--ma-blue);color:var(--ma-blue)}
+html body #belmMaintenanceAlerts .belm-alert-tools button:disabled{opacity:.5;cursor:default}
+html body #belmMaintenanceAlerts .belm-alert-note{margin:8px 16px 0;font-size:11.5px;color:var(--ma-muted)}
+html body #belmMaintenanceAlerts .belm-alert-filters{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px}
+html body #belmMaintenanceAlerts .chip{margin:0;padding:5px 11px;font-size:12px;font-weight:700;border:1px solid var(--ma-line);border-radius:999px;background:transparent;color:var(--ma-muted);cursor:pointer}
+html body #belmMaintenanceAlerts .chip.on{background:#184ca7;border-color:#184ca7;color:#fff}
+html body #belmMaintenanceAlerts .belm-alert-list{overflow:auto;padding:2px 16px 16px;display:grid;gap:10px}
+html body #belmMaintenanceAlerts article{margin:0;padding:13px 14px;background:var(--ma-card);color:var(--ma-text);border:1px solid var(--ma-line);border-left:5px solid #3978ad;border-radius:12px}
+html body #belmMaintenanceAlerts article[data-priority=critical]{border-left-color:#e03a2b}
+html body #belmMaintenanceAlerts article[data-priority=warning]{border-left-color:#ffb02c}
+html body #belmMaintenanceAlerts article:not([data-new]){opacity:.78}
+html body #belmMaintenanceAlerts .a-head{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+html body #belmMaintenanceAlerts .sev{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:rgba(24,76,167,.14);color:var(--ma-blue)}
+html body #belmMaintenanceAlerts article[data-priority=critical] .sev{background:rgba(224,58,43,.16);color:#d9291a}
+html[data-theme="dark"] body #belmMaintenanceAlerts article[data-priority=critical] .sev{color:#ff8b7e}
+html body #belmMaintenanceAlerts article[data-priority=warning] .sev{background:rgba(255,176,44,.2);color:#9a5b00}
+html[data-theme="dark"] body #belmMaintenanceAlerts article[data-priority=warning] .sev{color:#ffcc70}
+html body #belmMaintenanceAlerts .new{font-size:10px;font-weight:900;padding:2px 7px;border-radius:6px;background:#06b50c;color:#fff}
+html body #belmMaintenanceAlerts article strong{display:block;font-size:15px;line-height:1.3;color:var(--ma-text)}
+html body #belmMaintenanceAlerts .a-machine{margin:5px 0 0;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:13px}
+html body #belmMaintenanceAlerts .a-machine b{color:var(--ma-text)}
+html body #belmMaintenanceAlerts .a-machine .cust{color:var(--ma-muted);font-weight:600}
+html body #belmMaintenanceAlerts .a-detail{margin:7px 0 0;font-size:12.5px;line-height:1.5;color:var(--ma-muted)}
+html body #belmMaintenanceAlerts .a-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:11px;flex-wrap:wrap}
+html body #belmMaintenanceAlerts .state{font-size:11px;font-weight:700;color:var(--ma-muted);text-transform:uppercase;letter-spacing:.04em}
+html body #belmMaintenanceAlerts .acts{display:flex;gap:6px;margin-left:auto}
+html body #belmMaintenanceAlerts .acts a,html body #belmMaintenanceAlerts .acts button{margin:0;padding:7px 12px;font-size:12px;font-weight:800;border-radius:8px;text-decoration:none;cursor:pointer;border:1px solid transparent}
+html body #belmMaintenanceAlerts .acts a.primary{background:#184ca7;color:#fff}
+html body #belmMaintenanceAlerts .acts a.primary:hover{background:#0f3578}
+html body #belmMaintenanceAlerts .acts button.ghost{background:transparent;border-color:var(--ma-line);color:var(--ma-text)}
+html body #belmMaintenanceAlerts .acts button.ghost:disabled{opacity:.55;cursor:default}
+html body #belmMaintenanceAlerts .belm-alert-empty{text-align:center;padding:24px 10px;color:var(--ma-muted)}
+html body #belmMaintenanceAlerts .belm-alert-empty span{font-size:30px}
+html body #belmMaintenanceAlerts.is-docked section{top:48px;bottom:auto;right:0}
+@media(max-width:700px){html body #belmMaintenanceAlerts .belm-alert-head{flex-direction:column}html body #belmMaintenanceAlerts .belm-alert-tools{flex-direction:row}html body #belmMaintenanceAlerts.is-docked summary{padding:0}}

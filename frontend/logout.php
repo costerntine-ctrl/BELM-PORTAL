@@ -4,8 +4,8 @@
 <script defer src="/theme-manager.js?v=54"></script>
 <script defer src="/language-preferences.js?v=54"></script>
 <script defer src="/belm-i18n.js?v=927-lang"></script>
-<link rel="stylesheet" href="/dashboard-preferences.css?v=930c-prefs">
-<script defer src="/dashboard-preferences.js?v=930c-prefs"></script>
+<link rel="stylesheet" href="/dashboard-preferences.css?v=931-prefs">
+<script defer src="/dashboard-preferences.js?v=931-prefs"></script>
 </head>
 <body><script>
 (function(){

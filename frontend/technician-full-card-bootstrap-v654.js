@@ -34,7 +34,7 @@
     observer?.disconnect();
     clearInterval(timer);
     // V658 is standalone: it does not depend on legacy portal-tools.js.
-    await loadScript('/technician-dashboard-v658.js?v=942-single-status');
+    await loadScript('/technician-dashboard-v658.js?v=947-report-picker');
     document.documentElement.dataset.belmTechFullCardBoot='ready';
   }
 

@@ -1,0 +1,42 @@
+/* Workshop Manager job-card reports: readable in both light and dark themes. */
+html:root{--jr-bg:#eef3fa;--jr-card:#fff;--jr-card2:#f4f8fd;--jr-text:#0f1f3a;--jr-muted:#52627d;--jr-line:#d5e0ef;--jr-head:#003577;--jr-blue:#034daa;--jr-yellow:#ffe500}
+html[data-theme="dark"]{--jr-bg:#0a1428;--jr-card:#111f38;--jr-card2:#0d1a31;--jr-text:#eef4ff;--jr-muted:#aabcdc;--jr-line:#27406a;--jr-head:#003577}
+html body{background:var(--jr-bg)!important;color:var(--jr-text)!important;font-family:"Segoe UI",Inter,Arial,sans-serif}
+html body .top{background:var(--jr-card)!important;border-bottom:3px solid var(--jr-yellow)!important;box-shadow:0 4px 16px rgba(0,0,0,.15)}
+html body .brand b{color:var(--jr-blue)!important}html[data-theme="dark"] body .brand b{color:#ffe500!important}
+html body .brand span{color:var(--jr-muted)!important}
+html body .btn{background:var(--jr-card)!important;color:var(--jr-blue)!important;border:1px solid var(--jr-line)!important}
+html[data-theme="dark"] body .btn{color:#d6e6ff!important}
+html body .btn.primary{background:var(--jr-blue)!important;color:#fff!important;border-color:var(--jr-blue)!important}
+html body .hero{background:linear-gradient(110deg,#003577,#034daa)!important;border-left:6px solid var(--jr-yellow)}
+html body .hero h1,html body .hero p{color:#fff!important}
+html body .count{color:var(--jr-blue)!important}html[data-theme="dark"] body .count{color:#ffe500!important}
+html body .summary small,html body .summary span+span{color:var(--jr-muted)!important}
+html body .search{background:var(--jr-card)!important;color:var(--jr-text)!important;border:1px solid var(--jr-line)!important}
+html body .search::placeholder{color:var(--jr-muted)}
+html body .table-wrap{background:var(--jr-card)!important;border:1px solid var(--jr-line)!important;border-radius:14px;box-shadow:0 6px 22px rgba(0,0,0,.18)}
+html body table{color:var(--jr-text)!important}
+html body th{background:var(--jr-head)!important;color:#fff!important;font-size:11px!important;letter-spacing:.05em}
+html body td{color:var(--jr-text)!important;border-bottom:1px solid var(--jr-line)!important;font-size:13px!important;background:transparent!important}
+html body tbody tr:nth-child(even) td{background:var(--jr-card2)!important}
+html body tbody tr:hover td{background:rgba(3,77,170,.16)!important}
+html body td .muted,html body .muted{color:var(--jr-muted)!important}
+html body .jc{color:var(--jr-blue)!important;font-size:13px}html[data-theme="dark"] body .jc{color:#8fc1ff!important}
+html body .machine{color:var(--jr-text)!important}
+html body .problem{color:var(--jr-text)!important}
+/* status / priority pills: solid, high-contrast in both themes */
+html body .pill{font-size:11px!important;padding:5px 11px}
+html body .pill.normal{background:#dbe8fb!important;color:#0b3f8f!important}
+html body .pill.low{background:#dff3e4!important;color:#165c2e!important}
+html body .pill.high,html body .pill.urgent,html body .pill.breakdown{background:#ffd9d5!important;color:#8f1d16!important}
+html body .pill.progress,html body .pill.status-yellow{background:#ffeaa3!important;color:#6b4e00!important}
+html body .pill.waiting,html body .pill.status-red{background:#ffd3ce!important;color:#8f1d16!important}
+html body .pill.completed,html body .pill.status-green{background:#cdf3dc!important;color:#0d5c2f!important}
+html body .empty,html body .loading{background:var(--jr-card)!important;color:var(--jr-muted)!important;border:1px dashed var(--jr-line)!important}
+html body .sheet{background:var(--jr-card)!important;color:var(--jr-text)!important;border:1px solid var(--jr-line)}
+html body .sheet h2{color:var(--jr-text)!important}html body .section{border-top-color:var(--jr-line)!important}
+html body .section h3{color:var(--jr-blue)!important}html[data-theme="dark"] body .section h3{color:#ffe500!important}
+html body .report,html body .spare,html body .cell{background:var(--jr-card2)!important;color:var(--jr-text)!important;border:1px solid var(--jr-line)!important;border-radius:10px}
+html body .report b,html body .spare b{color:var(--jr-muted)!important}
+html body .close{background:var(--jr-card2)!important;color:var(--jr-text)!important}
+html{background:var(--jr-bg)!important;min-height:100%}html body{min-height:100vh}html body .note,html body footer,html body .foot{color:var(--jr-muted)!important}

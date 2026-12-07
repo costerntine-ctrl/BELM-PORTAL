@@ -3,6 +3,30 @@
   if(window.__belmNavigationContext763)return;
   window.__belmNavigationContext763=true;
 
+  // V936: no automatic login on a fresh launch. A tab keeps its session while it
+  // lives (sessionStorage) or while any other BELM tab pinged in the last 2 minutes.
+  // Closing the app/browser and opening it later asks for the password again.
+  (function sessionGuard(){
+    try{
+      const SEEN='belm_last_seen',now=Date.now(),last=Number(localStorage.getItem(SEEN)||0);
+      const tokenKeys=['belm_admin_token','belm_tech_token','belm_customer_token','belm_operator_token'];
+      const hasToken=tokenKeys.some(k=>localStorage.getItem(k));
+      const tabAlive=sessionStorage.getItem('belm_tab_alive')==='1';
+      const path=location.pathname.replace(/\/+$/,'')||'/';
+      const publicPage=['/','/login','/customer-app.html','/forgot-password','/index.html'].includes(path)||path.startsWith('/forgot-password');
+      if(hasToken&&!tabAlive&&!(last&&now-last<120000)){
+        tokenKeys.concat(['belm_tech_user','belm_admin_user','belm_active_account_type']).forEach(k=>localStorage.removeItem(k));
+        if(!publicPage){location.replace('/login?session=ended');return;}
+      }
+      sessionStorage.setItem('belm_tab_alive','1');
+      const beat=()=>{try{localStorage.setItem(SEEN,String(Date.now()))}catch(_){}};
+      beat();setInterval(beat,15000);
+      document.addEventListener('visibilitychange',beat);
+      window.addEventListener('pagehide',beat);
+    }catch(_){}
+  })();
+
+
   if(!document.querySelector('script[src^="/role-theme-selector-v809.js"]')){
     const themeScript=document.createElement('script');
     themeScript.src='/role-theme-selector-v809.js?v=55-sidebar-report-fix';

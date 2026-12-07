@@ -36,7 +36,7 @@
   }
 
   function clearRoleSessions(){['belm_customer_token','belm_tech_token','belm_tech_user','belm_admin_token','belm_admin_user','belm_operator_token'].forEach(k=>localStorage.removeItem(k))}
-  function setActiveAccount(type){localStorage.setItem('belm_active_account_type',type)}
+  function setActiveAccount(type){localStorage.setItem('belm_active_account_type',type);try{sessionStorage.setItem('belm_tab_alive','1');localStorage.setItem('belm_last_seen',String(Date.now()))}catch(_){}}
 
   async function loadContext(){
     if(isBelm){companyName.textContent=isTechBelm?'TECH@BELM':(slug==='belm'?'BELM General Tech':slug.toUpperCase());companyNote.textContent=isTechBelm?'BELM Technician workspace.':'BELM staff operations workspace.';chip.textContent=isTechBelm?'TECH@BELM':'@BELM STAFF';chip.hidden=false;return}
@@ -129,6 +129,15 @@
   function resumeExistingSession(){
     const keys={admin:'belm_admin_token',technician:'belm_tech_token',customer:'belm_customer_token',operator:'belm_operator_token'};
     try {
+      // V936: a fresh app/browser launch must show the login form. A session
+      // resumes only while this tab is alive (Back) or another BELM tab was
+      // active in the last 2 minutes.
+      const tabAlive=sessionStorage.getItem('belm_tab_alive')==='1';
+      const seen=Number(localStorage.getItem('belm_last_seen')||0);
+      if(!tabAlive&&!(seen&&Date.now()-seen<120000)){
+        Object.values(keys).concat(['belm_tech_user','belm_admin_user','belm_active_account_type']).forEach(k=>localStorage.removeItem(k));
+        return false;
+      }
       const key=keys[localStorage.getItem('belm_active_account_type')];
       const token=key&&localStorage.getItem(key);
       if(!token)return false;

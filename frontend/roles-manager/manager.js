@@ -126,17 +126,23 @@
     }
     panel.innerHTML = roles.map((role) => {
       const builtIn = ["Super Admin", "Technician"].includes(role.name);
-      const pages = role.name === "Super Admin"
-        ? "Full dashboard access"
+      const pageList = role.name === "Super Admin"
+        ? ["Full dashboard access"]
         : (role.allowedPages || []).length
           ? (role.allowedPages || []).map((page) => {
             const normalized = page === "service-requests" ? "job-cards" : page;
             return pageOptions.find(([key]) => key === normalized)?.[1] || normalized;
-          }).filter((value, index, list) => list.indexOf(value) === index).join(", ")
-          : "Technician app only / no admin dashboard pages";
-      return `<article class="role-card">
-        <h3>${escapeHtml(displayRoleName(role.name))}</h3>
-        <p>${escapeHtml(pages)}</p>
+          }).filter((value, index, list) => list.indexOf(value) === index)
+          : ["Technician app only / no admin dashboard pages"];
+      const shown = pageList.slice(0, 6);
+      const more = pageList.length - shown.length;
+      const chips = shown.map((label) => `<li>${escapeHtml(label)}</li>`).join("") + (more > 0 ? `<li class="more">+${more} more</li>` : "");
+      const displayName = displayRoleName(role.name);
+      const initials = displayName.replace(/[^A-Za-z ]/g, "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "R";
+      return `<article class="role-card${builtIn ? " built-in" : ""}">
+        <header class="role-card-head"><span class="role-avatar" aria-hidden="true">${escapeHtml(initials)}</span>
+          <div><h3>${escapeHtml(displayName)}</h3><small>${role.name === "Super Admin" ? "All pages" : `${(role.allowedPages || []).length} page${(role.allowedPages || []).length === 1 ? "" : "s"}`}</small></div></header>
+        <ul class="role-chips">${chips}</ul>
         ${builtIn
           ? '<span class="badge">Built-in role</span>'
           : `<button class="ghost" data-edit-role="${escapeHtml(role.id)}" type="button">Edit role access</button>`}
@@ -167,9 +173,9 @@
         const isSelf = user.id === currentUser.id;
         const roleLabel = (user.roleNames && user.roleNames.length ? user.roleNames : [user.role?.name || "—"]).map(displayRoleName).join(", ");
         return `<tr>
-          <td><strong>${escapeHtml(user.name)}</strong>${isSelf ? ' <span class="badge">You</span>' : ""}</td>
+          <td><div class="user-cell"><span class="user-avatar" aria-hidden="true">${escapeHtml(String(user.name || "?").trim().charAt(0).toUpperCase())}</span><strong>${escapeHtml(user.name)}</strong>${isSelf ? ' <span class="badge">You</span>' : ""}</div></td>
           <td><div>${escapeHtml(user.email)}</div><div class="muted">${escapeHtml(user.phone || "—")}</div></td>
-          <td><strong>${escapeHtml(roleLabel)}</strong></td>
+          <td><span class="role-pills">${roleLabel.split(", ").map((r) => `<span class="role-pill">${escapeHtml(r)}</span>`).join("")}</span></td>
           <td>${escapeHtml(user.assignedCustomer?.name || (user.role?.name === "Technician" ? "Not assigned" : "All customers"))}</td>
           <td><span class="badge ${Number(user.isActive) === 1 ? "" : "off"}">${Number(user.isActive) === 1 ? "Active" : "Inactive"}</span></td>
           <td><div class="row-actions">

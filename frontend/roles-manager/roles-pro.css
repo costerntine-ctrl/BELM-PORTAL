@@ -1,0 +1,69 @@
+/* BELM Staff Access - brand styling (V935). Loaded only on the roles-manager page. */
+main.shell{--rb-blue:#184ca7;--rb-deep:#0a2a63;--rb-yellow:#ffe400;--rb-green:#06b50c;--rb-card:var(--paper,#fff);--rb-line:var(--line,#dbe4ef);--rb-soft:rgba(24,76,167,.07)}
+html[data-theme="dark"] main.shell{--rb-card:#0f1e33;--rb-line:#28415c;--rb-soft:rgba(255,255,255,.05)}
+/* hero */
+main.shell .hero{background:linear-gradient(120deg,#0a2a63 0%,#184ca7 70%,#1f63c8 100%);border-bottom:5px solid var(--rb-yellow);border-radius:20px;box-shadow:0 14px 34px rgba(10,42,99,.28)}
+main.shell .hero .eyebrow{color:var(--rb-yellow);letter-spacing:.16em;font-weight:900}
+main.shell .hero p:last-child{color:#d6e6fb}
+main.shell .hero .actions{display:flex;gap:10px;flex-wrap:wrap}
+main.shell .hero .actions button{min-height:46px;border-radius:12px;font-weight:800;padding:0 18px}
+main.shell .hero .actions .secondary{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.45)}
+main.shell .hero .actions .secondary:hover{background:rgba(255,255,255,.22)}
+main.shell .hero .actions .primary{background:var(--rb-yellow);color:#101010;border:0}
+main.shell .hero .actions .primary:hover{background:#fff27a}
+/* metrics */
+main.shell .metrics{gap:14px}
+main.shell .metric{position:relative;overflow:hidden;padding:18px 18px 16px;border:1px solid var(--rb-line);border-top:4px solid var(--rb-blue);border-radius:16px;background:var(--rb-card)}
+main.shell .metric:nth-child(2){border-top-color:var(--rb-green)}
+main.shell .metric:nth-child(3){border-top-color:#e0a800}
+main.shell .metric:nth-child(4){border-top-color:#1f63c8}
+main.shell .metric span{color:var(--muted);letter-spacing:.08em;font-weight:800}
+main.shell .metric strong{font-size:32px;margin-top:8px;color:var(--rb-blue)}
+html[data-theme="dark"] main.shell .metric strong{color:#fff}
+/* panels */
+main.shell .panel{border-radius:18px;background:var(--rb-card);border-color:var(--rb-line)}
+main.shell .panel-head{background:var(--rb-soft)}
+main.shell .panel-head h2,main.shell #rolesSection h2{display:flex;align-items:center;gap:10px}
+main.shell .panel-head h2::before,main.shell #rolesSection h2::before{content:"";width:5px;height:20px;border-radius:3px;background:linear-gradient(var(--rb-blue),var(--rb-green))}
+/* role cards */
+main.shell .role-grid{gap:14px}
+main.shell .role-card{display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--rb-line);border-left:5px solid var(--rb-blue);border-radius:16px;background:var(--rb-card);transition:transform .15s,box-shadow .15s}
+main.shell .role-card:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(10,42,99,.16)}
+main.shell .role-card.built-in{border-left-color:var(--rb-yellow)}
+main.shell .role-card-head{display:flex;align-items:center;gap:12px}
+main.shell .role-card-head h3{margin:0;font-size:16px}
+main.shell .role-card-head small{color:var(--muted);font-weight:700;font-size:11px}
+main.shell .role-avatar,main.shell .user-avatar{flex:0 0 40px;height:40px;display:grid;place-items:center;border-radius:12px;background:var(--rb-blue);color:#fff;font-weight:900;font-size:14px;letter-spacing:.02em}
+main.shell .role-card.built-in .role-avatar{background:var(--rb-yellow);color:#101010}
+main.shell .role-chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px;flex:1;align-content:flex-start}
+main.shell .role-chips li{padding:4px 9px;border-radius:999px;background:var(--rb-soft);border:1px solid var(--rb-line);font-size:11px;font-weight:700;color:var(--ink)}
+main.shell .role-chips li.more{background:var(--rb-blue);border-color:var(--rb-blue);color:#fff}
+main.shell .role-card .ghost{align-self:flex-start;min-height:42px;border:1px solid var(--rb-blue);color:var(--rb-blue);background:transparent;border-radius:10px;font-weight:800;padding:0 16px}
+html[data-theme="dark"] main.shell .role-card .ghost{color:#8fb8ff;border-color:#3d6fbf}
+main.shell .role-card .ghost:hover{background:var(--rb-blue);color:#fff}
+main.shell .role-card .badge{align-self:flex-start;background:rgba(255,228,0,.25);color:#7a6400}
+html[data-theme="dark"] main.shell .role-card .badge{background:rgba(255,228,0,.18);color:#ffe400}
+/* users table */
+main.shell table thead th{background:var(--rb-deep);color:#fff;font-size:11px;letter-spacing:.08em;text-transform:uppercase;border:0}
+main.shell table tbody tr:nth-child(even){background:var(--rb-soft)}
+main.shell table tbody tr:hover{background:rgba(24,76,167,.14)}
+main.shell .user-cell{display:flex;align-items:center;gap:10px}
+main.shell .user-avatar{flex-basis:34px;height:34px;border-radius:50%;font-size:13px}
+main.shell .role-pills{display:flex;flex-wrap:wrap;gap:5px}
+main.shell .role-pill{padding:4px 10px;border-radius:999px;background:rgba(24,76,167,.14);color:var(--rb-blue);font-size:11px;font-weight:800}
+html[data-theme="dark"] main.shell .role-pill{background:rgba(143,184,255,.16);color:#a9c9ff}
+main.shell .row-actions{display:flex;flex-wrap:wrap;gap:6px}
+main.shell .row-actions button{min-height:36px;padding:0 12px;border-radius:9px;border:1px solid var(--rb-line);background:var(--rb-card);color:var(--ink);font-weight:700;font-size:12px}
+main.shell .row-actions button:hover{border-color:var(--rb-blue);color:var(--rb-blue)}
+main.shell .row-actions button.delete{border-color:rgba(217,41,26,.5);color:#d9291a}
+main.shell .row-actions button.delete:hover{background:#d9291a;color:#fff}
+@media(max-width:700px){main.shell .hero{padding:20px}main.shell .hero .actions{width:100%}main.shell .hero .actions button{flex:1}main.shell .metric strong{font-size:26px}}
+/* theme-proof overrides (light + dark) */
+html[data-theme] main.shell .hero h1{color:#fff!important}
+html[data-theme] main.shell .hero p{color:#d6e6fb!important}
+html[data-theme] main.shell .hero .actions .secondary{background:rgba(255,255,255,.14)!important;color:#fff!important;border:1px solid rgba(255,255,255,.5)!important}
+html[data-theme] main.shell .hero .actions .primary{background:#ffe400!important;color:#101010!important;border:0!important}
+html[data-theme] main.shell .hero .actions .primary:hover{background:#fff27a!important}
+html[data-theme] main.shell table thead th{background:#0a2a63!important;color:#fff!important}
+html[data-theme] main.shell .metric strong{color:#184ca7}
+html[data-theme="dark"] main.shell .metric strong{color:#fff}

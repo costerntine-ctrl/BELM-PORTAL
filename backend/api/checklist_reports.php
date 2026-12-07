@@ -77,7 +77,7 @@ function technician_general_report_context(array $user): array {
     }
 
     $stmt = db()->prepare(
-        'SELECT id,name,email,phone,address,is_active,is_machinery_admin
+        'SELECT id,name,email,phone,address,logo_data,is_active,is_machinery_admin
          FROM customers
          WHERE id=? AND deleted_at IS NULL AND is_active=1
          LIMIT 1'
@@ -94,6 +94,7 @@ function technician_general_report_context(array $user): array {
         'customerEmail' => (string)($customer['email'] ?? ''),
         'customerPhone' => (string)($customer['phone'] ?? ''),
         'customerAddress' => (string)($customer['address'] ?? ''),
+        'customerLogo' => $customer['logo_data'] ?? null,
         'customerActive' => !empty($customer['is_active']),
         'isMachineryAdmin' => !empty($customer['is_machinery_admin']),
         'customerScope' => $scope !== null,
@@ -350,6 +351,7 @@ function technician_general_report_payload(array $user): array {
             'email' => $ctx['customerEmail'] ?? '',
             'phone' => $ctx['customerPhone'] ?? '',
             'address' => $ctx['customerAddress'] ?? '',
+            'logoData' => $ctx['customerLogo'] ?? null,
             'isActive' => $ctx['customerActive'] ?? true,
             'isMachineryAdmin' => $ctx['isMachineryAdmin'] ?? false,
             'scopeVerified' => $ctx['customerScope'] ?? false,

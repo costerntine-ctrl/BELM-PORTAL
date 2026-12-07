@@ -1,0 +1,21 @@
+/* V938 - Technician Customer Machines uses the same customer card as BELM Admin. */
+.technician-customer-card:not(.machine-mode){width:min(420px,100%)!important;background:transparent!important;border:0!important;box-shadow:none!important}
+.technician-customer-card:not(.machine-mode)::before,.technician-customer-card:not(.machine-mode)::after{display:none!important}
+.technician-customer-card .technician-customer-summary-v824.tech-fleet-wrap{display:block!important}
+.fleet-customer-card{display:flex;flex-direction:column;gap:12px;padding:20px;border:1px solid #244b69;border-radius:20px;background:#0b1d31;color:#eef6ff;box-shadow:0 18px 46px rgba(0,0,0,.28)}
+html[data-theme="light"] .fleet-customer-card{background:#fff;color:#14243a;border-color:#cfdbe8;box-shadow:0 12px 30px rgba(10,42,99,.12)}
+.fleet-customer-card .fleet-card-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.fleet-customer-card .fleet-card-heading h2,.fleet-customer-card .fleet-card-heading p{margin:0}
+.fleet-customer-card .eyebrow{font-size:11px;font-weight:900;letter-spacing:.14em;color:#58d99c}
+.fleet-customer-card .fleet-activity{padding:4px 10px;border:1px solid currentColor;border-radius:12px;font-size:.78rem;font-weight:800;text-align:center}
+.fleet-customer-card .fleet-activity.op-NORMAL{color:#58d99c}.fleet-customer-card .fleet-activity.op-GROUNDED{color:#ff8b7e}
+.fleet-customer-logo{position:relative;display:grid;place-items:center;min-height:170px;border-radius:14px;background:#e8eef5;overflow:hidden}
+.fleet-customer-logo img{max-width:88%;max-height:150px;object-fit:contain;display:block}
+.fleet-customer-initials{font:900 44px/1 Inter,Arial,sans-serif;color:#33506d;letter-spacing:.04em}
+.fleet-customer-name{margin:0;font-size:22px;letter-spacing:.02em;text-transform:uppercase;color:inherit}
+.fleet-customer-location{margin:4px 0 0;font-weight:800;letter-spacing:.05em;text-transform:uppercase;opacity:.8}
+.fleet-customer-card .fleet-machine-report{padding:12px;border-radius:12px;background:rgba(82,128,173,.14);overflow-wrap:anywhere}
+.fleet-customer-card .fleet-machine-report p{margin:8px 0 0;font-size:13px;opacity:.9}
+.fleet-customer-card .fleet-maintenance-link{min-height:50px;border:0;border-radius:12px;background:#184ca7;color:#fff;font:900 13px Inter,Arial,sans-serif;letter-spacing:.04em;text-align:center;cursor:pointer}
+.fleet-customer-card .fleet-maintenance-link:hover{background:#1264c6}
+.fleet-customer-card .fleet-change-customer{min-height:44px;border:1px solid #315c80;border-radius:12px;background:transparent;color:inherit;font:800 12px Inter,Arial,sans-serif;cursor:pointer}

@@ -280,7 +280,7 @@ if($method==='GET'&&$action==='list'){belm_heal_job_card_received();
             'pendingReason'=>$process['pendingReason'],'groundedDays'=>jcv814_grounded_days($row),'processStep'=>$process['step'],'processLabel'=>$process['label'],
             'currentStage'=>$row['current_stage'],'currentDepartment'=>$row['current_department'],'openSpareRequests'=>$openSpares,'requiredSpare'=>trim((string)($row['spare_names']??'')),
             'reportDate'=>$row['completed_at']??$row['closed_at']??$row['updated_at']??$row['created_at'],'createdAt'=>$row['created_at'],
-            'receivedAt'=>$row['received_at'],'startedAt'=>$row['started_at'],'submittedAt'=>$row['technician_submitted_at'],'completedAt'=>$row['completed_at'],'updatedAt'=>$row['updated_at'],'openedAt'=>$row['opened_at'],
+            'receivedAt'=>$row['received_at'],'startedAt'=>$row['started_at'],'maintenanceStatus'=>$row['maintenance_status']??null,'maintenanceAt'=>$row['maintenance_at']??null,'testingAt'=>$row['testing_at']??null,'testResult'=>$row['test_result']??'','submittedAt'=>$row['technician_submitted_at'],'completedAt'=>$row['completed_at'],'updatedAt'=>$row['updated_at'],'openedAt'=>$row['opened_at'],
         ];
     }
     json_out(['items'=>$rows,'pagination'=>$paged?['page'=>$page,'perPage'=>$perPage,'total'=>$total,'pages'=>max(1,(int)ceil($total/$perPage))]:null,'actor'=>['kind'=>$ctx['kind'],'role'=>$ctx['role'],'isTechnician'=>$ctx['isTechnician'],'isManager'=>$ctx['isManager']]]);

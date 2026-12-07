@@ -2968,7 +2968,7 @@ function belm_role_communication_insert(
 // agrees that the Technician already accepted the card.
 function belm_heal_job_card_received(?string $jobCardId = null): void {
     try {
-        $sql = "UPDATE digital_job_cards SET received_at=COALESCE(started_at,updated_at,created_at)
+        $sql = "UPDATE digital_job_cards SET received_at=COALESCE((SELECT MIN(e.created_at) FROM breakdown_case_events e WHERE e.case_id=digital_job_cards.case_id AND e.action='JOB_CARD_RECEIVED'),started_at,updated_at,created_at)
                 WHERE received_at IS NULL AND technician_id IS NOT NULL
                   AND (UPPER(COALESCE(status,'')) IN ('RECEIVED','IN_PROGRESS','WAITING_FOR_PARTS','PENDING_APPROVAL','COMPLETED')
                        OR started_at IS NOT NULL OR COALESCE(diagnosis,'')<>'')";

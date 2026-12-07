@@ -85,20 +85,39 @@ function jc_process_status(array $j): string {
     return 'Job Card generated';
 }
 
+function jc_dar_time($v): ?DateTimeImmutable {
+    if ($v === null || trim((string)$v) === '') return null;
+    try { return (new DateTimeImmutable((string)$v))->setTimezone(new DateTimeZone('Africa/Dar_es_Salaam')); }
+    catch (Throwable $e) { return null; }
+}
+/** Display ID in the Job Card's own generation time, e.g. 10/11/2026-10PM-JC. */
+function jc_display_id(array $j): string {
+    $d = jc_dar_time($j['issued_at'] ?? null) ?: jc_dar_time($j['created_at'] ?? null);
+    return $d ? $d->format('d/m/Y') . '-' . $d->format('gA') . '-JC' : (string)($j['job_card_no'] ?? '');
+}
+/** Earliest recorded event time matching an action (real time the step happened). */
+function jc_event_time(array $events, callable $match, bool $last = false): ?string {
+    $found = null;
+    foreach ($events as $e) { if ($match(strtoupper((string)($e['action'] ?? '')))) { $found = (string)$e['created_at']; if (!$last) return $found; } }
+    return $found;
+}
 function jc_milestones(array $j, array $events): array {
     $tech = trim((string)($j['technician_name'] ?? ''));
+    $genAt = $j['issued_at'] ?: $j['created_at'];
     $m = [];
-    $m[] = ['key' => 'generated', 'title' => 'Job Card generated', 'note' => (string)($j['job_card_no'] ?? ''), 'at' => $j['issued_at'] ?: $j['created_at']];
+    $m[] = ['key' => 'generated', 'title' => 'Job Card generated', 'note' => jc_display_id($j), 'at' => $genAt];
     if (trim((string)($j['technician_id'] ?? '')) !== '') {
-        $assignedAt = $j['issued_at'] ?: $j['created_at'];
-        foreach ($events as $e) {
-            $a = strtoupper((string)($e['action'] ?? ''));
-            if (str_contains($a, 'ASSIGN') || str_contains($a, 'CREATED AND ASSIGNED')) $assignedAt = $e['created_at'];
-        }
+        $assignedAt = jc_event_time($events, fn($a) => str_contains($a, 'ASSIGN') && !str_contains($a, 'RECEIVED'), true) ?: $genAt;
         $m[] = ['key' => 'assigned', 'title' => 'Assigned to ' . ($tech ?: 'Technician'), 'note' => '', 'at' => $assignedAt];
     }
-    if (!empty($j['received_at'])) $m[] = ['key' => 'received', 'title' => 'Job Card received - Maintenance on process', 'note' => '', 'at' => $j['received_at']];
-    if (!empty($j['started_at'])) $m[] = ['key' => 'diagnosis', 'title' => 'Diagnosis / Inspection on progress', 'note' => '', 'at' => $j['started_at']];
+    if (!empty($j['received_at'])) {
+        $recAt = jc_event_time($events, fn($a) => $a === 'JOB_CARD_RECEIVED') ?: $j['received_at'];
+        $m[] = ['key' => 'received', 'title' => 'Job Card received - Maintenance on process', 'note' => '', 'at' => $recAt];
+    }
+    if (!empty($j['started_at'])) {
+        $openAt = jc_event_time($events, fn($a) => str_contains($a, 'TECHNICIAN OPENED JOB CARD')) ?: $j['started_at'];
+        $m[] = ['key' => 'diagnosis', 'title' => 'Diagnosis / Inspection on progress', 'note' => '', 'at' => $openAt];
+    }
     if (!empty($j['diagnosis_at']) || trim((string)($j['diagnosis'] ?? '')) !== '') $m[] = ['key' => 'report', 'title' => 'Diagnosis / Inspection report saved', 'note' => '', 'at' => $j['diagnosis_at'] ?: $j['updated_at']];
     if (!empty($j['maintenance_at'])) {
         $ms = strtoupper((string)($j['maintenance_status'] ?? ''));
@@ -109,6 +128,18 @@ function jc_milestones(array $j, array $events): array {
     if (in_array(strtoupper((string)($j['status'] ?? '')), ['PENDING_APPROVAL', 'COMPLETED'], true)) {
         $m[] = ['key' => 'completed', 'title' => 'Maintenance completed - Maintenance Report saved', 'note' => '', 'at' => $j['technician_submitted_at'] ?: ($j['completed_at'] ?: $j['updated_at'])];
     }
+    // Keep the sequence consistent: a later step is never dated before the step before it
+    // (older cards only have approximate stamps), then order by date.
+    $prev = null;
+    foreach ($m as $i => $row) {
+        $t = $row['at'] ? strtotime((string)$row['at']) : false;
+        if ($t === false) { if ($prev !== null) { $m[$i]['at'] = date('c', $prev); $t = $prev; } else { continue; } }
+        if ($prev !== null && $t < $prev) { $m[$i]['at'] = date('c', $prev); $t = $prev; }
+        $prev = $t;
+    }
+    foreach ($m as $i => $row) $m[$i]['_o'] = $i;
+    usort($m, fn($a, $b) => (strtotime((string)$a['at']) ?: 0) <=> (strtotime((string)$b['at']) ?: 0) ?: $a['_o'] <=> $b['_o']);
+    foreach ($m as $i => $row) unset($m[$i]['_o']);
     return $m;
 }
 function jc_detail_access(array $ctx, array $job): void {
@@ -220,6 +251,7 @@ $job['machineLabel'] = trim((string)($job['brand'] ?? '').' '.(string)($job['mod
 $job['jobLocation'] = trim((string)($job['job_location'] ?? '')) ?: trim((string)($job['customer_address'] ?? ''));
 $job['technicianName'] = trim((string)($job['technician_name'] ?? '')) ?: 'Unassigned';
 $job['jobCardNo'] = (string)$job['job_card_no'];
+$job['displayId'] = jc_display_id($job);
 $job['customerName'] = (string)$job['customer_name'];
 $job['fleetNumber'] = (string)($job['fleet_number'] ?? '');
 $job['serialNumber'] = (string)($job['serial_number'] ?? '');

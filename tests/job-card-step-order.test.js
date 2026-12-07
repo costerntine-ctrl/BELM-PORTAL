@@ -15,3 +15,15 @@ test('Process history is built from unique milestones and the Maintenance Report
   assert.match(js,/GROUNDED/);assert.match(js,/WAITING_SPARE/);assert.match(js,/Diagnosis \/ Inspection on progress/);
   assert.match(js,/maintenanceReportHtml/);assert.match(js,/PROCESS HISTORY/);
 });
+
+test('V925: milestones are date-ordered, display id and WM page share the new steps', () => {
+  const fs = require('node:fs');
+  const php = fs.readFileSync('backend/job-card-detail.php', 'utf8');
+  assert.match(php, /function jc_display_id/);
+  assert.match(php, /usort\(\$m,/);
+  assert.match(php, /'JOB_CARD_RECEIVED'/);
+  const wm = fs.readFileSync('frontend/concept-dashboards/11-workshop-manager/job-card-process.html', 'utf8');
+  assert.match(wm, /Diagnosis \/ Inspection Report/);
+  assert.match(wm, /Complete Maintenance/);
+  assert.doesNotMatch(wm, /Completion Report'/);
+});

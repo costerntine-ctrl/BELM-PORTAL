@@ -4,6 +4,7 @@
 
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fmt=v=>{if(!v)return'';const d=new Date(v);return Number.isNaN(d.getTime())?String(v):d.toLocaleString([],{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})};
+  const fmtDar=v=>{if(!v)return'';const d=new Date(v);if(Number.isNaN(d.getTime()))return String(v);const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Dar_es_Salaam',day:'2-digit',month:'2-digit',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true}).formatToParts(d).map(x=>[x.type,x.value]));return `${p.day}/${p.month}/${p.year}-${p.hour}:${p.minute}${String(p.dayPeriod||'').toUpperCase()}`};
   const upper=v=>String(v||'').trim().toUpperCase();
   const adminToken=localStorage.getItem('belm_admin_token')||'';
   const techToken=localStorage.getItem('belm_tech_token')||'';
@@ -258,7 +259,7 @@
   function milestonesHtml(data){
     const m=data.milestones;
     if(!m||!m.length)return activityHtml(data.events||[]);
-    return [...m].reverse().map(e=>`<div class="belm-jc-activity-item"><b>${esc(e.title)}</b>${e.note?`<p>${esc(e.note)}</p>`:''}<small>${esc(fmt(e.at))}</small></div>`).join('');
+    return m.map(e=>`<div class="belm-jc-activity-item"><b>${esc(e.title)}</b>${e.note?`<p>${esc(e.note)}</p>`:''}<small>${esc(fmtDar(e.at))}</small></div>`).join('');
   }
 
   /* Technician inline step forms: write the report / work done / test result and complete the Job Card
@@ -333,7 +334,7 @@
     const machineLine=[j.customerName,j.machineLabel,j.fleetNumber?`(${j.fleetNumber})`:null].filter(Boolean).join(' · ');
     if(!document.getElementById('belmJcStatusStyle')){const ss=document.createElement('style');ss.id='belmJcStatusStyle';ss.textContent='.belm-jc-status-now{margin:0 0 10px;padding:9px 12px;border-radius:10px;background:rgba(255,229,0,.16);border:1px solid rgba(255,229,0,.55);font-size:13px;color:inherit}.belm-jc-status-now b{color:#ffe500}';document.head.appendChild(ss)}
     box.className='';
-    box.innerHTML=`<div class="belm-jc-detail-head"><div><h2>${esc(j.jobCardNo||j.job_card_no||'Job Card')}</h2><p>${esc(machineLine)}</p></div><button type="button" class="belm-jc-detail-close" data-jc-close>×</button></div>
+    box.innerHTML=`<div class="belm-jc-detail-head"><div><h2>${esc(j.jobCardNo||j.job_card_no||'Job Card')}</h2><p class="belm-jc-display-id">${esc(j.displayId||'')}</p><p>${esc(machineLine)}</p></div><button type="button" class="belm-jc-detail-close" data-jc-close>×</button></div>
       <div class="belm-jc-detail-scroll">
         <div class="belm-jc-detail-grid">
           <section class="belm-jc-detail-section"><h3>PROCESS TIMELINE</h3>${j.processStatus?`<div class="belm-jc-status-now">Status: <b>${esc(j.processStatus)}</b></div>`:''}<div class="belm-jc-timeline">${timeline}</div><div class="belm-jc-step-panel" id="belmJcStepPanel" hidden></div></section>

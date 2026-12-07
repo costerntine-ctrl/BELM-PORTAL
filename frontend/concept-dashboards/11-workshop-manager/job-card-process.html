@@ -80,40 +80,44 @@ dialog input,dialog select,dialog textarea{padding:10px;border-radius:8px;border
 (function(){
 var token=localStorage.getItem('belm_admin_token');
 if(!token){location.replace('/login');return;}
-var STEPS=['Received','Inspection / Diagnosis','Diagnosis Report','Waiting for Spare','Repair','Testing','Completion Report','Completed'];
-var CARDS=[['Assigned Jobs','Active jobs allocated to BELM technicians','📋',''],['In Progress','Currently working','⚙','g'],['Waiting for Spares','Awaiting parts delivery','📦','a'],['Ready for Testing','Ready to be tested','🧪','']];
+var STEPS=['Receive Job Card','Diagnosis / Inspection','Diagnosis / Inspection Report','Maintenance','Test','Complete Maintenance'];
+var R0=STEPS[0],R1=STEPS[1],R2=STEPS[2],R3=STEPS[3],R4=STEPS[4],R5=STEPS[5];
+var CARDS=[['Assigned Jobs','Active jobs allocated to BELM technicians','📋',''],['In Progress','Currently working','⚙','g'],['Waiting for Spares','Maintenance - waiting spare','📦','a'],['Ready for Testing','Ready to be tested','🧪','']];
 var jobs=[],completed=0,filter=(new URLSearchParams(location.search).get('f')||'Assigned Jobs'),selected=null,openId=null,lastStage={},fresh={};
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]})}
 function stageFor(j){
-  var stage=String(j.currentStage||'').toUpperCase(),status=String(j.status||'').toUpperCase(),cs=String(j.case_status||'').toUpperCase();
-  var waiting=status==='WAITING_FOR_PARTS'||Number(j.open_spares||0)>0||['BOSS_APPROVAL','STORE_CHECK','PROCUREMENT','ACCOUNTS'].indexOf(stage)>-1;
-  if(cs==='COMPLETED'||stage==='COMPLETED'||status==='COMPLETED')return 'Completed';
-  if(stage==='PENDING_APPROVAL'||status==='PENDING_APPROVAL')return 'Completion Report';
-  if(status==='TESTING'||String(j.finalResult||j.test_result||'').trim())return 'Testing';
-  if(waiting)return 'Waiting for Spare';
-  if(String(j.workDone||'').trim())return 'Repair';
-  if(String(j.diagnosis||'').trim())return 'Diagnosis Report';
-  if(j.startedAt||status==='IN_PROGRESS'||status==='DIAGNOSIS')return 'Inspection / Diagnosis';
-  return 'Received';
+  var status=String(j.status||'').toUpperCase(),cs=String(j.case_status||'').toUpperCase(),ms=String(j.maintenanceStatus||'').toUpperCase();
+  if(cs==='COMPLETED'||status==='COMPLETED'||status==='PENDING_APPROVAL')return R5;
+  if(String(j.finalResult||j.testResult||'').trim())return R4;
+  if(String(j.workDone||'').trim()||ms)return R3;
+  if(String(j.diagnosis||'').trim())return R2;
+  if(j.startedAt||status==='IN_PROGRESS'||status==='DIAGNOSIS')return R1;
+  return R0;
 }
+function statusText(j){
+  var s=stageFor(j),ms=String(j.maintenanceStatus||'').toUpperCase(),st=String(j.status||'').toUpperCase();
+  if(!j.technicianId)return 'Job Card generated - not assigned';
+  if(s===R5)return st==='COMPLETED'?'Maintenance completed':'Maintenance completed - awaiting approval';
+  if(s===R4)return 'Test on progress';
+  if(s===R3)return ms==='GROUNDED'?'Maintenance - Machine grounded':(ms==='WAITING_SPARE'||st==='WAITING_FOR_PARTS'?'Maintenance - Waiting spare':'Maintenance on progress');
+  if(s===R2)return 'Diagnosis / Inspection report saved';
+  if(s===R1)return 'Diagnosis / Inspection on progress';
+  return j.receivedAt?'Maintenance on process':'Assigned - waiting for Technician to receive';
+}
+function isWaitingSpare(j){var ms=String(j.maintenanceStatus||'').toUpperCase();return ms==='WAITING_SPARE'||String(j.status||'').toUpperCase()==='WAITING_FOR_PARTS'}
 function acceptState(j){return !j.technicianId?'Unassigned':(j.receivedAt?'Accepted':'Awaiting Acceptance')}
 function dispatchable(j){return !j.sourceType||String(j.sourceType).toUpperCase()==='SERVICE_REQUEST'}
-function pillText(j){var s=stageFor(j);return s==='Received'?acceptState(j):s}
+function pillText(j){return stageFor(j)===R0&&!j.receivedAt?acceptState(j):statusText(j)}
 function match(j,f){var s=stageFor(j);
   if(f==='Assigned Jobs')return true;
-  if(f==='In Progress')return['Inspection / Diagnosis','Diagnosis Report','Repair','Testing'].indexOf(s)>-1;
-  if(f==='Waiting for Spares')return s==='Waiting for Spare';
-  if(f==='Ready for Testing')return s==='Testing'||s==='Completion Report';
+  if(f==='In Progress')return[R1,R2,R3,R4].indexOf(s)>-1&&!isWaitingSpare(j);
+  if(f==='Waiting for Spares')return isWaitingSpare(j)&&s!==R5;
+  if(f==='Ready for Testing')return s===R4||s===R5;
   return s===f;}
-function action(s){return({'Received':'Receive Job Card','Inspection / Diagnosis':'Follow Diagnosis','Diagnosis Report':'Review Diagnosis','Waiting for Spare':'View Spare Status','Repair':'Follow Repair','Testing':'Follow Testing','Completion Report':'Approve Completion'})[s]||'Open Job Card'}
+function action(s){return({'Receive Job Card':'Receive Job Card','Diagnosis / Inspection':'Follow Diagnosis','Diagnosis / Inspection Report':'Review Diagnosis','Maintenance':'Follow Maintenance','Test':'Follow Test','Complete Maintenance':'Approve Completion'})[s]||'Open Job Card'}
 function visibleSteps(cur,j){
-  /* Stages appear automatically as the technician moves the job forward. Diagnosis stages stay hidden until diagnosis starts;
-     "Waiting for Spare" only appears when spares are actually requested. */
   var out=[];for(var i=0;i<STEPS.length;i++){
-    var name=STEPS[i];
-    if(name==='Waiting for Spare'&&cur!==3&&!(Number(j.open_spares||0)>0))continue;
-    if(i<=cur)out.push([i,i<cur?'done':'cur']);
-    else if(out.length&&i===cur+1&&name!=='Waiting for Spare')out.push([i,'next']);
+    if(i<cur)out.push([i,'done']);else if(i===cur)out.push([i,'cur']);else if(i===cur+1)out.push([i,'next']);
   }
   return out;}
 function renderDetail(){
@@ -121,10 +125,10 @@ function renderDetail(){
   if(!j){box.hidden=true;box.innerHTML='';return}
   var st=stageFor(j),cur=STEPS.indexOf(st);if(cur<0)cur=0;
   var steps=visibleSteps(cur,j).map(function(v){var n=STEPS[v[0]];
-    return '<div class="ds '+v[1]+(fresh[j.id]===n?' fresh':'')+'"><span>'+(v[1]==='done'?'✓':(v[0]+1))+'</span>'+esc(n)+(v[0]===0&&v[1]==='cur'?'<br><small>'+esc(acceptState(j).toUpperCase())+'</small>':v[1]==='cur'?'<br><small>NOW</small>':v[1]==='next'?'<br><small>NEXT</small>':'')+'</div>'}).join('');
+    return '<div class="ds '+v[1]+(fresh[j.id]===n?' fresh':'')+'"><span>'+(v[1]==='done'?'✓':(v[0]+1))+'</span>'+esc(n)+(v[0]===0&&v[1]==='cur'?'<br><small>'+esc(acceptState(j).toUpperCase())+'</small>':v[1]==='cur'?'<br><small>'+esc(statusText(j).toUpperCase())+'</small>':v[1]==='next'?'<br><small>NEXT</small>':'')+'</div>'}).join('');
   box.hidden=false;
   box.innerHTML='<div class="dh"><div><h3>'+esc(j.jobCardNo||'Job Card')+' · '+esc(j.machineLabel||[j.brand,j.model].filter(Boolean).join(' ')||'Machine')+'</h3><div class="muted">'+esc(j.customerName||'')+' · Technician: '+esc(j.technicianName||'Unassigned')+'</div></div><button class="x" type="button" data-close>Close</button></div>'
-   +'<p class="hint">'+(cur===0?(!j.technicianId?'Not assigned yet — assign a Technician.':(j.receivedAt?'Accepted by the Technician — waiting for diagnosis to start. Stages appear here automatically.':'Assigned to '+esc(j.technicianName)+' — waiting for the Technician to accept this Job Card.')):'Updates automatically as the technician works.')+'</p><div class="dsteps">'+steps+'</div>'
+   +'<p class="hint"><b>Status:</b> '+esc(statusText(j))+'<br>'+(cur===0?(!j.technicianId?'Not assigned yet — assign a Technician.':(j.receivedAt?'Accepted by the Technician — waiting for diagnosis to start. Stages appear here automatically.':'Assigned to '+esc(j.technicianName)+' — waiting for the Technician to accept this Job Card.')):'Updates automatically as the technician works.')+'</p><div class="dsteps">'+steps+'</div>'
    +'<div class="kv"><b>DIAGNOSIS</b>'+esc(j.diagnosis||'Not recorded yet')+'</div>'
    +(j.workDone?'<div class="kv"><b>WORK DONE</b>'+esc(j.workDone)+'</div>':'')
    +(j.spare_names?'<div class="kv"><b>SPARES</b>'+esc(j.spare_names)+'</div>':'')
@@ -132,11 +136,11 @@ function renderDetail(){
    +'<button type="button" class="asg" style="margin-top:6px" data-assign="'+esc(j.id)+'">'+(j.technicianId?'Reassign Technician':'Assign Technician')+'</button><a class="open" style="display:inline-block;margin-top:6px" href="/breakdown-workflow/?actor=admin">Full Job Card</a>';
 }
 function render(){
-  var counts={};STEPS.forEach(function(s){counts[s]=0});jobs.forEach(function(j){counts[stageFor(j)]++});counts['Completed']=completed;
+  var counts={};STEPS.forEach(function(s){counts[s]=0});jobs.forEach(function(j){counts[stageFor(j)]++});
   document.getElementById('stats').innerHTML=CARDS.map(function(c){var n=jobs.filter(function(j){return match(j,c[0])}).length;
     return '<button type="button" class="stat '+c[3]+(filter===c[0]?' on':'')+'" data-f="'+c[0]+'"><i>'+c[2]+'</i><div><small>'+c[0]+'</small><strong>'+n+'</strong><span>'+c[1]+'</span></div></button>'}).join('');
   document.getElementById('steps').innerHTML=STEPS.map(function(s,i){var n=counts[s]||0,first=i===0;if(first)n=jobs.length;
-    return '<button type="button" class="step'+((first?filter==='Assigned Jobs':filter===s)?' on':'')+(n&&s!=='Completed'?' live':'')+(n?'':' zero')+'" data-f="'+(first?'Assigned Jobs':s)+'"><u>'+n+'</u><span>'+(i+1)+'</span><b>'+(first?'Active Job Card':s)+'</b>'+(s==='Waiting for Spare'?'<em>IF REQUIRED</em>':'')+'</button>'}).join('');
+    return '<button type="button" class="step'+((first?filter==='Assigned Jobs':filter===s)?' on':'')+(n&&i<STEPS.length-1?' live':'')+(n?'':' zero')+'" data-f="'+(first?'Assigned Jobs':s)+'"><u>'+n+'</u><span>'+(i+1)+'</span><b>'+(first?'Active Job Card':s)+'</b>'+'</button>'}).join('');
   var list=filter==='Completed'?[]:jobs.filter(function(j){return match(j,filter)});
   document.getElementById('listTitle').textContent=(filter==='Completed'?'Completed (see Job Cards → Completed)':filter+' ('+list.length+')');
   document.getElementById('rows').innerHTML=list.length?list.map(function(j){var s=stageFor(j);

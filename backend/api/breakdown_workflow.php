@@ -1142,6 +1142,23 @@ if ($method === 'GET' && $action === 'technician-jobs') {
         error_log('Technician Job Card assignment recovery failed: '.$e->getMessage());
     }
 
+    // V949: a Job Card that carries this Technician's NAME but no technician_id (older/interrupted
+    // assignment) never reached the Technician's own list. Repair it by exact name match, only when
+    // the id is empty, never overwriting an explicit assignee, and only inside the right customer scope.
+    try {
+        $actorNameClean=trim((string)($ctx['actorName']??''));
+        if($actorNameClean!=='') {
+            $healSql="UPDATE digital_job_cards SET technician_id=?,updated_at=NOW()
+                      WHERE technician_id IS NULL AND LOWER(TRIM(COALESCE(technician_name,'')))=LOWER(?)
+                        AND UPPER(COALESCE(status,'')) NOT IN ('CANCELLED')";
+            $healArgs=[$actorId,$actorNameClean];
+            if($ctx['kind']==='customer') { $healSql.=' AND customer_id=?'; $healArgs[]=$ctx['customerId']; }
+            db()->prepare($healSql)->execute($healArgs);
+        }
+    } catch(Throwable $e) {
+        error_log('Technician Job Card name-match recovery failed: '.$e->getMessage());
+    }
+
     $params=[$actorId,$actorId];
     $where=["(j.technician_id=? OR (j.technician_id IS NULL AND bc.source_type='SERVICE_REQUEST' AND EXISTS (SELECT 1 FROM service_requests sr_fix WHERE sr_fix.id=bc.source_id AND sr_fix.assigned_to_id=?)))"];
     if($ctx['kind']==='customer') { $where[]='j.customer_id=?'; $params[]=$ctx['customerId']; }
@@ -1175,7 +1192,24 @@ if ($method === 'GET' && $action === 'technician-jobs') {
         unset($row['open_spare_requests'],$row['required_spare']);
     }
     unset($row);
-    json_out($rows);
+    // V949: api_shape() turns every key into camelCase, but the Technician pages (dashboard, My Job Cards,
+    // spare-request helper) read snake_case fields such as job_card_no / customer_name / current_stage.
+    // Send both spellings so every Technician screen sees the same Job Card data.
+    $shaped=api_shape($rows);
+    foreach($shaped as &$shapedRow){
+        foreach(array_keys($shapedRow) as $camelKey){
+            $snakeKey=strtolower(preg_replace('/(?<!^)[A-Z]/','_$0',(string)$camelKey));
+            if($snakeKey!==$camelKey && !array_key_exists($snakeKey,$shapedRow)) $shapedRow[$snakeKey]=$shapedRow[$camelKey];
+        }
+    }
+    unset($shapedRow);
+    if (ob_get_level() > 0) ob_clean();
+    http_response_code(200);
+    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+    header('Pragma: no-cache');
+    header('Content-Type: application/json');
+    echo json_encode($shaped, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    exit;
 }
 
 if ($method === 'GET' && $action === 'case' && $id !== '') {

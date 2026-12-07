@@ -128,6 +128,50 @@ function bw_apply_proxy_technician(array &$ctx, array $job): bool {
     return true;
 }
 
+// One consolidated Maintenance Report per Job Card, saved when the Technician completes the maintenance.
+function bw_save_maintenance_report(string $jobId, array $ctx): void {
+    try {
+        $q = db()->prepare("SELECT j.*, c.name AS customer_name, c.address AS customer_address,
+                    m.brand, m.model, m.serial_number, m.fleet_number
+                FROM digital_job_cards j JOIN customers c ON c.id=j.customer_id JOIN machines m ON m.id=j.machine_id WHERE j.id=?");
+        $q->execute([$jobId]);
+        $j = $q->fetch();
+        if (!$j) return;
+        $sp = db()->prepare('SELECT spare_name,part_number,quantity,unit,status,requested_by_name,requested_at,approved_by_name,approved_at,fulfilled_by_name,fulfilled_at FROM breakdown_spare_requests WHERE job_card_id=? ORDER BY requested_at ASC');
+        $sp->execute([$jobId]);
+        $spares = $sp->fetchAll();
+        $installed = array_values(array_filter($spares, static fn($r) => strtoupper((string)$r['status']) === 'PARTS_READY'));
+        $report = [
+            'jobCardNo' => (string)$j['job_card_no'],
+            'customer' => (string)$j['customer_name'],
+            'machine' => trim((string)$j['brand'] . ' ' . (string)$j['model']),
+            'fleetNumber' => (string)($j['fleet_number'] ?? ''),
+            'serialNumber' => (string)($j['serial_number'] ?? ''),
+            'location' => trim((string)($j['job_location'] ?? '')) ?: trim((string)($j['customer_address'] ?? '')),
+            'technician' => (string)($j['technician_name'] ?? ''),
+            'reportedProblem' => (string)($j['title'] ?? ''),
+            'priority' => (string)($j['priority'] ?? ''),
+            'procedures' => [
+                ['step' => 'Job Card generated', 'at' => $j['issued_at'] ?: $j['created_at'], 'text' => (string)($j['title'] ?? '')],
+                ['step' => 'Job Card received - Maintenance on process', 'at' => $j['received_at'], 'text' => ''],
+                ['step' => 'Diagnosis / Inspection', 'at' => $j['started_at'], 'text' => ''],
+                ['step' => 'Diagnosis / Inspection report', 'at' => $j['diagnosis_at'] ?: $j['started_at'], 'text' => (string)($j['diagnosis'] ?? '')],
+                ['step' => 'Maintenance (' . str_replace('_', ' ', (string)($j['maintenance_status'] ?: 'IN_PROGRESS')) . ')', 'at' => $j['maintenance_at'], 'text' => (string)($j['work_done'] ?? '')],
+                ['step' => 'Test', 'at' => $j['testing_at'], 'text' => (string)($j['test_result'] ?? '')],
+                ['step' => 'Maintenance completed', 'at' => $j['technician_submitted_at'] ?: date('c'), 'text' => (string)($j['completion_note'] ?? '')],
+            ],
+            'requestedSpares' => $spares,
+            'installedSpares' => $installed,
+            'repeatIssue' => (int)($j['repeat_issue'] ?? 0) === 1,
+            'generatedAt' => date('c'),
+            'generatedBy' => (string)($ctx['actorName'] ?? ''),
+        ];
+        db()->prepare("INSERT INTO job_card_maintenance_reports(job_card_id,report_json,generated_by_name,generated_at) VALUES(?,?,?,NOW())
+                       ON CONFLICT (job_card_id) DO UPDATE SET report_json=EXCLUDED.report_json,generated_by_name=EXCLUDED.generated_by_name,generated_at=NOW()")
+            ->execute([$jobId, json_encode($report, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), (string)($ctx['actorName'] ?? '')]);
+    } catch (Throwable $e) { error_log('bw_save_maintenance_report: ' . $e->getMessage()); }
+}
+
 function bw_is_technician_actor(array $ctx): bool {
     return !empty($ctx['isTechnician'])
         || $ctx['kind'] === 'customer-tech'
@@ -1730,9 +1774,18 @@ if ($method === 'PUT' && $action === 'job-report' && $id !== '') {
         $rp->execute([$id,$job['machine_id'],$job['title']]);
         $repeat=(bool)$rp->fetchColumn();
     }
-    $nextJobStatus=$complete?'PENDING_APPROVAL':(($requiredSpare!==''||$activeSpareCount>0)?'WAITING_FOR_PARTS':'IN_PROGRESS');
+    $mstat=strtoupper(trim((string)($b['maintenanceStatus']??'')));
+    if(!in_array($mstat,['IN_PROGRESS','GROUNDED','WAITING_SPARE'],true)) $mstat=(($requiredSpare!==''||$activeSpareCount>0)?'WAITING_SPARE':'');
+    $nextJobStatus=$complete?'PENDING_APPROVAL':(($requiredSpare!==''||$activeSpareCount>0||$mstat==='WAITING_SPARE')?'WAITING_FOR_PARTS':'IN_PROGRESS');
     db()->prepare("UPDATE digital_job_cards SET technician_id=?,technician_name=?,diagnosis=?,work_done=?,test_result=?,completion_note=?,repeat_issue=?,status=?,started_at=COALESCE(started_at,NOW()),technician_submitted_at=CASE WHEN ? THEN NOW() ELSE technician_submitted_at END,completed_at=NULL,reviewed_at=CASE WHEN ? THEN NULL ELSE reviewed_at END,reviewed_by_name=CASE WHEN ? THEN NULL ELSE reviewed_by_name END,review_note=CASE WHEN ? THEN NULL ELSE review_note END,updated_at=NOW() WHERE id=?")
         ->execute([$ctx['actorId'],$ctx['actorName'],$diagnosis,$work?:null,trim((string)($b['testResult']??''))?:null,trim((string)($b['completionNote']??''))?:null,$repeat?1:0,$nextJobStatus,$complete?1:0,$complete?1:0,$complete?1:0,$complete?1:0,$id]);
+    db()->prepare("UPDATE digital_job_cards SET
+            diagnosis_at=CASE WHEN diagnosis_at IS NULL AND COALESCE(diagnosis,'')<>'' THEN NOW() ELSE diagnosis_at END,
+            maintenance_status=CASE WHEN ?::int=1 THEN 'COMPLETED' WHEN ?::text<>'' THEN ?::text ELSE maintenance_status END,
+            maintenance_at=CASE WHEN maintenance_at IS NULL AND (COALESCE(work_done,'')<>'' OR ?::text<>'') THEN NOW() ELSE maintenance_at END,
+            testing_at=CASE WHEN testing_at IS NULL AND COALESCE(test_result,'')<>'' THEN NOW() ELSE testing_at END
+            WHERE id=?")->execute([$complete?1:0,$mstat,$mstat,$mstat,$id]);
+    if($complete) bw_save_maintenance_report($id,$ctx);
     $spareCreated=false;
     if($requiredSpare!==''){
         $existingSpare=db()->prepare("SELECT id FROM breakdown_spare_requests WHERE job_card_id=? AND LOWER(TRIM(spare_name))=LOWER(TRIM(?)) AND UPPER(COALESCE(status,'')) NOT IN ('REJECTED','PARTS_READY') LIMIT 1");

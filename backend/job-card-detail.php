@@ -64,6 +64,53 @@ function jc_detail_load(string $id, string $jobCardNo): array {
     return $job;
 }
 
+
+/** One clean line per procedure - never repeats, built from the Job Card's own stage timestamps. */
+function jc_process_status(array $j): string {
+    $st = strtoupper((string)($j['status'] ?? ''));
+    $ms = strtoupper((string)($j['maintenance_status'] ?? ''));
+    if ($st === 'COMPLETED') return 'Maintenance completed';
+    if ($st === 'CANCELLED') return 'Job Card cancelled';
+    if ($st === 'PENDING_APPROVAL') return 'Maintenance completed - awaiting approval';
+    if (trim((string)($j['test_result'] ?? '')) !== '') return 'Testing completed - ready to complete maintenance';
+    if (trim((string)($j['work_done'] ?? '')) !== '' || $ms !== '') {
+        if ($ms === 'GROUNDED') return 'Maintenance - Machine grounded';
+        if ($ms === 'WAITING_SPARE') return 'Maintenance - Waiting spare';
+        return trim((string)($j['work_done'] ?? '')) !== '' ? 'Test on progress' : 'Maintenance on progress';
+    }
+    if (trim((string)($j['diagnosis'] ?? '')) !== '') return 'Diagnosis / Inspection report saved';
+    if (!empty($j['started_at'])) return 'Diagnosis / Inspection on progress';
+    if (!empty($j['received_at'])) return 'Maintenance on process';
+    if (trim((string)($j['technician_id'] ?? '')) !== '') return 'Assigned - waiting for Technician to receive';
+    return 'Job Card generated';
+}
+
+function jc_milestones(array $j, array $events): array {
+    $tech = trim((string)($j['technician_name'] ?? ''));
+    $m = [];
+    $m[] = ['key' => 'generated', 'title' => 'Job Card generated', 'note' => (string)($j['job_card_no'] ?? ''), 'at' => $j['issued_at'] ?: $j['created_at']];
+    if (trim((string)($j['technician_id'] ?? '')) !== '') {
+        $assignedAt = $j['issued_at'] ?: $j['created_at'];
+        foreach ($events as $e) {
+            $a = strtoupper((string)($e['action'] ?? ''));
+            if (str_contains($a, 'ASSIGN') || str_contains($a, 'CREATED AND ASSIGNED')) $assignedAt = $e['created_at'];
+        }
+        $m[] = ['key' => 'assigned', 'title' => 'Assigned to ' . ($tech ?: 'Technician'), 'note' => '', 'at' => $assignedAt];
+    }
+    if (!empty($j['received_at'])) $m[] = ['key' => 'received', 'title' => 'Job Card received - Maintenance on process', 'note' => '', 'at' => $j['received_at']];
+    if (!empty($j['started_at'])) $m[] = ['key' => 'diagnosis', 'title' => 'Diagnosis / Inspection on progress', 'note' => '', 'at' => $j['started_at']];
+    if (!empty($j['diagnosis_at']) || trim((string)($j['diagnosis'] ?? '')) !== '') $m[] = ['key' => 'report', 'title' => 'Diagnosis / Inspection report saved', 'note' => '', 'at' => $j['diagnosis_at'] ?: $j['updated_at']];
+    if (!empty($j['maintenance_at'])) {
+        $ms = strtoupper((string)($j['maintenance_status'] ?? ''));
+        $label = $ms === 'GROUNDED' ? 'Maintenance - Machine grounded' : ($ms === 'WAITING_SPARE' ? 'Maintenance - Waiting spare' : 'Maintenance on progress');
+        $m[] = ['key' => 'maintenance', 'title' => $label, 'note' => '', 'at' => $j['maintenance_at']];
+    }
+    if (!empty($j['testing_at'])) $m[] = ['key' => 'testing', 'title' => 'Test on progress - result recorded', 'note' => '', 'at' => $j['testing_at']];
+    if (in_array(strtoupper((string)($j['status'] ?? '')), ['PENDING_APPROVAL', 'COMPLETED'], true)) {
+        $m[] = ['key' => 'completed', 'title' => 'Maintenance completed - Maintenance Report saved', 'note' => '', 'at' => $j['technician_submitted_at'] ?: ($j['completed_at'] ?: $j['updated_at'])];
+    }
+    return $m;
+}
 function jc_detail_access(array $ctx, array $job): void {
     if ($ctx['kind'] === 'customer') {
         if ((string)$job['customer_id'] !== (string)$ctx['customerId']) json_error('Not allowed.', 403);
@@ -180,10 +227,19 @@ $job['requestedBy'] = trim((string)($job['issued_by_name'] ?? '')) ?: trim((stri
 
 // Admin / Super Admin / Workshop Manager may act for the assigned Technician (not for unassigned cards).
 $jcProxy = ($ctx['kind']==='belm') && empty($ctx['isTechnician']) && in_array(strtolower((string)($ctx['role']??'')),['super admin','admin','administrator','workshop manager','engineer'],true) && trim((string)($job['technician_id']??''))!=='';
+$job['processStatus'] = jc_process_status($job);
+$maintenanceReport = null;
+try {
+    $mr = db()->prepare('SELECT report_json,generated_at FROM job_card_maintenance_reports WHERE job_card_id=?');
+    $mr->execute([(string)$job['id']]);
+    if ($row = $mr->fetch()) { $maintenanceReport = json_decode((string)$row['report_json'], true); }
+} catch (Throwable $e) {}
 json_out([
     'job'=>$job,
-    'events'=>$events,
+    'milestones'=>jc_milestones($job,$events),
+    'maintenanceReport'=>$maintenanceReport,
     'spares'=>$spares,
+    'events'=>$events,
     'permissions'=>[
         'canCancel'=>jc_detail_can_cancel($ctx,$job),
         'canReceive'=>(!empty($ctx['isTechnician']) || $jcProxy) && empty($job['received_at']) && !in_array(strtoupper((string)$job['status']), ['PENDING_APPROVAL','COMPLETED','CANCELLED'], true),

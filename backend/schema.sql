@@ -1918,3 +1918,19 @@ ALTER TABLE role_communications ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ
 
 -- V873 - customer logo / photo shown on the customer card.
 ALTER TABLE customers ADD COLUMN IF NOT EXISTS logo_data TEXT NULL;
+
+
+-- V924: Job Card procedure milestones (one timestamp per stage) and Maintenance Report snapshot.
+ALTER TABLE digital_job_cards ADD COLUMN IF NOT EXISTS diagnosis_at TIMESTAMPTZ NULL;
+ALTER TABLE digital_job_cards ADD COLUMN IF NOT EXISTS maintenance_at TIMESTAMPTZ NULL;
+ALTER TABLE digital_job_cards ADD COLUMN IF NOT EXISTS testing_at TIMESTAMPTZ NULL;
+ALTER TABLE digital_job_cards ADD COLUMN IF NOT EXISTS maintenance_status VARCHAR(30) NULL;
+UPDATE digital_job_cards SET diagnosis_at=COALESCE(started_at,updated_at) WHERE diagnosis_at IS NULL AND COALESCE(diagnosis,'')<>'';
+UPDATE digital_job_cards SET maintenance_at=COALESCE(updated_at,started_at) WHERE maintenance_at IS NULL AND COALESCE(work_done,'')<>'';
+UPDATE digital_job_cards SET testing_at=COALESCE(updated_at,started_at) WHERE testing_at IS NULL AND COALESCE(test_result,'')<>'';
+CREATE TABLE IF NOT EXISTS job_card_maintenance_reports (
+  job_card_id VARCHAR(36) PRIMARY KEY REFERENCES digital_job_cards(id) ON DELETE CASCADE,
+  report_json TEXT NOT NULL,
+  generated_by_name VARCHAR(255) NULL,
+  generated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

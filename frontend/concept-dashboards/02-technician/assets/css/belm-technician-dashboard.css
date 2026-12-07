@@ -282,7 +282,7 @@ button { font-family: inherit; cursor: pointer; }
 .belm-btn-blue:hover { background: var(--belm-blue-600); }
 
 /* Stat cards */
-.belm-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+.belm-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 18px; }
 
 .belm-stat-card {
   background: var(--belm-navy-700);
@@ -488,3 +488,33 @@ body.belm-admin.belm-light .belm-user {
   border-color: rgba(10, 30, 55, 0.08);
 }
 body.belm-admin.belm-light .belm-nav__item:hover { background: rgba(10, 30, 55, 0.05); }
+
+
+/* V948 — technician dashboard insights (Workshop-Manager style) */
+.belm-stat-card--red { border-left-color: #e5484d; }
+.belm-stat-card--red .belm-stat-card__icon { background: rgba(229, 72, 77, 0.16); color: #ff6b70; }
+.belm-insights { display: grid; gap: 18px; margin: 18px 0 24px; }
+.belm-insights__today { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border: 1px solid var(--belm-navy-border); border-left: 4px solid #ffe400; border-radius: var(--belm-radius-lg); background: linear-gradient(135deg,#0a2a63,#184ca7); box-shadow: var(--belm-shadow-card); }
+.belm-insights__today small { display: block; color: #b9cbe6; font-size: 12px; font-weight: 700; }
+.belm-insights__today strong { display: block; margin-top: 3px; color: #fff; font-size: 18px; }
+.belm-insights__chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.belm-insights .chip { padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 800; color: #fff; background: #184ca7; }
+.belm-insights .chip--gold { background: #ffe400; color: #0a2a63; } .belm-insights .chip--green { background: #06b50c; } .belm-insights .chip--red { background: #d23b32; }
+.belm-insights__grid { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 18px; }
+.belm-insights__list { display: grid; gap: 10px; }
+.belm-insights__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--belm-navy-border); border-left: 4px solid #184ca7; border-radius: var(--belm-radius-md); text-decoration: none; color: var(--belm-text-primary); }
+.belm-insights__row.is-overdue { border-left-color: #e5484d; }
+.belm-insights__row:hover { background: rgba(255, 255, 255, 0.04); }
+.belm-insights__row b { display: block; font-size: 13px; } .belm-insights__row small { display: block; margin-top: 3px; color: var(--belm-text-secondary); font-size: 11px; }
+.belm-insights__row em { flex: none; padding: 5px 10px; border-radius: 8px; background: #ffe400; color: #0a2a63; font-size: 11px; font-style: normal; font-weight: 800; }
+.belm-insights__empty { color: var(--belm-text-secondary); font-size: 13px; }
+.belm-wl { display: flex; align-items: flex-end; gap: 8px; height: 150px; }
+.belm-wl__col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; }
+.belm-wl__pair { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 3px; }
+.belm-wl__pair i { display: block; width: 40%; min-height: 3px; border-radius: 4px 4px 0 0; } .belm-wl i.a, .belm-wl__legend i.a { background: #2f6fd6; } .belm-wl i.c, .belm-wl__legend i.c { background: #06b50c; }
+.belm-wl__col span { color: var(--belm-text-secondary); font-size: 10px; font-weight: 700; }
+.belm-wl__legend { display: flex; gap: 14px; margin-top: 12px; color: var(--belm-text-secondary); font-size: 11px; } .belm-wl__legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; }
+.belm-qa { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.belm-qa__btn { display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 8px; border-radius: 12px; text-align: center; text-decoration: none; font-size: 12px; font-weight: 800; color: #fff; background: #184ca7; }
+.belm-qa__btn--green { background: #06b50c; } .belm-qa__btn--gold { background: #ffe400; color: #0a2a63; }
+@media (max-width: 1100px) { .belm-insights__grid { grid-template-columns: 1fr; } }

@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>BELM Operations Platform — Technician Dashboard</title>
-<link rel="stylesheet" href="assets/css/belm-technician-dashboard.css" />
+<link rel="stylesheet" href="assets/css/belm-technician-dashboard.css?v=948-insights" />
 <script src="/navigation-context-v763.js?v=936-session"></script><script defer src="/language-preferences.js?v=927-lang"></script>
 <script defer src="/belm-i18n.js?v=927-lang"></script>
 
@@ -182,6 +182,28 @@
             <div class="belm-stat-card__hint">Ready to be tested</div>
           </div>
         </div>
+
+        <div class="belm-stat-card belm-stat-card--green">
+          <div class="belm-stat-card__icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+          </div>
+          <div>
+            <div class="belm-stat-card__label">Completed</div>
+            <div class="belm-stat-card__value">—</div>
+            <div class="belm-stat-card__hint">Finished in the last 7 days</div>
+          </div>
+        </div>
+
+        <div class="belm-stat-card belm-stat-card--red">
+          <div class="belm-stat-card__icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 17h.01"/></svg>
+          </div>
+          <div>
+            <div class="belm-stat-card__label">Overdue</div>
+            <div class="belm-stat-card__value">—</div>
+            <div class="belm-stat-card__hint">Past the due date</div>
+          </div>
+        </div>
       </section>
 
       <!-- Communication History + Active Job Cards -->
@@ -229,7 +251,7 @@
 </div>
 
 <script src="/job-card-detail-v734.js?v=925-brand"></script>
-<script src="assets/js/belm-technician-dashboard.js?v=911-accept"></script>
+<script src="assets/js/belm-technician-dashboard.js?v=948-insights"></script>
 <script src="/dashboard-live-v710.js?v=712-workshop-manager-role"></script>
 </body>
 </html>

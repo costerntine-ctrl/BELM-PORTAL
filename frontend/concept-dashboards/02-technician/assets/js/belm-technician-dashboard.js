@@ -66,7 +66,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var adminPayload = parseToken(adminToken);
   var adminWorkspace = Boolean(adminPayload && String(adminPayload.roleName || adminPayload.role || '').toLowerCase() === 'super admin' && (localStorage.getItem('belm_active_account_type') === 'admin' || !token));
   if (adminWorkspace) token = adminToken;
-  var liveJobs = [], selectedFilter = 'Assigned Jobs';
+  var liveJobs = [], doneJobs = [], selectedFilter = 'Assigned Jobs';
   var customerScopedTechnician = Boolean(
     (techPayload && techPayload.isCustomerManaged) || customerRole.includes('technician')
   );
@@ -105,7 +105,7 @@ document.addEventListener('DOMContentLoaded', function () {
     section.id = 'technicianServiceWorkflow';
     section.className = 'belm-tech-workflow';
     section.innerHTML = [
-      '<div class="belm-tech-workflow__head"><div><small>TECHNICIAN SERVICE WORKFLOW</small><h2>Job Card Process</h2><p>Inspection / diagnosis must produce a report before repair continues.</p></div><a href="/concept-dashboards/02-technician/customer-machines.php?view=checklist" class="belm-tech-workflow__checklist">Open Daily Checklist</a></div>',
+      '<div class="belm-tech-workflow__head"><div><small>TECHNICIAN SERVICE WORKFLOW</small><h2>Job Card Process</h2><p>Inspection / diagnosis must produce a report before repair continues.</p></div><a href="/concept-dashboards/02-technician/my-job-cards.php" class="belm-tech-workflow__checklist">Open Job Cards</a></div>',
       '<div class="belm-tech-workflow__steps">',
       ['Received','Inspection / Diagnosis','Diagnosis Report','Waiting for Spare','Repair','Testing','Completion Report','Completed'].map(function (label, index) {
         var optional = label === 'Waiting for Spare' ? '<em>IF REQUIRED</em>' : '';
@@ -174,8 +174,88 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
+
+  // V948: dashboard insights (same idea as the Workshop Manager dashboard): today bar, priority jobs, weekly workload, quick actions.
+  function ensureInsights() {
+    if (document.getElementById('technicianInsights')) return;
+    var stats = document.querySelector('.belm-stats');
+    if (!stats) return;
+    var wrap = document.createElement('section');
+    wrap.id = 'technicianInsights';
+    wrap.className = 'belm-insights';
+    var spare = customerScopedTechnician ? '/technician-job-cards/' : 'spare-requests.php';
+    var actions = [
+      ['My Job Cards', 'my-job-cards.php', 'blue'], ['Diagnosis Report', 'diagnosis-repair.php', 'green'],
+      ['Testing & Completion', 'testing-completion.php', 'gold'], ['Spare Requests', spare, 'blue'],
+      ['Customer Machines', 'customer-machines.php', 'green'], ['My Reports', 'my-reports.php', 'gold']
+    ];
+    wrap.innerHTML =
+      '<div class="belm-insights__today"><div><small id="insDate">Today</small><strong id="insHeadline">Syncing live Job Cards…</strong></div><div class="belm-insights__chips" id="insChips"></div></div>' +
+      '<div class="belm-insights__grid">' +
+        '<div class="belm-panel"><div class="belm-panel__head"><div class="belm-panel__title">Priority Jobs</div><a href="my-job-cards.php" class="belm-panel__link">View all</a></div><div id="insPriority" class="belm-insights__list"></div></div>' +
+        '<div class="belm-panel"><div class="belm-panel__head"><div class="belm-panel__title">My Workload — Last 7 Days</div></div><div id="insChart" class="belm-wl"></div><div class="belm-wl__legend"><span><i class="a"></i>Assigned</span><span><i class="c"></i>Completed</span></div></div>' +
+        '<div class="belm-panel"><div class="belm-panel__head"><div class="belm-panel__title">Quick Actions</div></div><div class="belm-qa">' +
+          actions.map(function (a) { return '<a class="belm-qa__btn belm-qa__btn--' + a[2] + '" href="' + a[1] + '">' + a[0] + '</a>'; }).join('') +
+        '</div></div>' +
+      '</div>';
+    stats.insertAdjacentElement('afterend', wrap);
+  }
+  function renderInsights() {
+    ensureInsights();
+    var dateEl = document.getElementById('insDate');
+    if (!dateEl) return;
+    var now = new Date();
+    dateEl.textContent = now.toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+    var overdue = liveJobs.filter(isOverdue).length;
+    var action = liveJobs.filter(function (j) { var st = stageFor(j); return st === 'Assigned / Accept' || st === 'Testing'; }).length;
+    var waiting = liveJobs.filter(function (j) { return stageFor(j) === 'Waiting for Spare'; }).length;
+    document.getElementById('insHeadline').textContent = liveJobs.length
+      ? (overdue ? overdue + ' overdue · ' : '') + liveJobs.length + ' active Job Card' + (liveJobs.length === 1 ? '' : 's')
+      : 'No active Job Cards assigned to you';
+    document.getElementById('insChips').innerHTML =
+      '<span class="chip chip--blue">Needs action: ' + action + '</span><span class="chip chip--gold">Waiting spares: ' + waiting + '</span><span class="chip chip--' + (overdue ? 'red' : 'green') + '">Overdue: ' + overdue + '</span>';
+    var rank = { URGENT: 0, CRITICAL: 0, HIGH: 1, MEDIUM: 2, NORMAL: 2, LOW: 3 };
+    var top = liveJobs.slice().sort(function (a, b) {
+      var oa = isOverdue(a) ? 0 : 1, ob = isOverdue(b) ? 0 : 1;
+      if (oa !== ob) return oa - ob;
+      var pa = rank[String(a.priority || '').toUpperCase()], pb = rank[String(b.priority || '').toUpperCase()];
+      pa = pa == null ? 2 : pa; pb = pb == null ? 2 : pb;
+      if (pa !== pb) return pa - pb;
+      return new Date(a.due_date || a.created_at || 0) - new Date(b.due_date || b.created_at || 0);
+    }).slice(0, 5);
+    document.getElementById('insPriority').innerHTML = top.length ? top.map(function (job) {
+      var stage = stageFor(job), act = nextAction(stage), od = isOverdue(job);
+      return '<a class="belm-insights__row' + (od ? ' is-overdue' : '') + '" href="' + esc(act[1]) + '"><span><b>' + esc(job.job_card_no || 'Job Card') + ' · ' + esc(job.machineLabel || 'Machine') + '</b><small>' +
+        esc(job.customer_name || 'Customer') + ' · ' + esc(stage) + (job.due_date ? ' · Due ' + esc(fmtDate(job.due_date).replace(/ \d\d:\d\d$/, '')) : '') + '</small></span><em>' + esc(act[0]) + '</em></a>';
+    }).join('') : '<p class="belm-insights__empty">Nothing needs your attention right now.</p>';
+    var days = [], all = liveJobs.concat(doneJobs);
+    for (var i = 6; i >= 0; i--) { var d = startOfToday(); d.setDate(d.getDate() - i); days.push(d); }
+    var same = function (v, d) { if (!v) return false; var x = new Date(v); return x.getFullYear() === d.getFullYear() && x.getMonth() === d.getMonth() && x.getDate() === d.getDate(); };
+    var data = days.map(function (d) {
+      return { label: d.toLocaleDateString('en-GB', { weekday: 'short' }),
+        a: all.filter(function (j) { return same(j.issued_at || j.created_at, d); }).length,
+        c: all.filter(function (j) { return same(j.completed_at, d); }).length };
+    });
+    var max = Math.max(1, Math.max.apply(null, data.map(function (x) { return Math.max(x.a, x.c); })));
+    document.getElementById('insChart').innerHTML = data.map(function (x) {
+      return '<div class="belm-wl__col"><div class="belm-wl__pair"><i class="a" style="height:' + Math.round(x.a / max * 100) + '%" title="Assigned ' + x.a + '"></i><i class="c" style="height:' + Math.round(x.c / max * 100) + '%" title="Completed ' + x.c + '"></i></div><span>' + esc(x.label) + '</span></div>';
+    }).join('');
+  }
+
+  function startOfToday() { var d = new Date(); d.setHours(0, 0, 0, 0); return d; }
+  function isOverdue(job) {
+    if (!job || !job.due_date) return false;
+    var due = new Date(job.due_date);
+    return !Number.isNaN(due.getTime()) && due < startOfToday();
+  }
+  function completedRecently(job) {
+    var t = new Date(job.completed_at || job.updated_at || 0).getTime();
+    return t && Date.now() - t <= 7 * 86400000;
+  }
   function matchesFilter(job, label) {
     var stage = stageFor(job);
+    if (label === 'Overdue') return isOverdue(job);
+    if (label === 'Completed') return String(job.status || '').toUpperCase() === 'COMPLETED';
     if (label === 'Assigned Jobs') return true;
     if (label === 'In Progress') return ['Inspection / Diagnosis','Diagnosis Report','Repair','Testing'].includes(stage);
     if (label === 'Waiting for Spares') return stage === 'Waiting for Spare';
@@ -186,7 +266,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var cardValues = {};
     document.querySelectorAll('.belm-stat-card').forEach(function(card) {
       var label = card.querySelector('.belm-stat-card__label').textContent.trim();
-      cardValues[label] = liveJobs.filter(function(j){return matchesFilter(j,label);}).length;
+      cardValues[label] = label === 'Completed' ? doneJobs.filter(completedRecently).length : liveJobs.filter(function(j){return matchesFilter(j,label);}).length;
       card.querySelector('.belm-stat-card__value').textContent = String(cardValues[label]);
       card.setAttribute('role','button'); card.tabIndex=0;
       card.setAttribute('aria-pressed',String(selectedFilter===label));
@@ -194,9 +274,10 @@ document.addEventListener('DOMContentLoaded', function () {
       card.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();card.click();}};
     });
     syncBlinkIndicators(liveJobs.map(stageFor),cardValues);
+    renderInsights();
     var body = document.querySelector('.belm-table tbody');
     if (!body) return;
-    var rows = liveJobs.filter(function(j){return matchesFilter(j,selectedFilter);});
+    var rows = (selectedFilter === 'Completed' ? doneJobs : liveJobs).filter(function(j){return matchesFilter(j,selectedFilter);});
     document.getElementById('liveJobFilter').textContent=selectedFilter+' ('+rows.length+')';
     body.innerHTML = rows.length ? rows.map(function(job){
       var stage=stageFor(job);
@@ -224,6 +305,7 @@ document.addEventListener('DOMContentLoaded', function () {
       jobs=await response.json();
       if(!Array.isArray(jobs))throw new Error('Invalid Job Card response');
     }
+    doneJobs=Array.from(new Map(jobs.filter(j=>String(j.status||'').toUpperCase()==='COMPLETED').map(j=>[String(j.id),j])).values());
     liveJobs=Array.from(new Map(jobs.filter(j=>!['COMPLETED','CANCELLED'].includes(String(j.status||'').toUpperCase())).map(j=>[String(j.id),j])).values());
     renderJobs();
   }
@@ -275,6 +357,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   window.addEventListener('belm-job-card-changed',()=>loadTechnicianJobs().catch(showJobError));
   ensureWorkflowPanel();
+  ensureInsights();
   updateStaticNavigation();
   window.setTimeout(updateStaticNavigation, 250);
 

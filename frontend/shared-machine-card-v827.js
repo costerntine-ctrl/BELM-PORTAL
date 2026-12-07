@@ -76,6 +76,12 @@
     .belm-shared-action-proxy-v838:disabled{opacity:.45;cursor:not-allowed}
 
     /* V943: View Details opens the action panel: Report / Check Up / Service Parts / Job Card, then Edit / Delete / Forget. */
+
+    /* V944: View Details opens as its own window (centered panel over a dimmed page). */
+    .belm-shared-machine-card-v827.belm-shared-actions-open>.belm-shared-drawer-v838{position:fixed!important;z-index:2147483000!important;top:50%!important;left:50%!important;transform:translate(-50%,-50%)!important;width:min(780px,94vw)!important;max-height:90dvh!important;overflow:auto!important;border:1px solid var(--card-line,#2a4560)!important;border-radius:22px!important;padding:0 22px 22px!important;background:var(--card-surface,#050d16)!important;box-shadow:0 0 0 100vmax rgba(2,8,16,.72),0 28px 80px rgba(0,0,0,.6)!important}
+    .belm-shared-drawer-head-v838 strong{font-size:16px!important}
+    .belm-shared-drawer-close-v943{display:none;width:38px;height:38px;border:1px solid var(--card-line,#315170);border-radius:50%;background:var(--card-control,#0f1c2d);color:var(--card-text,#fff);font-size:24px;line-height:1;cursor:pointer}
+    .belm-shared-actions-open>.belm-shared-drawer-v838 .belm-shared-drawer-close-v943{display:grid;place-items:center}
     .belm-shared-drawer-v838 .belm-shared-action-grid-v838{grid-template-columns:repeat(12,minmax(0,1fr))!important;gap:12px!important}
     .belm-shared-drawer-v838 .belm-shared-action-proxy-v838{grid-column:span 3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:78px;padding:10px 6px;border-radius:16px;text-align:center;border:1px solid var(--card-line,#26364b);background:var(--card-control,#0f1c2d);color:var(--card-text,#f2f5f8);font:900 14px Inter,Arial,sans-serif}
     .belm-shared-drawer-v838 .belm-shared-action-proxy-v838::before{font-size:18px;font-weight:900;color:#2fd24a}
@@ -549,6 +555,7 @@
     } else
     primaryButton.disabled = !primary || Boolean(primary.element.disabled || primary.element.getAttribute('aria-disabled') === 'true');
     primaryButton.onclick = (event) => { event.preventDefault(); event.stopPropagation(); if (profileId) location.href = profileUrl('report'); else invoke(primary); };
+    { const head = drawer.querySelector('.belm-shared-drawer-head-v838 strong'); if (head) head.textContent = `${info.title}${info.fleet && info.fleet !== '—' ? ' · ' + info.fleet : ''} — Details`; }
     renderDrawer(card, drawer, actions, primary);
   }
 
@@ -583,7 +590,7 @@
       <div class="belm-shared-actions-v827"><button type="button" class="belm-shared-primary-v827">Report It</button><button type="button" class="belm-shared-view-v827" aria-expanded="false">View Details</button></div>`;
     const drawer = document.createElement('section');
     drawer.className = 'belm-shared-drawer-v838';
-    drawer.innerHTML = '<div class="belm-shared-drawer-head-v838"><strong>Machine Profile</strong><span>Available for your role</span></div><section class="belm-machine-profile-v841" aria-label="Machine workflow"><h4>Maintenance workflow</h4><p>Open the existing checkup, job card or report for this machine. Unavailable sections need an authorized workflow.</p><div class="belm-machine-profile-links-v841"></div></section><div class="belm-shared-action-grid-v838"></div>';
+    drawer.innerHTML = '<div class="belm-shared-drawer-head-v838"><strong>Machine Profile</strong><button type="button" class="belm-shared-drawer-close-v943" aria-label="Close details">&times;</button></div><section class="belm-machine-profile-v841" aria-label="Machine workflow"><h4>Maintenance workflow</h4><p>Open the existing checkup, job card or report for this machine. Unavailable sections need an authorized workflow.</p><div class="belm-machine-profile-links-v841"></div></section><div class="belm-shared-action-grid-v838"></div>';
     card.append(summary, drawer, native);
     card.dataset.belmSharedCard838 = '1';
     card.classList.add('belm-shared-machine-card-v827');
@@ -591,12 +598,20 @@
       event.preventDefault();
       event.stopPropagation();
       const button = event.currentTarget;
-      const open = !card.classList.contains('belm-shared-actions-open');
-      card.classList.toggle('belm-shared-actions-open', open);
-      button.setAttribute('aria-expanded', String(open));
-      button.textContent = open ? 'Hide Details' : 'View Details';
-      if (open) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      window.dispatchEvent(new CustomEvent('belm:machine-card-toggle', { detail: { open } }));
+      const setOpen = (open) => {
+        card.classList.toggle('belm-shared-actions-open', open);
+        button.setAttribute('aria-expanded', String(open));
+        button.textContent = open ? 'Hide Details' : 'View Details';
+        window.dispatchEvent(new CustomEvent('belm:machine-card-toggle', { detail: { open } }));
+        if (open) {
+          const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
+          const onDoc = (e) => { if (!drawer.contains(e.target) && !button.contains(e.target)) setOpen(false); };
+          card._belmWinOff = () => { document.removeEventListener('keydown', onKey); document.removeEventListener('click', onDoc, true); card._belmWinOff = null; };
+          document.addEventListener('keydown', onKey); setTimeout(() => document.addEventListener('click', onDoc, true), 0);
+        } else if (card._belmWinOff) card._belmWinOff();
+      };
+      drawer.querySelector('.belm-shared-drawer-close-v943').onclick = (e) => { e.preventDefault(); e.stopPropagation(); setOpen(false); };
+      setOpen(!card.classList.contains('belm-shared-actions-open'));
     });
     sync(card);
   }

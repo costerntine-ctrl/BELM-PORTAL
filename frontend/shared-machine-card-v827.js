@@ -74,6 +74,21 @@
     .belm-shared-action-proxy-v838[data-action-kind="job"]{background:#d7a900;border-color:#f3c900;color:#07111d}
     .belm-shared-action-proxy-v838[data-action-kind="delete"],.belm-shared-action-proxy-v838[data-action-kind="forget"]{background:#4a1620;border-color:#df4455}
     .belm-shared-action-proxy-v838:disabled{opacity:.45;cursor:not-allowed}
+
+    /* V943: View Details opens the action panel: Report / Check Up / Service Parts / Job Card, then Edit / Delete / Forget. */
+    .belm-shared-drawer-v838 .belm-shared-action-grid-v838{grid-template-columns:repeat(12,minmax(0,1fr))!important;gap:12px!important}
+    .belm-shared-drawer-v838 .belm-shared-action-proxy-v838{grid-column:span 3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:78px;padding:10px 6px;border-radius:16px;text-align:center;border:1px solid var(--card-line,#26364b);background:var(--card-control,#0f1c2d);color:var(--card-text,#f2f5f8);font:900 14px Inter,Arial,sans-serif}
+    .belm-shared-drawer-v838 .belm-shared-action-proxy-v838::before{font-size:18px;font-weight:900;color:#2fd24a}
+    .belm-shared-drawer-v838 .belm-shared-action-proxy-v838[data-action-kind="report"]::before{content:"\\25A4"}
+    .belm-shared-drawer-v838 .belm-shared-action-proxy-v838[data-action-kind="checkup"]::before{content:"\\2713"}
+    .belm-shared-drawer-v838 .belm-shared-action-proxy-v838[data-action-kind="parts"]::before{content:"\\2699"}
+    .belm-shared-drawer-v838 .belm-shared-action-proxy-v838[data-action-kind="job"]{background:linear-gradient(135deg,#8b5cf6,#6d28d9);border-color:#a78bfa;color:#fff}
+    .belm-shared-drawer-v838 .belm-shared-action-proxy-v838[data-action-kind="job"]::before{content:"\\25A3";color:#fff}
+    .belm-shared-drawer-v838 .belm-shared-action-proxy-v838[data-action-kind="edit"],.belm-shared-drawer-v838 .belm-shared-action-proxy-v838[data-action-kind="delete"],.belm-shared-drawer-v838 .belm-shared-action-proxy-v838[data-action-kind="forget"]{grid-column:span 4;min-height:54px;border-radius:14px;font-size:12px;background:var(--card-control,#12233a);color:var(--card-text,#dbe7f5)}
+    .belm-shared-drawer-v838 .belm-shared-action-proxy-v838[data-action-kind="edit"]{border:2px solid #5aa9f0}
+    .belm-shared-drawer-v838 .belm-shared-action-proxy-v838[data-action-kind="delete"],.belm-shared-drawer-v838 .belm-shared-action-proxy-v838[data-action-kind="forget"]{border:2px solid #e5484d}
+    .belm-shared-drawer-v838 .belm-shared-action-proxy-v838[data-action-kind="procurement"]{grid-column:span 6}
+    @media(max-width:560px){.belm-shared-drawer-v838 .belm-shared-action-proxy-v838{grid-column:span 6}.belm-shared-drawer-v838 .belm-shared-action-proxy-v838[data-action-kind="edit"],.belm-shared-drawer-v838 .belm-shared-action-proxy-v838[data-action-kind="delete"],.belm-shared-drawer-v838 .belm-shared-action-proxy-v838[data-action-kind="forget"]{grid-column:span 12}}
     .belm-machine-history-v842{margin-top:12px;padding-top:12px;border-top:1px solid #315170}.belm-machine-history-load-v842{width:100%;padding:12px;border:1px solid #4c7597;border-radius:9px;background:#143e60;color:#fff;font-weight:750;cursor:pointer}.belm-machine-history-entry-v842{display:flex;flex-direction:column;gap:4px;padding:10px 2px;border-bottom:1px solid #284764}.belm-machine-history-entry-v842 strong{color:#edf7ff;font-size:12px}.belm-machine-history-entry-v842 small{color:#a5bbd2;font-size:11px}
     .belm-machine-profile-v841{margin:0 0 15px;padding:14px;border:1px solid #284764;border-radius:13px;background:#0b1e32}
     .belm-machine-profile-v841 h4{margin:0 0 6px;color:#f5f8fc;font:800 14px Inter,Arial,sans-serif}
@@ -82,6 +97,7 @@
     .belm-machine-profile-links-v841 button,.belm-machine-profile-links-v841 span{display:flex;min-height:48px;align-items:center;justify-content:center;padding:8px;border:1px solid #315170;border-radius:9px;background:#123655;color:#edf7ff;font:750 11px/1.4 Inter,Arial,sans-serif;text-align:center}
     .belm-machine-profile-links-v841 button{cursor:pointer}.belm-machine-profile-links-v841 button:focus-visible{outline:3px solid #ffdf00;outline-offset:2px}
     .belm-machine-profile-links-v841 span{opacity:.65;background:#101e30}
+    .belm-machine-profile-v841[hidden]{display:none!important}
     @media(max-width:450px){.belm-machine-profile-links-v841{grid-template-columns:1fr}}
     .belm-shared-empty-actions-v838{grid-column:1/-1;padding:14px;border:1px dashed #29425c;border-radius:10px;color:#8fa6bd;text-align:center;font-size:11px}
     .belm-shared-status-field-v838{display:grid;grid-column:1/-1;gap:6px;padding:10px;border:1px solid #29425c;border-radius:10px;background:#08192a;color:#9db3c9;font-size:10px;font-weight:800;text-transform:uppercase}
@@ -155,7 +171,7 @@
     .belm-shared-summary-v827 .belm-shared-actions-v827{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
     .belm-shared-summary-v827 .belm-shared-actions-v827>*{min-height:44px;padding:8px;font-size:12px;border-radius:9px}
     .belm-shared-summary-v827 .belm-shared-actions-v827>[hidden]{display:none!important}
-    .belm-shared-summary-v827 .belm-shared-view-v827{grid-column:1/-1;background:var(--card-control);border:1px solid var(--card-line);color:var(--card-text)}
+    .belm-shared-summary-v827 .belm-shared-view-v827{grid-column:auto;background:var(--card-control);border:1px solid var(--card-line);color:var(--card-text)}
     .belm-shared-summary-v827 .belm-shared-primary-v827,.belm-shared-summary-v827 .belm-shared-checkup-v901{background:var(--card-accent);border:1px solid var(--card-accent);color:#fff}
     .belm-shared-summary-v827 .belm-shared-primary-v827[data-action-kind="report"]{background:#a52e35;border-color:#a52e35;color:#fff}
     .belm-shared-machine-card-v827>.belm-shared-drawer-v838{background:var(--card-surface);border-color:var(--card-line);border-radius:0 0 16px 16px!important;padding:12px}
@@ -443,9 +459,10 @@
 
   function renderDrawer(card, drawer, actions, primary) {
     renderProfileLinks(card, drawer, actions);
+    const profileBlock = drawer.querySelector('.belm-machine-profile-v841'); if (profileBlock) profileBlock.hidden = actions.some((item) => item.kind === 'checkup' || item.kind === 'job');
     const grid = drawer.querySelector('.belm-shared-action-grid-v838');
     grid.replaceChildren();
-    actions.filter((item) => item !== primary && item.kind !== "checkup").forEach((item) => {
+    actions.forEach((item) => {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'belm-shared-action-proxy-v838';
@@ -522,13 +539,8 @@
     const primaryButton = summary.querySelector('.belm-shared-primary-v827');
     primaryButton.textContent = primary ? (primary.kind === 'report' ? 'Report It' : primary.kind === 'checkup' ? 'Machine Check-up' : actionLabel(primary.element, primary.kind)) : 'No Direct Action';
     primaryButton.dataset.actionKind = primary?.kind || '';
-    const checkup = actions.find(item => item.kind === 'checkup' && item !== primary);
-    const checkupButton = summary.querySelector('.belm-shared-checkup-v901');
-    checkupButton.hidden = !checkup;
-    checkupButton.disabled = !checkup;
     const profileId = card.dataset.machineId || card.dataset.belmMachineId || '';
     const profileUrl = (tab) => '/machine-profile/?machine=' + encodeURIComponent(profileId) + '&tab=' + tab + '&returnTo=' + encodeURIComponent(location.pathname + location.search);
-    checkupButton.onclick = (event) => { event.preventDefault(); event.stopPropagation(); if (profileId) location.href = profileUrl('checkup'); else invoke(checkup); };
     if (profileId) {
       /* Every machine card with a known machine always offers "Report Malfunction" (opens the Machine Details page, Report tab). */
       primaryButton.textContent = 'Report Malfunction';
@@ -537,22 +549,6 @@
     } else
     primaryButton.disabled = !primary || Boolean(primary.element.disabled || primary.element.getAttribute('aria-disabled') === 'true');
     primaryButton.onclick = (event) => { event.preventDefault(); event.stopPropagation(); if (profileId) location.href = profileUrl('report'); else invoke(primary); };
-    const machineId=card.dataset.machineId||card.dataset.belmMachineId||'';
-    const customerContext=localStorage.getItem('belm_customer_token')&&(location.pathname==='/portal/dashboard'||localStorage.getItem('belm_active_account_type')==='customer');
-    if(machineId&&customerContext){
-      const current=summary.querySelector('.belm-shared-view-v827');
-      const url=new URL('/machine-profile/',location.origin);url.searchParams.set('machine',machineId);url.searchParams.set('tab','details');url.searchParams.set('returnTo',location.pathname+location.search);
-      if(current?.tagName!=='A'){const link=document.createElement('a');link.className='belm-shared-view-v827';link.textContent='View Details';link.href=url.pathname+url.search;link.addEventListener('click',event=>event.stopPropagation());current?.replaceWith(link);}else if(current.getAttribute('href')!==url.pathname+url.search)current.href=url.pathname+url.search;
-      if(card.classList.contains('belm-shared-actions-open'))card.classList.remove('belm-shared-actions-open');
-    }
-    else if(machineId&&(localStorage.getItem('belm_admin_token')||localStorage.getItem('belm_tech_token'))){
-      /* BELM staff: View Details opens the machine's Maintenance page (Machine Check-up, Job Card, Report History, Machine Parts, Edit/Delete Machine, Machine Status). */
-      const href='/customers-manager/?view=maintenance&machine='+encodeURIComponent(machineId);
-      const current=summary.querySelector('.belm-shared-view-v827');
-      if(current&&current.tagName!=='A'){const link=document.createElement('a');link.className='belm-shared-view-v827';link.textContent='View Details';link.href=href;link.target='_top';link.addEventListener('click',event=>event.stopPropagation());current.replaceWith(link);}
-      else if(current&&current.getAttribute('href')!==href)current.href=href;
-      if(card.classList.contains('belm-shared-actions-open'))card.classList.remove('belm-shared-actions-open');
-    }
     renderDrawer(card, drawer, actions, primary);
   }
 
@@ -584,7 +580,7 @@
       </div>
       <div class="belm-shared-service-v827" data-shared-service>Service due: not available</div>
       <div class="belm-shared-bar-v827"><i></i></div>
-      <div class="belm-shared-actions-v827"><button type="button" class="belm-shared-primary-v827">Report It</button><button type="button" class="belm-shared-checkup-v901" hidden>Machine Check-up</button><button type="button" class="belm-shared-view-v827" aria-expanded="false">View Details</button></div>`;
+      <div class="belm-shared-actions-v827"><button type="button" class="belm-shared-primary-v827">Report It</button><button type="button" class="belm-shared-view-v827" aria-expanded="false">View Details</button></div>`;
     const drawer = document.createElement('section');
     drawer.className = 'belm-shared-drawer-v838';
     drawer.innerHTML = '<div class="belm-shared-drawer-head-v838"><strong>Machine Profile</strong><span>Available for your role</span></div><section class="belm-machine-profile-v841" aria-label="Machine workflow"><h4>Maintenance workflow</h4><p>Open the existing checkup, job card or report for this machine. Unavailable sections need an authorized workflow.</p><div class="belm-machine-profile-links-v841"></div></section><div class="belm-shared-action-grid-v838"></div>';

@@ -598,6 +598,8 @@
       event.preventDefault();
       event.stopPropagation();
       const button = event.currentTarget;
+      const machineKey = card.dataset.machineId || card.dataset.belmMachineId || '';
+      if (machineKey) { location.href = '/machine-profile/?machine=' + encodeURIComponent(machineKey) + '&tab=details&returnTo=' + encodeURIComponent(location.pathname + location.search); return; }
       const setOpen = (open) => {
         card.classList.toggle('belm-shared-actions-open', open);
         button.setAttribute('aria-expanded', String(open));

@@ -157,7 +157,7 @@
         { label:"Pending Approvals", short:"PA", href:"/admin-applications/?module=registration", paths:["/admin-applications/"] },
         { label:"Portal Access", short:"PO", href:"/customers-manager/?module=registration", paths:["/customers-manager/"] },
         { label:"Customer Users", short:"CU", href:"/roles-manager/?module=registration", paths:["/roles-manager/"] },
-        { label:"Contracts & Service", short:"CS", href:"/contracts-workshops/?module=registration", paths:["/contracts-workshops/"] },
+        { label:"Customers & Services", short:"CS", href:"/contracts-workshops/?module=registration", paths:["/contracts-workshops/"] },
         { label:"Customer Machines", short:"CM", href:"/customers-manager/?view=machines&module=registration", paths:["/customers-manager/"], view:"machines" },
         { label:"Communication", short:"CO", href:"/customers-manager/?module=registration#communication", paths:["/customers-manager/"], hash:"#communication" },
         { label:"Customer Reports", short:"RP", href:"/reports-manager/?module=registration", paths:["/reports-manager/"] },

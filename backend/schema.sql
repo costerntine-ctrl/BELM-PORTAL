@@ -1934,3 +1934,6 @@ CREATE TABLE IF NOT EXISTS job_card_maintenance_reports (
   generated_by_name VARCHAR(255) NULL,
   generated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+-- V934 - Registration & Sales: permanent vs non-permanent customers.
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS customer_class VARCHAR(20) NOT NULL DEFAULT 'PERMANENT';

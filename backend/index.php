@@ -64,6 +64,7 @@ switch($resource){
     case 'activity-log': dispatch('activity_log.php');
     case 'backup': dispatch('backup.php');
     case 'applications': dispatch('applications.php',['id'=>$segments[1]??null,'action'=>$segments[2]??'']);
+    case 'customer-overview': dispatch('customer_overview.php',['id'=>$segments[1]??($_GET['id']??null)]);
     case 'contracts': dispatch('contracts.php',['id'=>$segments[1]??($_GET['id']??null),'action'=>$segments[2]??($_GET['action']??'')]);
     case 'workshops': dispatch('workshops.php',['resource'=>$segments[1]??($_GET['resource']??'orders'),'id'=>$segments[2]??($_GET['id']??null),'action'=>$segments[3]??($_GET['action']??'')]);
     case 'machine-card-photo': dispatch('machine_card_photo.php',['machineId'=>$segments[1]??($_GET['machineId']??'')]);

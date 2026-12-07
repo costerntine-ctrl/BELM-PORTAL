@@ -43,7 +43,7 @@
     await loadScript('/v520-upgrades.js?v=658-lazy');
 
     if(admin){
-      await loadScript('/admin-sidebar.js?v=929-sysanalysis');
+      await loadScript('/admin-sidebar.js?v=950-dn-sidebar');
     }
 
     if(admin||customer){

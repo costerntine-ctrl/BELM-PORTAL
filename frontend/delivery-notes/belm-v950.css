@@ -1,0 +1,36 @@
+/* V950 — Delivery Notes: BELM branding, stat cards, cleaner register. Loads after app.css. */
+:root{--dn-navy:#0a2a63;--dn-navy-2:#184ca7;--dn-green:#06b50c;--dn-yellow:#ffe400;--dn-ink:#14213d;--dn-muted:#5a6b85;--dn-line:#d9e2f0;--dn-bg:#eef3fb}
+body{background:var(--dn-bg)}
+.dn-topbar{background:linear-gradient(90deg,#0a2a63,#184ca7);border-bottom:4px solid var(--dn-yellow);padding-block:10px}
+.dn-brand>span{background:var(--dn-yellow);color:#0a2a63}
+.dn-top-actions button{min-height:40px;border-radius:10px;font-weight:800}
+.dn-top-actions button.primary,.dn-form-actions button.primary{background:var(--dn-yellow)!important;border-color:var(--dn-yellow)!important;color:#0a2a63!important}
+.dn-hero{background:linear-gradient(135deg,#0a2a63 0%,#184ca7 100%);border-color:#2b5dbd;align-items:stretch;flex-wrap:wrap}
+.dn-hero:after{background:linear-gradient(90deg,#184ca7 0 30%,#06b50c 30% 72%,#ffe400 72%)!important}
+.dn-hero p{color:var(--dn-yellow);font-weight:800;letter-spacing:.08em;font-size:11px;margin:0 0 6px}
+.dn-hero h1{margin:0 0 8px;font-size:30px}.dn-hero span{color:#cfe0fb;font-size:13px;line-height:1.55;max-width:60ch;display:block}
+.dn-stat-grid{display:grid!important;grid-template-columns:repeat(4,minmax(96px,1fr));gap:12px;align-self:center}
+.dn-stat-grid article{padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-left:4px solid var(--dn-yellow);text-align:left}
+.dn-stat-grid article.ok{border-left-color:#3ddc4a}.dn-stat-grid article.draft{border-left-color:#ffb020}.dn-stat-grid article.month{border-left-color:#7db2ff}
+.dn-stat-grid small{display:block;color:#cfe0fb;font-size:10px;font-weight:800;letter-spacing:.06em}.dn-stat-grid b{display:block;margin-top:4px;font-size:26px;color:#fff}
+.dn-panel{border-radius:18px;border-color:var(--dn-line);box-shadow:0 10px 30px rgba(10,42,99,.07)}
+.dn-panel-head p{color:#184ca7;font-weight:800;letter-spacing:.06em}
+.dn-section-title{border-left-color:#184ca7!important;border-bottom-color:var(--dn-yellow)!important}
+.dn-record{border-left:6px solid var(--dn-green);border-radius:14px;transition:box-shadow .15s,transform .15s}
+.dn-record:hover{box-shadow:0 10px 26px rgba(10,42,99,.12);transform:translateY(-1px)}
+.dn-record:has(.dn-status.DRAFT){border-left-color:#ffb020}
+.dn-record h3{font-size:15px;color:#0a2a63}.dn-record .machine{margin-top:4px;font-weight:700;color:#184ca7;font-size:12px}
+.dn-status{display:inline-flex;padding:5px 12px;border-radius:99px;font-size:11px;font-weight:900;letter-spacing:.04em}
+.dn-status.SIGNED{background:#e3f8e5;color:#067a0b}.dn-status.DRAFT{background:#fff3d6;color:#8a5a00}
+.dn-record-actions button{border-radius:9px;font-weight:800}
+.dn-record-actions button:not(.danger){background:#184ca7;color:#fff;border-color:#184ca7}
+.dn-filters{display:flex;gap:8px;flex-wrap:wrap}.dn-filters input,.dn-filters select{min-height:40px;border-radius:10px}
+.dn-empty{padding:28px;border:2px dashed var(--dn-line);border-radius:14px;text-align:center;color:var(--dn-muted);font-weight:700}
+html[data-theme="dark"] body{background:#07142b}
+html[data-theme="dark"] .dn-panel,html[data-theme="dark"] .dn-record{background:#0d2144;border-color:#1f3a6b;color:#eaf1ff}
+html[data-theme="dark"] .dn-record h3,html[data-theme="dark"] .dn-panel-head h2{color:#fff}
+html[data-theme="dark"] .dn-record .meta,html[data-theme="dark"] .dn-panel-head p{color:#a9c1ea}
+@media(max-width:900px){.dn-stat-grid{grid-template-columns:repeat(2,1fr);width:100%}}
+body .dn-hero h1{color:#fff!important}
+html body .dn-topbar .dn-top-actions button.primary,html body .dn-form-actions button.primary{background:#ffe400!important;border-color:#ffe400!important;color:#0a2a63!important}
+html body .dn-topbar .dn-top-actions button:not(.primary){background:rgba(255,255,255,.12)!important;border-color:rgba(255,255,255,.35)!important;color:#fff!important}

@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/theme-global.css?v=917-unified">
   <link rel="stylesheet" href="/delivery-notes/app.css?v=501-proforma-colors">
+  <link rel="stylesheet" href="/delivery-notes/belm-v950.css?v=950-dn">
   <script src="/theme-manager.js?v=917-unified"></script>
 <script src="/navigation-context-v763.js?v=936-session"></script><script defer src="/language-preferences.js?v=927-lang"></script>
 <script defer src="/belm-i18n.js?v=927-lang"></script>
@@ -30,7 +31,7 @@
   <main class="dn-shell">
     <section class="dn-hero">
       <div><p>FIELD DELIVERY / CUSTOMER RECEIPT</p><h1>Delivery Notes</h1><span>Record filters, spares, tools or other goods taken to a customer. The customer can sign directly on the Technician's phone or tablet.</span></div>
-      <div class="dn-stat-grid"><article><small>SIGNED</small><b id="signedCount">0</b></article><article><small>DRAFTS</small><b id="draftCount">0</b></article></div>
+      <div class="dn-stat-grid"><article class="ok"><small>SIGNED</small><b id="signedCount">0</b></article><article class="draft"><small>DRAFTS</small><b id="draftCount">0</b></article><article><small>TOTAL</small><b id="totalCount">0</b></article><article class="month"><small>THIS MONTH</small><b id="monthCount">0</b></article></div>
     </section>
 
     <div id="pageAlert" class="dn-alert hidden" role="status"></div>
@@ -99,6 +100,6 @@
   <dialog id="recordDialog" class="dn-record-dialog"><div id="recordDialogBody"></div></dialog>
 
   <script src="/delete-confirm.js?v=917-unified"></script>
-  <script src="/delivery-notes/app.js?v=501-proforma-colors"></script>
+  <script src="/delivery-notes/app.js?v=950-dn"></script>
 </body>
 </html>

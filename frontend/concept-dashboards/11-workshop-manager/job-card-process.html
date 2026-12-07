@@ -9,13 +9,13 @@
 *{box-sizing:border-box}body{margin:0;background:#001a3d;color:#fff;font-family:Arial,Helvetica,sans-serif}
 .top{display:flex;align-items:center;gap:12px;padding:12px 20px;background:#00265a;border-bottom:1px solid rgba(61,140,230,.35)}
 .top a{color:#9fd0ff;text-decoration:none;font-weight:700;font-size:13px}.top b{font-size:15px}.top .sp{flex:1}
-.top button{background:#034daa;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer}
+.top button{background:#184ca7;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer}
 main{max-width:1280px;margin:0 auto;padding:20px}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
-.stat{display:flex;gap:14px;align-items:center;padding:18px;border:1px solid rgba(61,140,230,.4);border-radius:16px;background:linear-gradient(135deg,#00265a,#034daa);cursor:pointer;text-align:left;color:#fff;font:inherit}
+.stat{display:flex;gap:14px;align-items:center;padding:18px;border:1px solid rgba(61,140,230,.4);border-radius:16px;background:linear-gradient(135deg,#00265a,#184ca7);cursor:pointer;text-align:left;color:#fff;font:inherit}
 .stat.on{outline:2px solid #29a5f5;box-shadow:0 0 18px rgba(41,165,245,.35)}
-.stat i{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-style:normal;font-size:20px;background:#034daa}
-.stat.g i{background:#008536}.stat.a i{background:#c9a23a}
+.stat i{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-style:normal;font-size:20px;background:#184ca7}
+.stat.g i{background:#078a0c}.stat.a i{background:#c9a23a}
 .stat small{display:block;font-size:13px;font-weight:700}.stat strong{display:block;font-size:30px;line-height:1.15}.stat span{font-size:12px;color:#afc7e1}
 .wf{margin:18px 0 22px;padding:20px;border:1px solid rgba(61,140,230,.45);border-radius:16px;background:linear-gradient(135deg,rgba(8,34,67,.96),rgba(13,53,94,.9))}
 .wf-h small{color:#ffe500;font-size:10px;font-weight:900;letter-spacing:.1em}.wf-h h2{margin:4px 0 3px;font-size:20px}.wf-h p{margin:0 0 14px;color:#afc7e1;font-size:12px}
@@ -33,23 +33,23 @@ main{max-width:1280px;margin:0 auto;padding:20px}
 table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:#afc7e1;padding:8px;background:#003577}
 td{padding:10px 8px;border-top:1px solid rgba(255,255,255,.08);vertical-align:middle}tr.sel td{background:rgba(41,165,245,.12)}tbody tr{cursor:pointer}
 .pill{display:inline-block;padding:5px 12px;border-radius:99px;background:#1f78d1;font-size:12px;font-weight:700}
-.open{display:inline-block;padding:8px 14px;border-radius:8px;background:#008536;color:#fff;font-weight:800;font-size:12px;text-decoration:none}
+.open{display:inline-block;padding:8px 14px;border-radius:8px;background:#078a0c;color:#fff;font-weight:800;font-size:12px;text-decoration:none}
 .muted{color:#afc7e1;font-size:13px;line-height:1.5}.kv{margin:0 0 10px}.kv b{display:block;color:#ffe500;font-size:11px;letter-spacing:.06em}
 #detail{margin:0 0 16px}.dh{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start;margin-bottom:12px}.dh h3{margin:0;font-size:18px}.dh .x{background:none;border:1px solid #3b5f86;color:#fff;border-radius:8px;padding:6px 12px;cursor:pointer}
 .dsteps{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}.ds{flex:1 1 120px;min-width:110px;padding:12px 8px;border:1px solid rgba(109,173,236,.35);border-radius:11px;background:rgba(0,26,61,.55);text-align:center;font-size:11px;font-weight:700;animation:in .5s ease}
 .ds span{display:grid;place-items:center;width:28px;height:28px;margin:0 auto 6px;border:2px solid #29a5f5;border-radius:50%;font-size:11px}
-.ds.done{border-color:#008536}.ds.done span{background:#008536;border-color:#008536}.ds.cur{border-color:#ffe500;background:rgba(255,229,0,.12);box-shadow:0 0 14px rgba(255,229,0,.35)}.ds.cur span{border-color:#ffe500;color:#ffe500}.ds.next{opacity:.45;border-style:dashed}
+.ds.done{border-color:#078a0c}.ds.done span{background:#078a0c;border-color:#078a0c}.ds.cur{border-color:#ffe500;background:rgba(255,229,0,.12);box-shadow:0 0 14px rgba(255,229,0,.35)}.ds.cur span{border-color:#ffe500;color:#ffe500}.ds.next{opacity:.45;border-style:dashed}
 .ds.fresh{animation:pop 1.2s ease}@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1}}@keyframes pop{0%{transform:scale(.9);box-shadow:0 0 0 0 rgba(255,229,0,.8)}100%{transform:scale(1);box-shadow:0 0 0 14px rgba(255,229,0,0)}}
 .hint{font-size:12px;color:#afc7e1;margin:0 0 8px}
 dialog{border:1px solid #ffe500;border-radius:14px;background:#00265a;color:#fff;padding:0;width:min(560px,94vw)}dialog::backdrop{background:rgba(0,0,0,.6)}
 dialog form{display:grid;gap:12px;padding:20px}dialog h3{margin:0}dialog label{display:grid;gap:5px;font-size:12px;font-weight:700;color:#afc7e1}
 dialog input,dialog select,dialog textarea{padding:10px;border-radius:8px;border:1px solid #3b5f86;background:#001f4a;color:#fff;font:14px Arial;width:100%}dialog textarea{min-height:80px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.da{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
-.da button{padding:10px 18px;border:0;border-radius:8px;font-weight:800;cursor:pointer}.da .ok{background:#008536;color:#fff}.da .no{background:#3b5f86;color:#fff}.da [disabled]{opacity:.6}
+.da button{padding:10px 18px;border:0;border-radius:8px;font-weight:800;cursor:pointer}.da .ok{background:#078a0c;color:#fff}.da .no{background:#3b5f86;color:#fff}.da [disabled]{opacity:.6}
 .dmsg{min-height:18px;font-size:13px}.asg{border:0;cursor:pointer;display:inline-block;margin-right:6px;padding:8px 12px;border-radius:8px;background:#ffe500;color:#101010;font-weight:800;font-size:12px}
 @media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
 </style>
-<link rel="stylesheet" href="/belm-logo-palette.css?v=2-brand">
+<link rel="stylesheet" href="/belm-logo-palette.css?v=925-brand">
 </head>
 <body>
 <div class="top"><a href="index.html">← Workshop Manager</a><b>Job Card Process</b><span class="sp"></span><button id="newJc" type="button" style="background:#ffe500;color:#101010">+ Create Job Card</button><button id="refresh" type="button">Refresh</button></div>

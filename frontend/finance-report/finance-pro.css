@@ -1,6 +1,6 @@
 /* BELM Finance pages (Financial Analysis + Financial Reports): readable, theme-aware, professional layout.
    Cards and text always use matching light/dark tokens, so text is never light-on-white. */
-html:root{--fp-bg:#eef3fa;--fp-card:#ffffff;--fp-card2:#f5f8fd;--fp-text:#0f1f3a;--fp-muted:#53647f;--fp-line:#d5e0ef;--fp-blue:#034daa;--fp-navy:#003577;--fp-yellow:#ffe500;--fp-green:#008536;--fp-red:#c62828;--fp-shadow:0 6px 22px rgba(3,40,92,.10)}
+html:root{--fp-bg:#eef3fa;--fp-card:#ffffff;--fp-card2:#f5f8fd;--fp-text:#0f1f3a;--fp-muted:#53647f;--fp-line:#d5e0ef;--fp-blue:#184ca7;--fp-navy:#003577;--fp-yellow:#ffe500;--fp-green:#078a0c;--fp-red:#c62828;--fp-shadow:0 6px 22px rgba(3,40,92,.10)}
 html[data-theme="dark"]:root,html[data-theme="dark"]{--fp-bg:#0a1428;--fp-card:#111f38;--fp-card2:#0d1a31;--fp-text:#eef4ff;--fp-muted:#a6b8d8;--fp-line:#24395e;--fp-shadow:0 6px 22px rgba(0,0,0,.35)}
 html body{background:var(--fp-bg)!important;color:var(--fp-text)!important}
 html body .topbar{background:var(--fp-card)!important;border-bottom:3px solid var(--fp-yellow)!important;color:var(--fp-text)!important;box-shadow:var(--fp-shadow)}

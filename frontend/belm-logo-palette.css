@@ -1,70 +1,70 @@
 /* BELM logo palette: shared screen accents, not financial documents or safety states. */
 @media screen {
 :root {
-  --belm-logo-blue:#034daa; --belm-logo-yellow:#ffe500;
-  --belm-logo-green:#008536; --belm-logo-black:#101010; --belm-logo-white:#fff;
-  --belm-brand-blue:#034daa; --belm-brand-blue-mid:#034daa;
+  --belm-logo-blue:#184ca7; --belm-logo-yellow:#ffe400;
+  --belm-logo-green:#078a0c; --belm-logo-black:#101010; --belm-logo-green-vivid:#06b50c; --belm-logo-white:#fff;
+  --belm-brand-blue:#184ca7; --belm-brand-blue-mid:#184ca7;
   --belm-brand-blue-deep:#003577; --belm-brand-gold:#ffe500;
-  --belm-blue-500:#034daa; --belm-blue-600:#003577;
+  --belm-blue-500:#184ca7; --belm-blue-600:#003577;
   --belm-gold-500:#ffe500; --belm-gold-600:#e1c900;
 }
-html[data-theme="light"] { --belm-action:#034daa; --belm-action-hover:#003577; --belm-logo-focus:#034daa; }
-html[data-theme="dark"] { --belm-action:#034daa; --belm-action-hover:#1264c6; --belm-logo-focus:#ffe500; }
-html { accent-color:#034daa; }
-html body #belmPersistentNav { background:#07376e!important;color:#fff!important;border-right-color:#034daa!important; }
+html[data-theme="light"] { --belm-action:#184ca7; --belm-action-hover:#003577; --belm-logo-focus:#184ca7; }
+html[data-theme="dark"] { --belm-action:#184ca7; --belm-action-hover:#1264c6; --belm-logo-focus:#ffe500; }
+html { accent-color:#184ca7; }
+html body #belmPersistentNav { background:#07376e!important;color:#fff!important;border-right-color:#184ca7!important; }
 html body #belmPersistentNav .belm-persistent-brand {color:#ffe500!important;}
 html body #belmPersistentNav .belm-persistent-group {color:#c7dcf4!important;}
-html body #belmPersistentNav nav a[aria-current="page"],html body #belmPersistentNav nav a:hover {background:#034daa!important;color:#fff!important;border-color:#79adf0!important;}
+html body #belmPersistentNav nav a[aria-current="page"],html body #belmPersistentNav nav a:hover {background:#184ca7!important;color:#fff!important;border-color:#79adf0!important;}
 html body #belmPersistentNav .belm-persistent-logout {color:#ffc2cb!important;}
 html body #belmPersistentMenu {background:#ffe500!important;color:#101010!important;border-color:#b7a300!important;}
 html[data-theme] :is(.belm-btn-blue,.btn-primary,.primary-button,.belm-button--primary,.belm-btn-primary,#belmMaintenanceAlerts summary):not(:disabled):not(.danger):not(.delete):not(.success):not(.warning):not(.critical) {background:var(--belm-action)!important;color:#fff!important;border-color:var(--belm-action)!important;}
 html[data-theme] :is(.belm-btn-blue,.btn-primary,.primary-button,.belm-button--primary,.belm-btn-primary):not(:disabled):not(.danger):not(.delete):not(.success):not(.warning):not(.critical):hover {background:var(--belm-action-hover)!important;}
-html[data-theme] :is(.belm-nav__item.is-active,.belm-nav__item[aria-current="page"]) {background:#034daa!important;color:#fff!important;}
+html[data-theme] :is(.belm-nav__item.is-active,.belm-nav__item[aria-current="page"]) {background:#184ca7!important;color:#fff!important;}
 html[data-theme] :is(.belm-brand__slash,.belm-brand-accent) {color:#ffe500;}
 html[data-theme] :is(button,a,input,select,textarea):focus-visible {outline:3px solid var(--belm-logo-focus);outline-offset:2px;}
-.landing-shell {--blue-top:#034daa;--blue-mid:#034daa;--blue-bottom:#003577;--yellow:#ffe500;--green:#008536;--cyan:#034daa;}
+.landing-shell {--blue-top:#184ca7;--blue-mid:#184ca7;--blue-bottom:#003577;--yellow:#ffe500;--green:#078a0c;--cyan:#184ca7;}
 .landing-shell .role-button {background:#ffe500!important;color:#101010!important;}
-html[data-theme="light"] .landing-hero h1 em {color:#034daa!important;}
+html[data-theme="light"] .landing-hero h1 em {color:#184ca7!important;}
 html[data-theme="dark"] .landing-hero h1 em {color:#ffe500!important;}
 }
 
-/* ===== BELM brand layer v2 (logo: blue #034daa, yellow #ffe500, green #008536, black #101010) =====
+/* ===== BELM brand layer v2 (logo: blue #184ca7, yellow #ffe500, green #078a0c, black #101010) =====
    Remaps the design tokens every dashboard already uses, so all roles share one brand.
    Safety/status colours (red, amber warnings, GREEN/YELLOW/RED condition) are intentionally untouched. */
 @media screen {
 html:root{
   --belm-brand-black:#101010;
   /* technician / operator / storekeeper / procurement dashboards */
-  --belm-navy-900:#001a3d; --belm-navy-800:#00265a; --belm-navy-700:#003577; --belm-navy-600:#0a4a9e; --belm-navy-500:#034daa;
-  --belm-blue-500:#034daa; --belm-blue-600:#003577;
+  --belm-navy-900:#001a3d; --belm-navy-800:#00265a; --belm-navy-700:#003577; --belm-navy-600:#0a4a9e; --belm-navy-500:#184ca7;
+  --belm-blue-500:#184ca7; --belm-blue-600:#003577;
   --belm-gold-500:#ffe500; --belm-gold-600:#e1c900; --belm-yellow:#ffe500;
-  --belm-green-500:#008536; --belm-green-600:#006b2b; --belm-green:#008536;
+  --belm-green-500:#078a0c; --belm-green-600:#056b09; --belm-green:#078a0c;
   /* workshop manager / admin / settings dashboards */
-  --navy:#003577; --navy-800:#00265a; --navy-active:#034daa;
-  --blue:#034daa; --blue-bg:#dde9f8; --blue-icon-bg:#bcd4f2;
-  --green:#008536; --green-bg:#dcf1e4; --green-icon-bg:#b5e0c6;
+  --navy:#003577; --navy-800:#00265a; --navy-active:#184ca7;
+  --blue:#184ca7; --blue-bg:#dde9f8; --blue-icon-bg:#bcd4f2;
+  --green:#078a0c; --green-bg:#dcf1e4; --green-icon-bg:#b5e0c6;
   --yellow:#ffe500;
 }
 /* Hero banners: deep brand blue with a yellow accent line */
-html body .belm-hero{background:linear-gradient(100deg,#001a3d 28%,rgba(0,53,119,.85) 62%,rgba(3,77,170,.7) 100%),radial-gradient(120% 160% at 85% 20%,#034daa 0%,#003577 55%,#001a3d 100%)!important;border-bottom:4px solid #ffe500}
+html body .belm-hero{background:linear-gradient(100deg,#001a3d 28%,rgba(0,53,119,.85) 62%,rgba(3,77,170,.7) 100%),radial-gradient(120% 160% at 85% 20%,#184ca7 0%,#003577 55%,#001a3d 100%)!important;border-bottom:4px solid #ffe500}
 html body .belm-hero__title{color:#fff!important}
 html body .belm-hero__subtitle{color:#d6e6fb!important}
 html body .belm-hero__kicker{color:#ffe500!important}
 /* Dark workflow / process panels */
-html body :is(.belm-tech-workflow,.wf){background:linear-gradient(135deg,#00265a,#034daa)!important;border-color:rgba(255,229,0,.45)!important}
+html body :is(.belm-tech-workflow,.wf){background:linear-gradient(135deg,#00265a,#184ca7)!important;border-color:rgba(255,229,0,.45)!important}
 html body .belm-tech-workflow__step span{border-color:#ffe500!important}
 /* Top bars: thin yellow rule under the header */
 html body :is(.belm-topbar,.topbar,.top){border-bottom:3px solid #ffe500!important}
 /* Primary action buttons everywhere */
-html body :is(button.primary,.btn.primary,.primary-btn,.wm-qa-btn--blue,.belm-btn--blue){background:#034daa!important;color:#fff!important;border-color:#034daa!important}
+html body :is(button.primary,.btn.primary,.primary-btn,.wm-qa-btn--blue,.belm-btn--blue){background:#184ca7!important;color:#fff!important;border-color:#184ca7!important}
 html body :is(button.primary,.btn.primary,.primary-btn):hover{background:#003577!important}
 /* Success / go actions use the logo green */
-html body :is(.wm-qa-btn--green,.belm-btn--green,.open){background:#008536!important;color:#fff!important}
+html body :is(.wm-qa-btn--green,.belm-btn--green,.open){background:#078a0c!important;color:#fff!important}
 /* Gold call-to-action chips keep black text for contrast */
 html body :is(.belm-tech-workflow__checklist){background:#ffe500!important;color:#101010!important}
 /* Active navigation: brand blue with yellow marker */
-html body :is(.nav-item.is-active,.belm-nav__item.is-active){background:#034daa!important;color:#fff!important;box-shadow:inset 4px 0 0 #ffe500}
+html body :is(.nav-item.is-active,.belm-nav__item.is-active){background:#184ca7!important;color:#fff!important;box-shadow:inset 4px 0 0 #ffe500}
 /* Links */
-html body :is(.panel-link,.belm-panel__link){color:#034daa}
+html body :is(.panel-link,.belm-panel__link){color:#184ca7}
 }
 @media screen { html body :is(.belm-tech-workflow__head h2,.wf-h h2){color:#fff!important} }

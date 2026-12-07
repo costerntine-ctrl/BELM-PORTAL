@@ -5,8 +5,8 @@
   "start_url": "/login",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#071827",
-  "theme_color": "#071827",
+  "background_color": "#184ca7",
+  "theme_color": "#184ca7",
   "icons": [
     {"src":"/app-icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},
     {"src":"/app-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}

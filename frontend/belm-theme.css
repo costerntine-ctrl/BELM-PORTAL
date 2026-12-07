@@ -1,10 +1,10 @@
 :root {
   color-scheme: light;
-  --belm-navy: #151d31;
-  --belm-navy-soft: #202b45;
-  --belm-green: #00a651;
-  --belm-green-dark: #008640;
-  --belm-yellow: #ffd400;
+  --belm-navy: #0f2f6b;
+  --belm-navy-soft: #184ca7;
+  --belm-green: #078a0c;
+  --belm-green-dark: #056b09;
+  --belm-yellow: #ffe400;
   --belm-canvas: #f4f7f5;
   --belm-line: #dce6e0;
   --belm-ink: #182235;
@@ -3329,9 +3329,9 @@ html[data-theme="dark"] .belm-customer-messages-head small {
 :root {
   --belm-blue: #1769c2;
   --belm-blue-dark: #0f4f96;
-  --belm-green: #00a651;
+  --belm-green: #078a0c;
   --belm-green-dark: #007d3c;
-  --belm-yellow: #ffd400;
+  --belm-yellow: #ffe400;
   --belm-black: #090d13;
   --belm-navy: #101b2e;
   --belm-line: #dce5ed;

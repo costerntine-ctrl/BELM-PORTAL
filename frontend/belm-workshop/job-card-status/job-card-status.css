@@ -1,5 +1,5 @@
 /* Workshop Manager job-card reports: readable in both light and dark themes. */
-html:root{--jr-bg:#eef3fa;--jr-card:#fff;--jr-card2:#f4f8fd;--jr-text:#0f1f3a;--jr-muted:#52627d;--jr-line:#d5e0ef;--jr-head:#003577;--jr-blue:#034daa;--jr-yellow:#ffe500}
+html:root{--jr-bg:#eef3fa;--jr-card:#fff;--jr-card2:#f4f8fd;--jr-text:#0f1f3a;--jr-muted:#52627d;--jr-line:#d5e0ef;--jr-head:#003577;--jr-blue:#184ca7;--jr-yellow:#ffe500}
 html[data-theme="dark"]{--jr-bg:#0a1428;--jr-card:#111f38;--jr-card2:#0d1a31;--jr-text:#eef4ff;--jr-muted:#aabcdc;--jr-line:#27406a;--jr-head:#003577}
 html body{background:var(--jr-bg)!important;color:var(--jr-text)!important;font-family:"Segoe UI",Inter,Arial,sans-serif}
 html body .top{background:var(--jr-card)!important;border-bottom:3px solid var(--jr-yellow)!important;box-shadow:0 4px 16px rgba(0,0,0,.15)}
@@ -8,7 +8,7 @@ html body .brand span{color:var(--jr-muted)!important}
 html body .btn{background:var(--jr-card)!important;color:var(--jr-blue)!important;border:1px solid var(--jr-line)!important}
 html[data-theme="dark"] body .btn{color:#d6e6ff!important}
 html body .btn.primary{background:var(--jr-blue)!important;color:#fff!important;border-color:var(--jr-blue)!important}
-html body .hero{background:linear-gradient(110deg,#003577,#034daa)!important;border-left:6px solid var(--jr-yellow)}
+html body .hero{background:linear-gradient(110deg,#003577,#184ca7)!important;border-left:6px solid var(--jr-yellow)}
 html body .hero h1,html body .hero p{color:#fff!important}
 html body .count{color:var(--jr-blue)!important}html[data-theme="dark"] body .count{color:#ffe500!important}
 html body .summary small,html body .summary span+span{color:var(--jr-muted)!important}

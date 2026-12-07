@@ -305,7 +305,7 @@ if ($method === 'GET' && $action === 'dispatch-options') {
          ) pi ON TRUE
          WHERE UPPER(COALESCE(j.status,'RECEIVED')) IN ('RECEIVED','OPEN','ASSIGNED')
            AND bc.status <> 'COMPLETED'
-           AND bc.source_type='SERVICE_REQUEST'
+           AND (COALESCE(c.is_machinery_admin,0)=0 OR UPPER(COALESCE(bc.source_type,''))='SERVICE_REQUEST')
          ORDER BY c.name,
                   CASE WHEN j.technician_id IS NULL AND NULLIF(TRIM(COALESCE(j.technician_name,'')),'') IS NULL THEN 0 ELSE 1 END,
                   j.created_at DESC"
@@ -471,11 +471,12 @@ if ($method === 'POST' && $action === 'dispatch') {
                 $lookupSql="SELECT j.id
                             FROM digital_job_cards j
                             JOIN breakdown_cases bc ON bc.id=j.case_id
+                            JOIN customers c ON c.id=j.customer_id
                             LEFT JOIN proforma_invoices pi ON pi.source_job_card_id=j.id AND pi.deleted_at IS NULL
                             WHERE (UPPER(TRIM(j.job_card_no))=UPPER(TRIM(?)) OR UPPER(TRIM(COALESCE(pi.invoice_no,'')))=UPPER(TRIM(?)))
                               AND UPPER(COALESCE(j.status,'RECEIVED')) IN ('RECEIVED','OPEN','ASSIGNED')
                               AND bc.status<>'COMPLETED'
-                              AND bc.source_type='SERVICE_REQUEST'";
+                              AND (COALESCE(c.is_machinery_admin,0)=0 OR UPPER(COALESCE(bc.source_type,''))='SERVICE_REQUEST')";
                 $lookupArgs=[$jobCardNoInput,$jobCardNoInput];
                 if($customerId!==''){ $lookupSql.=' AND j.customer_id=?'; $lookupArgs[]=$customerId; }
                 $lookupSql.=' ORDER BY j.created_at DESC LIMIT 2';
@@ -495,7 +496,8 @@ if ($method === 'POST' && $action === 'dispatch') {
             if(!$job) throw new RuntimeException('Selected Job Card was not found.');
             $jobStatus=strtoupper(trim((string)($job['status']??'RECEIVED')));
             if(!in_array($jobStatus,['RECEIVED','OPEN','ASSIGNED'],true) || strtoupper((string)$job['case_status'])==='COMPLETED') throw new RuntimeException('This Job Card is no longer waiting for Technician Dispatch. Refresh the received Job Cards list.');
-            if((string)$job['source_type']!=='SERVICE_REQUEST') throw new RuntimeException('BELM Technician Dispatch accepts only an official Customer Admin Job Card. Customer internal Job Cards stay inside the customer workshop.');
+            // V951: BELM may dispatch any Job Card of a customer BELM services (is_machinery_admin=0) and any official Customer Admin request; only a customer-owned internal Job Card stays in that workshop.
+            if(!empty($job['is_machinery_admin']) && strtoupper((string)$job['source_type'])!=='SERVICE_REQUEST') throw new RuntimeException('BELM Technician Dispatch accepts only an official Customer Admin Job Card. Customer internal Job Cards stay inside the customer workshop.');
             $previousTechnicianId=trim((string)($job['technician_id']??''));
             $previousTechnicianName=trim((string)($job['technician_name']??''));
             $wasAlreadyAssigned=$previousTechnicianId!=='' || $previousTechnicianName!=='';

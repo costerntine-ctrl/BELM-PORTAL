@@ -50,6 +50,7 @@
     .belm-shared-fact-v827:nth-child(odd){padding-right:12px}.belm-shared-fact-v827:nth-child(even){padding-left:12px}
     .belm-shared-fact-v827 span{display:block;margin-bottom:5px;color:#88a5c5;font-size:10px;font-weight:850;text-transform:uppercase;letter-spacing:.04em}
     .belm-shared-fact-v827 b{display:block;color:#f5f7fa;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+    .belm-shared-alert-v827{display:none!important}
     .belm-shared-alert-v827{margin:7px 4px 7px 7px!important;padding:11px!important;border:1px solid #29425c;border-radius:11px;background:rgba(8,25,42,.72)}
     .belm-shared-level-red .belm-shared-alert-v827{border-color:#ef4d43;background:rgba(115,23,27,.24)}
     .belm-shared-level-yellow .belm-shared-alert-v827{border-color:#f0c300;background:rgba(111,87,5,.22)}
@@ -496,10 +497,10 @@
     summary.querySelector('[data-shared-customer]').textContent = info.customer;
     summary.querySelector('[data-shared-condition]').textContent = conditionLabel(card, level);
     summary.querySelector('[data-shared-operator]').textContent = info.operator;
-    summary.querySelector('[data-shared-alert]').textContent = info.alert || (level === 'red' ? 'Machine requires immediate attention.' : level === 'yellow' ? 'Machine requires attention.' : level === 'green' ? 'Machine condition normal.' : 'No active machine alert.');
+    const sharedAlertEl = summary.querySelector('[data-shared-alert]'); if (sharedAlertEl) sharedAlertEl.textContent = info.alert || (level === 'red' ? 'Machine requires immediate attention.' : level === 'yellow' ? 'Machine requires attention.' : level === 'green' ? 'Machine condition normal.' : 'No active machine alert.');
     summary.querySelector('[data-shared-service]').textContent = info.service;
     summary.querySelector('[data-shared-operator]').parentElement.hidden = info.operator === 'No operator message reported yet.';
-    summary.querySelector('[data-shared-alert]').parentElement.hidden = !['red','yellow'].includes(level) && (!info.alert || /normal|not.*checked|no active/i.test(info.alert));
+    if (sharedAlertEl) sharedAlertEl.parentElement.hidden = !['red','yellow'].includes(level) && (!info.alert || /normal|not.*checked|no active/i.test(info.alert));
     const serviceBar=summary.querySelector('.belm-shared-bar-v827');
     serviceBar.hidden=!card.dataset.machineServiceProgress;
     if(!serviceBar.hidden)serviceBar.querySelector('i').style.width=Math.max(0,Math.min(100,Number(card.dataset.machineServiceProgress)))+'%';
@@ -580,7 +581,6 @@
         <div class="belm-shared-fact-v827"><span>Customer</span><b data-shared-customer>Customer</b></div>
         <div class="belm-shared-fact-v827"><span>Condition (today)</span><b data-shared-condition>Not checked</b></div>
         <div class="belm-shared-fact-v827"><span>Operator / Message</span><b data-shared-operator>No operator message reported yet.</b></div>
-        <div class="belm-shared-fact-v827 belm-shared-alert-v827"><span>Alert</span><b data-shared-alert>No active machine alert.</b></div>
       </div>
       <div class="belm-shared-service-v827" data-shared-service>Service due: not available</div>
       <div class="belm-shared-bar-v827"><i></i></div>

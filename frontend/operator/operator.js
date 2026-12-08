@@ -310,7 +310,7 @@
         // V960: record the machine hour meter when the operator receives the machine.
         let hours = null;
         while (hours === null) {
-          hours = await askHourMeter("Machine received", "Enter the machine hour meter now", error.data.lastEndHours);
+          hours = await askHourMeter("Machine received" + (error.data.machineLabel ? " · " + error.data.machineLabel : ""), "Enter the hour meter of " + (error.data.machineLabel || "this machine") + " now", error.data.lastEndHours);
           if (hours === null) { location.reload(); return; }
         }
         result = await api("/sign-in", { method: "POST", body: JSON.stringify({ hourMeter: hours }) });

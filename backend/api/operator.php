@@ -105,13 +105,14 @@ if ($action === 'machines' && $method === 'GET') {
 // V_SYNC_AUDIT: Coordinator department removal must block Operator access at the backend.
 require_customer_department((string)$payload['customerId'], 'operator', 'Machine Operator Department');
 
-function operator_open_shift(string $operatorId): ?array {
-    $stmt = db()->prepare(
-        "SELECT * FROM machine_operator_shifts
-         WHERE operator_id = ? AND status = 'OPEN'
-         ORDER BY signed_in_at DESC LIMIT 1"
-    );
-    $stmt->execute([$operatorId]);
+// V962: one open shift per Operator AND machine, so an Operator with several machines
+// can keep a shift (and its own hour-meter readings) open on each of them.
+function operator_open_shift(string $operatorId, ?string $machineId = null): ?array {
+    $sql = "SELECT * FROM machine_operator_shifts WHERE operator_id = ? AND status = 'OPEN'";
+    $args = [$operatorId];
+    if ($machineId !== null && $machineId !== '') { $sql .= ' AND machine_id = ?'; $args[] = $machineId; }
+    $stmt = db()->prepare($sql . ' ORDER BY signed_in_at DESC LIMIT 1');
+    $stmt->execute($args);
     $shift = $stmt->fetch();
     return $shift ?: null;
 }
@@ -234,7 +235,7 @@ if ($action === 'dashboard' && $method === 'GET') {
 }
 
 if ($action === 'me' && $method === 'GET') {
-    $shift = operator_open_shift($operatorId);
+    $shift = operator_open_shift($operatorId, (string)$machineId);
     json_out([
         'operator' => ['id' => $operatorId, 'name' => $payload['name'] ?? ''],
         'openShift' => $shift ? [
@@ -246,7 +247,7 @@ if ($action === 'me' && $method === 'GET') {
 }
 
 if ($action === 'sign-in' && $method === 'POST') {
-    $existing = operator_open_shift($operatorId);
+    $existing = operator_open_shift($operatorId, (string)$machineId);
     if ($existing) {
         json_out(['id' => $existing['id'], 'containerCount' => (int)$existing['container_count'], 'resumed' => true, 'startHours' => isset($existing['start_hours']) ? (float)$existing['start_hours'] : null]);
     }
@@ -256,7 +257,9 @@ if ($action === 'sign-in' && $method === 'POST') {
     if ($startRaw === null || $startRaw === '' || !is_numeric($startRaw) || (float)$startRaw < 0 || (float)$startRaw > 9999999) {
         $lastEnd = db()->prepare('SELECT end_hours FROM machine_operator_shifts WHERE machine_id=? AND end_hours IS NOT NULL ORDER BY signed_out_at DESC NULLS LAST LIMIT 1');
         $lastEnd->execute([$machineId]); $le = $lastEnd->fetchColumn();
-        json_out(['error' => 'Enter the machine hour meter reading before starting.', 'needsHours' => true, 'lastEndHours' => $le === false ? null : (float)$le], 422);
+        $ml = db()->prepare('SELECT brand, model, fleet_number, machine_type FROM machines WHERE id=?'); $ml->execute([$machineId]); $mr = $ml->fetch() ?: [];
+        $machineLabel = trim(trim((string)($mr['brand'] ?? '') . ' ' . (string)($mr['model'] ?? '')) . ' ' . (string)($mr['fleet_number'] ?? '')) ?: (string)($mr['machine_type'] ?? 'Machine');
+        json_out(['error' => 'Enter the machine hour meter reading before starting.', 'needsHours' => true, 'machineLabel' => $machineLabel, 'lastEndHours' => $le === false ? null : (float)$le], 422);
     }
     $startHours = round((float)$startRaw, 1);
     $shiftId = uuid();
@@ -271,7 +274,7 @@ if ($action === 'sign-in' && $method === 'POST') {
 }
 
 if ($action === 'log-container' && $method === 'POST') {
-    $shift = operator_open_shift($operatorId);
+    $shift = operator_open_shift($operatorId, (string)$machineId);
     if (!$shift) json_error('Sign in first before logging a container.', 422);
     db()->prepare("UPDATE machine_operator_shifts SET container_count = container_count + 1 WHERE id = ?")
         ->execute([$shift['id']]);
@@ -282,7 +285,7 @@ if ($action === 'log-container' && $method === 'POST') {
 
 if ($action === 'check-up' && $method === 'POST') {
     require_operator_machine_card_button((string)$payload['customerId'], 'checkup');
-    $shift = operator_open_shift($operatorId);
+    $shift = operator_open_shift($operatorId, (string)$machineId);
     if (!$shift) json_error('Sign in first before completing Operator Check Up.', 422);
 
     $b = body();
@@ -382,7 +385,7 @@ if ($action === 'report' && $method === 'POST') {
     $b = body();
     $mode = strtoupper(trim((string)($b['mode'] ?? 'DAILY')));
     require_operator_machine_card_button((string)$payload['customerId'], $mode === 'BELM_JOB' ? 'operationCard' : 'report');
-    $shift = operator_open_shift($operatorId);
+    $shift = operator_open_shift($operatorId, (string)$machineId);
     if (!$shift) json_error('Sign in first before sending a machine report.', 422);
     $message = trim((string)($b['message'] ?? ''));
     if ($message === '') json_error('Write the machine report message first.');
@@ -458,7 +461,7 @@ if ($action === 'report' && $method === 'POST') {
 }
 
 if ($action === 'sign-out' && $method === 'POST') {
-    $shift = operator_open_shift($operatorId);
+    $shift = operator_open_shift($operatorId, (string)$machineId);
     if (!$shift) json_error('No open shift to sign out of.', 422);
     $b = body();
     $hasProblem = !empty($b['hasProblem']);

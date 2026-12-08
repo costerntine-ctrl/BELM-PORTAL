@@ -7,4 +7,5 @@ const js=fs.readFileSync('frontend/operator/operator.js','utf8');
 assert(/askHourMeter/.test(js)&&/hourMeter: Number\(endHours\)/.test(js),'operator UI asks both times');
 assert(/id="endHours"/.test(fs.readFileSync('frontend/operator/index.html','utf8')),'sign-out field');
 assert(/Exit must not ask for a second login/.test(js),'exit no second login');
+assert(/function operator_open_shift\(string \$operatorId, \?string \$machineId = null\)/.test(api)&&!/operator_open_shift\(\$operatorId\)/.test(api),'one open shift per operator and machine');
 console.log('operator hour meter tests passed');

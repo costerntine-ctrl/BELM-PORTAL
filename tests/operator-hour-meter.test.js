@@ -6,4 +6,5 @@ assert(/cannot be lower than the reading/.test(api),'end >= start');
 const js=fs.readFileSync('frontend/operator/operator.js','utf8');
 assert(/askHourMeter/.test(js)&&/hourMeter: Number\(endHours\)/.test(js),'operator UI asks both times');
 assert(/id="endHours"/.test(fs.readFileSync('frontend/operator/index.html','utf8')),'sign-out field');
+assert(/Exit must not ask for a second login/.test(js),'exit no second login');
 console.log('operator hour meter tests passed');

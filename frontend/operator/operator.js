@@ -577,6 +577,8 @@
   document.getElementById("exitButton").addEventListener("click", () => {
     clearInterval(dashboardRefreshTimer);
     clearAlert();
+    // V961: Exit must not ask for a second login; the operator is already signed in. Go back to the portal home.
+    if (token) { location.href = "/portal-v2/"; return; }
     document.getElementById("loginForm").reset();
     showSection("loginSection");
   });

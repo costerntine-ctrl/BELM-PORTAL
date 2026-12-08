@@ -1949,3 +1949,7 @@ BEGIN
     VALUES (md5(random()::text || clock_timestamp()::text), 'migration_v952_all_customers_belm_service', '"done"'::jsonb, NOW());
   END IF;
 END $$;
+
+-- V960: Machine hour meter recorded when the Operator receives the machine and after finishing work.
+ALTER TABLE machine_operator_shifts ADD COLUMN IF NOT EXISTS start_hours NUMERIC(12,1) NULL;
+ALTER TABLE machine_operator_shifts ADD COLUMN IF NOT EXISTS end_hours NUMERIC(12,1) NULL;

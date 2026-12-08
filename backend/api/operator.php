@@ -248,17 +248,26 @@ if ($action === 'me' && $method === 'GET') {
 if ($action === 'sign-in' && $method === 'POST') {
     $existing = operator_open_shift($operatorId);
     if ($existing) {
-        json_out(['id' => $existing['id'], 'containerCount' => (int)$existing['container_count'], 'resumed' => true]);
+        json_out(['id' => $existing['id'], 'containerCount' => (int)$existing['container_count'], 'resumed' => true, 'startHours' => isset($existing['start_hours']) ? (float)$existing['start_hours'] : null]);
     }
+    // V960: the Operator records the machine hour meter when receiving the machine.
+    $sb = body();
+    $startRaw = $sb['hourMeter'] ?? null;
+    if ($startRaw === null || $startRaw === '' || !is_numeric($startRaw) || (float)$startRaw < 0 || (float)$startRaw > 9999999) {
+        $lastEnd = db()->prepare('SELECT end_hours FROM machine_operator_shifts WHERE machine_id=? AND end_hours IS NOT NULL ORDER BY signed_out_at DESC NULLS LAST LIMIT 1');
+        $lastEnd->execute([$machineId]); $le = $lastEnd->fetchColumn();
+        json_out(['error' => 'Enter the machine hour meter reading before starting.', 'needsHours' => true, 'lastEndHours' => $le === false ? null : (float)$le], 422);
+    }
+    $startHours = round((float)$startRaw, 1);
     $shiftId = uuid();
     db()->prepare(
         "INSERT INTO machine_operator_shifts
-         (id, operator_id, machine_id, customer_id, signed_in_at, container_count, status)
-         VALUES (?,?,?,?,NOW(),0,'OPEN')"
-    )->execute([$shiftId, $operatorId, $machineId, $payload['customerId']]);
+         (id, operator_id, machine_id, customer_id, signed_in_at, container_count, status, start_hours)
+         VALUES (?,?,?,?,NOW(),0,'OPEN',?)"
+    )->execute([$shiftId, $operatorId, $machineId, $payload['customerId'], $startHours]);
     db()->prepare('INSERT INTO customer_activity_logs (id, customer_id, actor_name, action, created_at) VALUES (?,?,?,?,NOW())')
         ->execute([uuid(), $payload['customerId'], (string)($payload['name'] ?? 'Operator'), 'Operator signed in for a shift.']);
-    json_out(['id' => $shiftId, 'containerCount' => 0, 'resumed' => false], 201);
+    json_out(['id' => $shiftId, 'containerCount' => 0, 'resumed' => false, 'startHours' => $startHours], 201);
 }
 
 if ($action === 'log-container' && $method === 'POST') {
@@ -457,11 +466,20 @@ if ($action === 'sign-out' && $method === 'POST') {
     if ($hasProblem && $problemDescription === '') {
         json_error('Describe the challenge before signing out.');
     }
+    // V960: hour meter after finishing work (never lower than the reading taken when the machine was received).
+    $endRaw = $b['hourMeter'] ?? null;
+    if ($endRaw === null || $endRaw === '' || !is_numeric($endRaw) || (float)$endRaw < 0 || (float)$endRaw > 9999999) {
+        json_error('Enter the machine hour meter reading after finishing work.', 422);
+    }
+    $endHours = round((float)$endRaw, 1);
+    if ($shift['start_hours'] !== null && $endHours < (float)$shift['start_hours']) {
+        json_error('Hour meter after work cannot be lower than the reading when you received the machine (' . (float)$shift['start_hours'] . ').', 422);
+    }
     db()->prepare(
         "UPDATE machine_operator_shifts
-         SET signed_out_at = NOW(), has_problem = ?, problem_description = ?, status = 'CLOSED'
+         SET signed_out_at = NOW(), has_problem = ?, problem_description = ?, status = 'CLOSED', end_hours = ?
          WHERE id = ?"
-    )->execute([$hasProblem ? 1 : 0, $hasProblem ? $problemDescription : null, $shift['id']]);
+    )->execute([$hasProblem ? 1 : 0, $hasProblem ? $problemDescription : null, $endHours, $shift['id']]);
     db()->prepare('INSERT INTO customer_activity_logs (id, customer_id, actor_name, action, created_at) VALUES (?,?,?,?,NOW())')
         ->execute([uuid(), $payload['customerId'], (string)($payload['name'] ?? 'Operator'), 'Operator signed out' . ($hasProblem ? ' (reported a challenge).' : '.')]);
 
@@ -551,7 +569,7 @@ Sent by the customer's Machine Operator to the customer team and BELM.",
             } catch (Throwable $ignored) {}
         }
     }
-    json_out(['ok' => true, 'containerCount' => (int)$shift['container_count'], 'whatsappDelivery' => $whatsappDelivery]);
+    json_out(['ok' => true, 'containerCount' => (int)$shift['container_count'], 'startHours' => $shift['start_hours'] !== null ? (float)$shift['start_hours'] : null, 'endHours' => $endHours, 'hoursWorked' => $shift['start_hours'] !== null ? round($endHours - (float)$shift['start_hours'], 1) : null, 'whatsappDelivery' => $whatsappDelivery]);
 }
 
 json_error('Unknown request', 404);

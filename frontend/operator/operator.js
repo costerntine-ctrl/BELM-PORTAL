@@ -43,7 +43,9 @@
         if (localStorage.getItem("belm_active_account_type") === "operator") localStorage.removeItem("belm_active_account_type");
         token = null;
       }
-      throw new Error(data?.error || "Something went wrong.");
+      const failure = new Error(data?.error || "Something went wrong.");
+      failure.data = data;
+      throw failure;
     }
     return data;
   }
@@ -274,6 +276,25 @@
     }, 30000);
   }
 
+  function askHourMeter(title, text, previous) {
+    return new Promise((resolve) => {
+      const overlay = document.createElement("div");
+      overlay.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(3,9,18,.82);display:grid;place-items:center;padding:16px";
+      overlay.innerHTML = `<form style="max-width:420px;width:100%;background:#0e1c30;color:#fff;border:2px solid #ffe400;border-radius:16px;padding:20px;font:15px/1.5 Inter,Arial,sans-serif"><div style="color:#ffe400;font-weight:900;font-size:12px;letter-spacing:.06em">${esc(title).toUpperCase()}</div><h3 style="margin:6px 0 8px;font-size:19px">Hour meter reading</h3><p style="margin:0 0 10px;color:#cfe0f3">${esc(text)}${previous != null ? ` (last recorded: ${esc(previous)} h)` : ""}.</p><input type="number" inputmode="decimal" step="0.1" min="0" required style="width:100%;padding:13px;border-radius:10px;border:1px solid #29415f;background:#0a1728;color:#fff;font-size:20px;font-weight:800" placeholder="e.g. 12486.5"><div style="display:flex;gap:10px;margin-top:14px"><button type="submit" style="flex:1;border:0;border-radius:10px;padding:13px;background:#ffe400;color:#111;font-weight:900;cursor:pointer">Save hours</button><button type="button" data-x style="border:1px solid #29415f;border-radius:10px;padding:13px;background:transparent;color:#fff;font-weight:800;cursor:pointer">Cancel</button></div></form>`;
+      document.body.appendChild(overlay);
+      const input = overlay.querySelector("input");
+      input.focus();
+      overlay.querySelector("form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const value = Number(input.value);
+        if (!Number.isFinite(value) || value < 0) return;
+        overlay.remove();
+        resolve(value);
+      });
+      overlay.querySelector("[data-x]").addEventListener("click", () => { overlay.remove(); resolve(null); });
+    });
+  }
+
   async function startShift() {
     showSection("shiftSection");
     document.getElementById("shiftMachineName").textContent = machineName || "MACHINE";
@@ -281,7 +302,19 @@
     await refreshOperatorDashboard();
     scheduleOperatorDashboardRefresh();
     try {
-      const result = await api("/sign-in", { method: "POST" });
+      let result;
+      try {
+        result = await api("/sign-in", { method: "POST", body: JSON.stringify({}) });
+      } catch (error) {
+        if (!error.data?.needsHours) throw error;
+        // V960: record the machine hour meter when the operator receives the machine.
+        let hours = null;
+        while (hours === null) {
+          hours = await askHourMeter("Machine received", "Enter the machine hour meter now", error.data.lastEndHours);
+          if (hours === null) { location.reload(); return; }
+        }
+        result = await api("/sign-in", { method: "POST", body: JSON.stringify({ hourMeter: hours }) });
+      }
       document.getElementById("containerCount").textContent = result.containerCount;
       document.getElementById("shiftSignedInAt").textContent = result.resumed
         ? "Continuing your open shift."
@@ -473,6 +506,7 @@
   document.getElementById("signOutButton").addEventListener("click", () => {
     clearAlert();
     document.getElementById("problemDescription").value = "";
+    document.getElementById("endHours").value = "";
     document.getElementById("problemLabel").classList.add("hidden");
     document.getElementById("confirmSignOutButton").disabled = true;
     document.getElementById("confirmSignOutButton").dataset.choice = "";
@@ -503,13 +537,18 @@
       showAlert("Describe the challenge before confirming.");
       return;
     }
+    const endHours = document.getElementById("endHours").value.trim();
+    if (endHours === "" || !Number.isFinite(Number(endHours)) || Number(endHours) < 0) {
+      showAlert("Enter the machine hour meter after finishing work.");
+      return;
+    }
     const button = document.getElementById("confirmSignOutButton");
     button.disabled = true;
     button.textContent = "Signing out…";
     try {
       const result = await api("/sign-out", {
         method: "POST",
-        body: JSON.stringify({ hasProblem: choice === "problem", problemDescription: description }),
+        body: JSON.stringify({ hasProblem: choice === "problem", problemDescription: description, hourMeter: Number(endHours) }),
       });
       let problemStatus = "";
       if (choice === "problem") {
@@ -523,7 +562,7 @@
             : "Your challenge report was saved for the BELM and Customer teams.";
       }
       document.getElementById("doneSummary").textContent =
-        `Containers handled: ${result.containerCount}. ${choice === "problem" ? problemStatus : "No problems reported — great work!"}`;
+        `${result.hoursWorked != null ? `Hours worked: ${result.hoursWorked} h (${result.startHours} → ${result.endHours}). ` : `Hour meter: ${result.endHours}. `}Containers handled: ${result.containerCount}. ${choice === "problem" ? problemStatus : "No problems reported — great work!"}`;
       showSection("doneSection");
     } catch (error) {
       showAlert(error.message);

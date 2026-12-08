@@ -87,6 +87,9 @@
       <label id="problemLabel" class="hidden">Describe the challenge
         <textarea id="problemDescription" rows="4" maxlength="1000" placeholder="What happened?"></textarea>
       </label>
+      <label>Machine hour meter after finishing work
+        <input id="endHours" type="number" inputmode="decimal" step="0.1" min="0" placeholder="e.g. 12493.2" required>
+      </label>
       <button class="op-primary" id="confirmSignOutButton" type="button" disabled>Confirm sign out</button>
       <button class="op-secondary" id="cancelSignOutButton" type="button">Back</button>
     </section>
@@ -160,7 +163,7 @@
     </dialog>
   </main>
 
-  <script src="/operator/operator.js?v=957-emergency"></script>
+  <script src="/operator/operator.js?v=960-hours"></script>
   <script src="/operator/operator-signup.js?v=811-operator-link-signup"></script>
   <script src="/machine-types/catalog.js?v=1"></script><script src="/machine-card-photo-v760.js?v=917-unified"></script><script src="/shared-machine-card-v827.js?v=945-full-details-page"></script>
   <script src="/malfunction-report-button.js?v=902-machine-page"></script>

@@ -606,6 +606,7 @@ function require_auth(): array {
  * customer owner/admin account, not a customer assistant/department role.
  */
 function belm_report_role_key(array $user): string {
+    if (($user['type'] ?? '') === 'operator') return 'operator';
     if (($user['type'] ?? '') === 'customer') {
         $customerRole = strtolower(trim((string)($user['customerRole'] ?? 'owner')));
         if (in_array($customerRole, ['owner', 'admin', 'customer_admin'], true)) return 'customer_admin';

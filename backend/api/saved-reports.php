@@ -1,15 +1,27 @@
 <?php
 require_once __DIR__ . '/../config/helpers.php';
 
-$user = require_auth();
+// V958: Machine Operator and customer accounts may read their own saved reports (staff keep page access rules).
+$ptype = (string)((current_token_payload() ?? [])['type'] ?? '');
+if ($ptype === 'operator') {
+    $opRow = db()->prepare('SELECT customer_id, name FROM machine_operators WHERE id=?');
+    $opRow->execute([(string)((current_token_payload() ?? [])['id'] ?? '')]);
+    $op = $opRow->fetch();
+    if (!$op) json_error('Operator unavailable', 401);
+    $user = ['type' => 'operator', 'id' => (string)$op['customer_id'], 'name' => (string)$op['name'], 'roleName' => 'Machine Operator', 'customerRole' => 'operator', 'allowedPages' => ['reports']];
+} elseif ($ptype === 'customer') {
+    $user = require_customer_auth();
+} else {
+    $user = require_auth();
+}
 $method = $_SERVER['REQUEST_METHOD'];
 $action = $_GET['action'] ?? 'list';
 
-require_page_access($user, 'reports');
+if ($ptype !== 'operator' && $ptype !== 'customer') require_page_access($user, 'reports');
 
 $roleKey = belm_report_role_key($user);
 $canGeneral = belm_can_view_general_report($user);
-$isCustomer = ($user['type'] ?? '') === 'customer';
+$isCustomer = in_array(($user['type'] ?? ''), ['customer', 'operator'], true);
 
 // General Report administrators read original saved reports across department roles.
 // Customer administrators remain isolated to their own company. Other roles

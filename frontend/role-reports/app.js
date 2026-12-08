@@ -9,7 +9,7 @@
  const context=new URLSearchParams(location.search).get('roleContext');
  const preview=['super_admin','customer_admin'].includes(accountRole)&&Object.hasOwn(previewMap,context);
  const role=preview?previewMap[context]:accountRole;
- const labels={super_admin:'BELM Super Admin',workshop_manager:'Workshop Manager',technician:'Technician',operator:'Operator',procurement:'Procurement',store_keeper:'Store Keeper',registration_sales:'Registration & Sales',finance_accounts:'Finance / Accounts',accounts:'Finance / Accounts',bank_controller:'Bank Controller',system_coordinator:'System Coordinator',customer_admin:'Customer Administration'};
+ const labels={super_admin:'BELM Super Admin',workshop_manager:'Workshop Manager',technician:'Technician',operator:'Machine Operator',procurement:'Procurement',store_keeper:'Store Keeper',registration_sales:'Registration & Sales',finance_accounts:'Finance / Accounts',accounts:'Finance / Accounts',bank_controller:'Bank Controller',system_coordinator:'System Coordinator',customer_admin:'Customer Administration'};
  const administrator=role==='super_admin'||role==='customer_admin';
  const onGeneral=location.pathname.replace(/\/+$/,'')==='/reports-manager';
  const selected=new URLSearchParams(location.search).get('section');

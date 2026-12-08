@@ -1,0 +1,12 @@
+const fs=require('fs'),assert=require('assert');
+const api=fs.readFileSync('backend/api/emergency_contact.php','utf8');
+assert(/emergencyContact:default/.test(api)&&/emergencyContact:'\s*\.\s*\$cid/.test(api),'default and per-customer keys');
+assert(/Only BELM Admin can set the BELM default/.test(api),'only BELM admin sets default');
+assert(/case 'emergency-contact': dispatch\('emergency_contact.php'\)/.test(fs.readFileSync('backend/index.php','utf8')),'route');
+const page=fs.readFileSync('frontend/emergency-contact/index.html','utf8');
+assert(/BELM default contact/.test(page)&&/Our company emergency contact/.test(page),'admin page for BELM and customer');
+const side=fs.readFileSync('frontend/persistent-role-sidebar.js','utf8');
+assert((side.match(/\['Emergency Contact','\/emergency-contact\/'\]/g)||[]).length===2,'sidebar entries for BELM and customer admin');
+assert(/opEmergency/.test(fs.readFileSync('frontend/operator/operator.js','utf8')),'operator dashboard shows contact');
+assert(/belmEmergencyLink/.test(fs.readFileSync('frontend/concept-dashboards/07-operator/index.html','utf8')),'operator concept dashboard link');
+console.log('emergency contact tests passed');

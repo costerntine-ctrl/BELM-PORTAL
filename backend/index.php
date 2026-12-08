@@ -188,6 +188,7 @@ switch($resource){
     case 'technician-analysis': dispatch('technician_analysis.php');
     case 'machine-live-status': dispatch('machine_live_status.php');
     case 'machine-profile': dispatch('machine_profile.php');
+    case 'emergency-contact': dispatch('emergency_contact.php');
     case 'maintenance-alerts': dispatch('maintenance_alerts.php');
     case 'malfunction-reports': dispatch('malfunction_reports.php',['action'=>$segments[1]??'']);
     case 'breakdown-workflow': dispatch('breakdown_workflow.php',['action'=>$segments[1]??'','id'=>$segments[2]??'']);

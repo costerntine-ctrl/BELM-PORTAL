@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Emergency Contact - BELM Portal</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#07111f;color:#f4f7fb;font:15px/1.5 Inter,Arial,sans-serif}
+main{max-width:760px;margin:0 auto;padding:22px 16px 60px}h1{margin:0 0 4px;font-size:26px}.muted{color:#9eb0c7}
+.card{margin-top:16px;padding:18px;border:1px solid #29415f;border-radius:16px;background:#0e1c30}
+.card h2{margin:0 0 4px;font-size:17px}label{display:block;margin-top:12px;color:#9eb0c7;font-size:12px;font-weight:800;text-transform:uppercase}
+input,select,textarea{width:100%;margin-top:5px;padding:12px;border:1px solid #29415f;border-radius:10px;background:#0a1728;color:#fff;font:inherit}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:560px){.row{grid-template-columns:1fr}}
+button{margin-top:16px;border:0;border-radius:10px;padding:12px 18px;background:#ffe400;color:#111;font-weight:900;cursor:pointer}button.sec{background:transparent;color:#fff;border:1px solid #29415f;margin-left:8px}
+.msg{margin-top:10px;min-height:20px;font-weight:700}.ok{color:#4be08a}.bad{color:#ff8a80}.pill{display:inline-block;padding:3px 9px;border-radius:999px;background:#17305a;color:#ffe400;font-size:11px;font-weight:800}
+.hid{display:none}a.back{color:#9eb0c7;text-decoration:none}
+</style></head><body><main>
+<a class="back" href="javascript:history.back()">&larr; Back</a>
+<h1>Emergency Contact</h1><p class="muted">Operators see this number on the "Emergency Contact - Call for immediate assistance" button. A customer's own contact is used first; otherwise the BELM default is shown.</p>
+<div id="eff" class="card"><h2>Currently shown to operators</h2><div id="effText" class="muted">Loading...</div></div>
+<section id="defCard" class="card hid"><h2>BELM default contact <span class="pill">ALL CUSTOMERS</span></h2><p class="muted">Used when a customer has not set its own contact.</p>
+<form id="defForm" data-scope="default"></form></section>
+<section id="custCard" class="card hid"><h2 id="custTitle">Customer contact</h2><p class="muted" id="custSub"></p>
+<label id="custPickL" class="hid">Customer<select id="custPick"></select></label>
+<form id="custForm" data-scope="customer"></form></section>
+</main>
+<script>
+(function(){
+function g(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
+var active=g('belm_active_account_type'),order=active==='customer'?['customer']:active==='admin'?['admin']:active==='operator'?['operator']:['admin','customer','tech','operator'];
+var token='';for(var i=0;i<order.length;i++){var t=g('belm_'+order[i]+'_token');if(t){token=t;break}}
+if(!token){location.replace('/login');return}
+function $(i){return document.getElementById(i)}
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]})}
+var data=null;
+function api(url,opt){opt=opt||{};opt.headers=Object.assign({Authorization:'Bearer '+token,'Content-Type':'application/json'},opt.headers||{});opt.cache='no-store';
+ return fetch(url,opt).then(function(r){return r.json().catch(function(){return null}).then(function(d){if(!r.ok)throw new Error((d&&d.error)||('Error '+r.status));return d})})}
+function formHtml(c){c=c||{};return '<div class="row"><label>Contact name<input name="name" maxlength="80" value="'+esc(c.name)+'" placeholder="e.g. Workshop Duty Manager"></label><label>Phone number<input name="phone" maxlength="20" inputmode="tel" value="'+esc(c.phone)+'" placeholder="+255 700 000 000"></label></div><div class="row"><label>Title / role (optional)<input name="title" maxlength="80" value="'+esc(c.title)+'"></label><label>Note (optional)<input name="note" maxlength="300" value="'+esc(c.note)+'" placeholder="e.g. Available 24 hours"></label></div><button type="submit">Save contact</button><button type="button" class="sec" data-clear>Clear</button><div class="msg"></div>'}
+function render(){
+ var e=data.effective;$('effText').innerHTML=e?('<b style="color:#fff;font-size:18px">'+esc(e.phone)+'</b> '+(e.name?'&middot; '+esc(e.name):'')+(e.title?' ('+esc(e.title)+')':'')+' <span class="pill">'+(data.source==='customer'?'CUSTOMER CONTACT':'BELM DEFAULT')+'</span>'):'No emergency contact has been set yet.';
+ $('defCard').classList.toggle('hid',!data.canEditDefault);if(data.canEditDefault)$('defForm').innerHTML=formHtml(data.belmDefault);
+ var show=data.canEditCustomer||(data.canEditDefault&&data.customers);$('custCard').classList.toggle('hid',!show);
+ if(data.canEditDefault){$('custPickL').classList.remove('hid');$('custPick').innerHTML='<option value="">Select a customer...</option>'+data.customers.map(function(c){return '<option value="'+esc(c.id)+'"'+(c.id===data.customerId?' selected':'')+'>'+esc(c.name)+'</option>'}).join('');$('custTitle').textContent='Customer contact';$('custSub').textContent='Overrides the BELM default for the selected customer.'}
+ else{$('custTitle').textContent='Our company emergency contact';$('custSub').textContent='Shown to your operators. Leave it empty and clear to use the BELM default.'}
+ $('custForm').innerHTML=(data.canEditCustomer?formHtml(data.customerContact):'<p class="muted">Select a customer to edit its contact.</p>')}
+function load(cid){return api('/api/emergency-contact'+(cid?('?customerId='+encodeURIComponent(cid)):'')).then(function(d){data=d;render()}).catch(function(e){$('effText').innerHTML='<span class="bad">'+esc(e.message)+'</span>'})}
+$('custPick').onchange=function(){load($('custPick').value)};
+function wire(form){
+ form.onsubmit=function(ev){ev.preventDefault();save(form,false)};
+ form.onclick=function(ev){if(ev.target.matches('[data-clear]')){form.querySelector('[name=phone]').value='';save(form,true)}}}
+function save(form,clear){var m=form.querySelector('.msg');m.className='msg';m.textContent='Saving...';
+ var b={scope:form.dataset.scope,customerId:data.customerId||$('custPick').value||'',name:form.querySelector('[name=name]').value,phone:form.querySelector('[name=phone]').value,title:form.querySelector('[name=title]').value,note:form.querySelector('[name=note]').value};
+ api('/api/emergency-contact',{method:'PUT',body:JSON.stringify(b)}).then(function(){return load(data.customerId||$('custPick').value).then(function(){var mm=form.querySelector('.msg');if(mm){mm.className='msg ok';mm.textContent=clear?'Contact cleared.':'Saved.'}})}).catch(function(e){m.className='msg bad';m.textContent=e.message})}
+wire($('defForm'));wire($('custForm'));load('');
+})();
+</script></body></html>

@@ -193,6 +193,7 @@
           ${actionButton("report", "problem", "danger", "Report Problem", "Send machine issue")}
           ${actionButton("operationCard", "operation-card", "job", "Operation Card", "Request action / Job Card")}
         </div>
+        <a class="op-emergency" id="opEmergency" href="#" hidden><b>Emergency Contact</b><span>Call for immediate assistance</span></a>
       </section>
       <article class="op-machine-card status-${esc(overallSafety.toLowerCase())}" data-operator-machine-id="${esc(machine.id)}" data-alert-priority="${esc(overallSafety)}">
         <header class="op-machine-head">
@@ -580,4 +581,19 @@
       select.addEventListener("change", () => applyColor(select));
     });
   })();
+})();
+
+/* V957: Emergency Contact set by BELM Admin / customer Admin. */
+(function(){
+  async function fill(){
+    const a=document.getElementById("opEmergency");if(!a||a.dataset.loaded)return;a.dataset.loaded="1";
+    try{
+      const t=localStorage.getItem("belm_operator_token");if(!t)return;
+      const r=await fetch("/api/emergency-contact",{cache:"no-store",headers:{Authorization:"Bearer "+t}});
+      const d=await r.json();const c=d&&d.effective;if(!r.ok||!c||!c.phone)return;
+      a.href="tel:"+String(c.phone).replace(/[^0-9+]/g,"");a.hidden=false;
+      a.querySelector("span").textContent=[c.name,c.phone].filter(Boolean).join(" · ");
+    }catch(_){}
+  }
+  new MutationObserver(fill).observe(document.documentElement,{childList:true,subtree:true});fill();
 })();

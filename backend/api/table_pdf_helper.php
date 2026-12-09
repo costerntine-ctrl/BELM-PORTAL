@@ -40,26 +40,30 @@ function display_date_billing(?string $value): string {
  * @param array  $rows       each row is an array of strings, already formatted for display
  */
 function output_table_pdf(string $filename, string $title, array $summaryLines, array $rows, ?array $watermarkOverride = null): void {
-    $lines = [strtoupper($title)];
-    foreach ($summaryLines as $line) $lines[] = $line;
-    $lines[] = str_repeat('-', 100);
+    // V1003: readable sizes (title 16pt, text 10.5pt) instead of 8pt; header/TOTAL lines in bold.
+    $lines = [[strtoupper($title), 'title']];
+    foreach ($summaryLines as $line) {
+        $lines[] = [(string)$line, strpos((string)$line, '|') !== false ? 'bold' : 'text'];
+    }
+    $lines[] = [str_repeat('-', 112), 'text'];
     if (count($rows) === 0) {
-        $lines[] = 'No records found.';
+        $lines[] = ['No records found.', 'text'];
     } else {
         foreach ($rows as $row) {
-            $lines[] = implode('  |  ', $row);
+            $text = implode('  |  ', $row);
+            $lines[] = [$text, preg_match('/^\s*(TOTAL|GRAND TOTAL)\b/i', $text) ? 'bold' : 'text'];
         }
     }
-    $lines[] = str_repeat('-', 100);
+    $lines[] = [str_repeat('-', 112), 'text'];
 
     $wrapped = [];
-    foreach ($lines as $line) {
-        $chunks = str_split((string)$line, 118);
-        foreach ($chunks as $chunk) $wrapped[] = $chunk;
+    foreach ($lines as [$line, $style]) {
+        $chunks = str_split($line, 118);
+        foreach ($chunks as $i => $chunk) $wrapped[] = [$chunk, $style];
     }
 
-    $pages = array_chunk($wrapped, 58);
-    if (!$pages) $pages = [['No data recorded.']];
+    $pages = array_chunk($wrapped, 33);
+    if (!$pages) $pages = [[['No data recorded.', 'text']]];
 
     if ($watermarkOverride && !empty($watermarkOverride['data']) && !empty($watermarkOverride['size'])) {
         $watermarkData = $watermarkOverride['data'];
@@ -96,10 +100,11 @@ function output_table_pdf(string $filename, string $title, array $summaryLines, 
                 $wmDrawWidth, $wmDrawHeight, $wmX, $wmY
             );
         }
-        $content .= "BT\n/FB 12 Tf\n30 565 Td\n13 TL\n";
-        foreach ($pageLines as $lineIndex => $line) {
-            $font = $lineIndex === 0 ? '/FB 12 Tf' : '/F1 8 Tf';
-            $content .= "{$font}\n(" . table_pdf_escape((string)$line) . ") Tj\nT*\n";
+        $content .= "BT\n/FB 16 Tf\n30 560 Td\n16 TL\n";
+        foreach ($pageLines as $lineIndex => [$line, $style]) {
+            $font = $style === 'title' ? '/FB 16 Tf' : ($style === 'bold' ? '/FB 10.5 Tf' : '/F1 10.5 Tf');
+            $leading = $style === 'title' ? 24 : 16;
+            $content .= "{$font}\n{$leading} TL\n(" . table_pdf_escape($line) . ") Tj\nT*\n";
         }
         $content .= "ET\n";
 

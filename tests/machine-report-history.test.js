@@ -59,3 +59,7 @@ test('V1003 table PDFs use readable 10.5pt text',()=>{
  const php=fs.readFileSync('backend/api/table_pdf_helper.php','utf8');
  assert.match(php,/\/F1 10\.5 Tf/);assert.doesNotMatch(php,/\/F1 8 Tf/);
 });
+test('V1004 Job Card Process page keeps the role sidebar (loads theme-manager)',()=>{
+ const s=fs.readFileSync('frontend/concept-dashboards/11-workshop-manager/job-card-process.html','utf8');
+ assert.match(s,/\/theme-manager\.js/);
+});

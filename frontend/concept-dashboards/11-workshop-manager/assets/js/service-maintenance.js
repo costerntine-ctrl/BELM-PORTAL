@@ -42,10 +42,19 @@
   }
   function renderReport(data){
     customers=data.customers||customers; fillCustomers();
-    const labels={maintenance:'Maintenance Report',breakdown:'Breakdown Case Report',lube:'Lube Use Report'};
+    const labels={maintenance:'Maintenance Report',breakdown:'Breakdown Case Report',lube:'Machinery Cost Report'};
     reportTitle.textContent=labels[reportType]||'Service & Maintenance Report';
     reportStatus.textContent=`${data.total||0} record(s) · ${data.customerType==='ALL'?'All customer types':String(data.customerType||'').replaceAll('_',' ')} · ${data.generatedAt?new Date(data.generatedAt).toLocaleString():''}`;
     const rows=data.rows||[];
+    if(reportType==='lube'){
+      window.__mcRows=rows;
+      const K=[['spares','Spares'],['filters','Filters'],['fuel','Fuel'],['engineOil','Engine oil'],['hydraulicOil','Hydraulic oil'],['coolant','Coolant'],['other','Other']];
+      const num=v=>Number(v||0).toLocaleString('en-TZ',{maximumFractionDigits:0});
+      const tot={};K.forEach(k=>tot[k[0]]=0);let grand=0;
+      const cell=(b)=>b&&b.cost?`<strong>${num(b.cost)}</strong>${b.qty?`<div class="vr-sub">${num(b.qty)}${b.unit?' '+esc(b.unit):''}</div>`:''}`:'—';
+      reportTable.innerHTML=rows.length?`<table class="sm-table"><thead><tr><th>Customer</th><th>Machine</th><th>Fleet</th>${K.map(k=>`<th>${k[1]}</th>`).join('')}<th>Total (TZS)</th><th>Details</th></tr></thead><tbody>${rows.map((r,i)=>{K.forEach(k=>tot[k[0]]+=Number((r.buckets[k[0]]||{}).cost||0));grand+=Number(r.totalCost||0);return `<tr><td><strong>${esc(r.customer||'—')}</strong><br><span class="pill ${r.customerType==='PERMANENT'?'permanent':'non'}">${r.customerType==='PERMANENT'?'Permanent':'Non-Permanent'}</span></td><td>${esc(r.machine||'—')}</td><td>${esc(r.fleetNumber||'—')}</td>${K.map(k=>`<td>${cell(r.buckets[k[0]])}</td>`).join('')}<td><strong>${num(r.totalCost)}</strong></td><td><button type="button" class="vr-btn" data-mc="${i}">View</button></td></tr>`}).join('')}<tr><td colspan="3"><strong>TOTAL</strong></td>${K.map(k=>`<td><strong>${num(tot[k[0]])}</strong></td>`).join('')}<td><strong>${num(grand)}</strong></td><td></td></tr></tbody></table>`:'<div style="padding:18px">No machinery cost records found for this filter.</div>';
+      return;
+    }
     reportTable.innerHTML=rows.length?`<table class="sm-table"><thead><tr><th>Date</th><th>Customer</th><th>Type</th><th>Machine</th><th>Fleet</th><th>Details</th><th>Status</th><th>Recorded By</th><th>Cost</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.date||'—')}</td><td><strong>${esc(r.customer||'—')}</strong><br><span class="pill ${r.customerType==='PERMANENT'?'permanent':'non'}">${r.customerType==='PERMANENT'?'Permanent':'Non-Permanent'}</span></td><td>${esc(r.serviceType||'—')}</td><td>${esc(r.machine||'—')}</td><td>${esc(r.fleetNumber||'—')}</td><td>${reportType==='maintenance'?`<button type="button" class="vr-btn" data-vr="${esc(r.id||'')}" data-vr-machine="${esc(r.machineId||'')}" data-vr-date="${esc(r.date||'')}">View Report</button>${r.details?`<div class="vr-sub">${esc(r.details)}</div>`:''}`:esc(r.details||'—')}</td><td><span class="pill ${String(r.status||'').toUpperCase()==='COMPLETED'?'done':'open'}">${esc(r.status||'—')}</span></td><td>${esc(r.recordedBy||'—')}</td><td>${r.cost!=null?money(r.cost):'—'}</td></tr>`).join('')}</tbody></table>`:'<div style="padding:18px">No records found for this filter.</div>';
   }
   async function loadReport(){
@@ -110,6 +119,14 @@
       ov.querySelector('[data-a=csv]').onclick=()=>downloadAuthenticated(qs()+'&action=export&format=csv',`BELM-maintenance-report-${String(d.date||'').slice(0,10)}.csv`).catch(e=>alert(e.message));
       ov.querySelector('[data-a=print]').onclick=()=>window.BelmRecordFiles.download('/api/workshop-service-maintenance'+qs()+'&action=export&format=pdf',token,'BELM-maintenance-report.pdf',true).catch(e=>alert(e.message));
     }
+    reportTable.addEventListener('click',e=>{
+      const b=e.target.closest('[data-mc]');if(!b)return;
+      const r=(window.__mcRows||[])[Number(b.dataset.mc)];if(!r)return;
+      const G={spares:'Spares',filters:'Filters',fuel:'Fuel',engineOil:'Engine oil',hydraulicOil:'Hydraulic oil',coolant:'Coolant',other:'Other'};
+      const num=v=>Number(v||0).toLocaleString('en-TZ',{maximumFractionDigits:0});
+      ov.innerHTML='<div class="vr-box"><div class="vr-top"><h3>Machinery Cost - '+esc(r.machine)+(r.fleetNumber?' · '+esc(r.fleetNumber):'')+'</h3><div class="vr-act"><button class="x" data-a="close">Close</button></div></div><div class="vr-sub">'+esc(r.customer)+' · Total TZS '+num(r.totalCost)+'</div><table class="vr-tbl" style="margin-top:10px"><thead><tr><th>Date</th><th>Group</th><th>Description</th><th>Qty</th><th>Cost (TZS)</th><th>By</th></tr></thead><tbody>'+(r.entries||[]).map(x=>`<tr><td>${esc(String(x.date||'').slice(0,10))}</td><td>${esc(G[x.group]||x.group)}</td><td>${esc(x.description)}</td><td>${x.quantity!=null?num(x.quantity)+(x.unit?' '+esc(x.unit):''):''}</td><td>${num(x.cost)}</td><td>${esc(x.recordedBy||'')}</td></tr>`).join('')+'</tbody></table></div>';
+      ov.classList.add('on');ov.querySelector('[data-a=close]').onclick=close;
+    });
     reportTable.addEventListener('click',async e=>{
       const b=e.target.closest('[data-vr]');if(!b)return;
       cur={id:b.dataset.vr,machineId:b.dataset.vrMachine,date:b.dataset.vrDate};
@@ -119,7 +136,7 @@
   })();
 
   if(reportPage){
-    const labels={maintenance:'Maintenance Report',breakdown:'Breakdown Case Report',lube:'Lube Use Report'};
+    const labels={maintenance:'Maintenance Report',breakdown:'Breakdown Case Report',lube:'Machinery Cost Report'};
     $('pageReportTitle').textContent=labels[reportType];
     document.title=labels[reportType]+' — BELM Workshop Manager';
     customerFilter.dataset.initial=routeParams.get('customerId')||'';

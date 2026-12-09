@@ -87,6 +87,18 @@ function wsm_date_in_range(?string $value, ?string $from, ?string $to): bool {
     return true;
 }
 
+const WSM_COST_BUCKETS = ['spares','filters','fuel','engineOil','hydraulicOil','coolant','other'];
+function wsm_cost_bucket(string $category, string $description): string {
+    $c = strtoupper(trim($category)); $d = strtolower($description);
+    if (preg_match('/filter/', $d)) return 'filters';
+    if ($c === 'SPARE_PART' || $c === 'SPARE' || $c === 'SPARES') return 'spares';
+    if (preg_match('/coolant|antifreeze|anti-freeze|radiator/', $d)) return 'coolant';
+    if (preg_match('/hydraulic|hyd\.? ?oil/', $d)) return 'hydraulicOil';
+    if ($c === 'FUEL' || preg_match('/\bdiesel\b|\bfuel\b/', $d)) return 'fuel';
+    if (preg_match('/grease|gear oil|transmission/', $d) || $c === 'GREASE') return 'other';
+    if (in_array($c, ['OIL','OIL_LUBS','LUBE','LUBRICANT','LUBRICANTS'], true) || preg_match('/engine oil|motor oil|\b\d{1,2}w-?\d{2}\b/', $d)) return 'engineOil';
+    return 'other';
+}
 function wsm_report_payload(PDO $pdo): array {
     $reportType = strtolower(trim((string)($_GET['reportType'] ?? 'maintenance')));
     if (!in_array($reportType, ['maintenance','breakdown','lube'], true)) $reportType = 'maintenance';
@@ -169,32 +181,43 @@ function wsm_report_payload(PDO $pdo): array {
     }
 
     if ($reportType === 'lube') {
+        // V973: Machinery Cost Report - every cost a machine consumed, grouped per machine
+        // into Spares / Filters / Fuel / Engine oil / Hydraulic oil / Coolant (+ Other).
         if (wsm_table_exists($pdo, 'usage_logs')) {
             $params = [];
-            $sql = "SELECT u.id,u.customer_id,u.machine_id,u.date,u.category,u.description,u.quantity,u.unit,u.unit_price,u.cost,u.logged_by,u.created_at,
+            $sql = "SELECT u.id,u.customer_id,u.machine_id,u.date,u.category,u.description,u.quantity,u.unit,u.unit_price,u.cost,u.logged_by,
                            c.name AS customer_name,m.brand,m.model,m.machine_type,m.fleet_number,m.serial_number,m.reg_number
                     FROM usage_logs u
                     JOIN customers c ON c.id=u.customer_id
                     JOIN machines m ON m.id=u.machine_id
-                    WHERE c.deleted_at IS NULL AND m.deleted_at IS NULL
-                      AND UPPER(COALESCE(u.category,'')) IN ('OIL','OIL_LUBS','LUBE','LUBRICANT','LUBRICANTS','GREASE')";
+                    WHERE c.deleted_at IS NULL AND m.deleted_at IS NULL";
             $sql .= wsm_in_clause($customerIds, $params, 'u.customer_id');
             if ($from !== null) { $sql .= ' AND u.date >= ?'; $params[] = $from; }
             if ($to !== null) { $sql .= ' AND u.date <= ?'; $params[] = $to; }
             $sql .= ' ORDER BY u.date DESC,u.created_at DESC';
             $stmt = $pdo->prepare($sql); $stmt->execute($params);
+            $byMachine = [];
             foreach ($stmt->fetchAll() as $row) {
+                $mid = (string)$row['machine_id'];
                 $customer = $customerMap[(string)$row['customer_id']] ?? ['name'=>$row['customer_name'],'customerType'=>'NON_PERMANENT'];
-                $qty = $row['quantity'] !== null ? (float)$row['quantity'] : null;
-                $unit = trim((string)($row['unit'] ?? ''));
-                $rows[] = [
-                    'id'=>(string)$row['id'],'date'=>(string)$row['date'],'customerId'=>(string)$row['customer_id'],'customer'=>(string)$customer['name'],'customerType'=>(string)$customer['customerType'],
-                    'machineId'=>(string)$row['machine_id'],'machine'=>wsm_machine_label($row),'fleetNumber'=>(string)($row['fleet_number'] ?? ''),'serialNumber'=>(string)($row['serial_number'] ?? ''),
-                    'serviceType'=>(string)($row['category'] ?: 'LUBE'),'hourMeter'=>null,'recordedBy'=>(string)($row['logged_by'] ?? 'Not recorded'),
-                    'details'=>trim((string)$row['description'] . ($qty !== null ? ' · ' . rtrim(rtrim(number_format($qty,2,'.',''),'0'),'.') . ($unit !== '' ? ' '.$unit : '') : '')),
-                    'status'=>'RECORDED','quantity'=>$qty,'unit'=>$unit,'unitPrice'=>(float)($row['unit_price'] ?? 0),'cost'=>(float)($row['cost'] ?? 0),
-                ];
+                if (!isset($byMachine[$mid])) {
+                    $byMachine[$mid] = [
+                        'id'=>$mid,'machineId'=>$mid,'customerId'=>(string)$row['customer_id'],'customer'=>(string)$customer['name'],'customerType'=>(string)$customer['customerType'],
+                        'machine'=>wsm_machine_label($row),'fleetNumber'=>(string)($row['fleet_number'] ?? ''),'serialNumber'=>(string)($row['serial_number'] ?? ''),
+                        'buckets'=>array_fill_keys(WSM_COST_BUCKETS, ['cost'=>0.0,'qty'=>0.0,'unit'=>'']),'totalCost'=>0.0,'entries'=>[],
+                        'date'=>(string)$row['date'],'serviceType'=>'Machinery Cost','recordedBy'=>'','status'=>'RECORDED',
+                    ];
+                }
+                $bk = wsm_cost_bucket((string)($row['category'] ?? ''), (string)($row['description'] ?? ''));
+                $cost = (float)($row['cost'] ?? 0); $qty = $row['quantity'] !== null ? (float)$row['quantity'] : 0.0; $unit = trim((string)($row['unit'] ?? ''));
+                $byMachine[$mid]['buckets'][$bk]['cost'] += $cost;
+                $byMachine[$mid]['buckets'][$bk]['qty'] += $qty;
+                if ($unit !== '' && $byMachine[$mid]['buckets'][$bk]['unit'] === '') $byMachine[$mid]['buckets'][$bk]['unit'] = $unit;
+                $byMachine[$mid]['totalCost'] += $cost;
+                $byMachine[$mid]['entries'][] = ['date'=>(string)$row['date'],'group'=>$bk,'category'=>(string)($row['category'] ?? ''),'description'=>(string)($row['description'] ?? ''),'quantity'=>$row['quantity'] !== null ? (float)$row['quantity'] : null,'unit'=>$unit,'cost'=>$cost,'recordedBy'=>(string)($row['logged_by'] ?? '')];
             }
+            foreach ($byMachine as $m) { $m['cost'] = $m['totalCost']; $m['details'] = 'Total cost ' . number_format($m['totalCost'], 0); $rows[] = $m; }
+            usort($rows, static fn(array $a, array $b): int => $b['totalCost'] <=> $a['totalCost']);
         }
     }
 
@@ -214,7 +237,7 @@ function wsm_csv_cell($value): string {
 }
 
 function wsm_output_report_export(array $data, string $format): void {
-    $typeLabels = ['maintenance'=>'Maintenance Report','breakdown'=>'Breakdown Case Report','lube'=>'Lube Use Report'];
+    $typeLabels = ['maintenance'=>'Maintenance Report','breakdown'=>'Breakdown Case Report','lube'=>'Machinery Cost Report'];
     $title = $typeLabels[$data['reportType']] ?? 'Service & Maintenance Report';
     $customerLabel = 'All customers';
     if ($data['customerId'] !== '') {
@@ -222,6 +245,28 @@ function wsm_output_report_export(array $data, string $format): void {
     }
     if ($data['customerType'] !== 'ALL') $customerLabel .= ' · ' . str_replace('_',' ', $data['customerType']);
     $period = ($data['from'] ?: 'Beginning') . ' to ' . ($data['to'] ?: 'Today');
+    if (($data['reportType'] ?? '') === 'lube') {
+        $heads = ['Customer','Machine','Fleet No.','Spares','Filters','Fuel','Engine oil','Hydraulic oil','Coolant','Other','Total cost (TZS)'];
+        $line = static function(array $r): array { $o = [(string)$r['customer'],(string)$r['machine'],(string)$r['fleetNumber']]; foreach (WSM_COST_BUCKETS as $k) $o[] = round((float)$r['buckets'][$k]['cost']); $o[] = round((float)$r['totalCost']); return $o; };
+        $tot = array_fill_keys(WSM_COST_BUCKETS, 0.0); $grand = 0.0;
+        foreach ($data['rows'] as $r) { foreach (WSM_COST_BUCKETS as $k) $tot[$k] += (float)$r['buckets'][$k]['cost']; $grand += (float)$r['totalCost']; }
+        $totLine = ['TOTAL','',''];
+        foreach (WSM_COST_BUCKETS as $k) $totLine[] = round($tot[$k]); $totLine[] = round($grand);
+        if ($format === 'csv') {
+            header('Content-Type: text/csv; charset=utf-8');
+            header('Content-Disposition: attachment; filename="BELM-machinery-cost-report.csv"');
+            echo implode(',', array_map('wsm_csv_cell', $heads)) . "\r\n";
+            foreach ($data['rows'] as $r) echo implode(',', array_map('wsm_csv_cell', $line($r))) . "\r\n";
+            echo implode(',', array_map('wsm_csv_cell', $totLine)) . "\r\n";
+            exit;
+        }
+        $pdfRows = [['MACHINE','SPARES','FILTERS','FUEL','ENG OIL','HYD OIL','COOLANT','OTHER','TOTAL']];
+        $n = static fn($v) => number_format((float)$v, 0);
+        foreach ($data['rows'] as $r) { $x = [trim($r['machine'].' '.($r['fleetNumber'] !== '' ? '#'.$r['fleetNumber'] : '').' ('.$r['customer'].')')]; foreach (WSM_COST_BUCKETS as $k) $x[] = $n($r['buckets'][$k]['cost']); $x[] = $n($r['totalCost']); $pdfRows[] = $x; }
+        $x = ['TOTAL']; foreach (WSM_COST_BUCKETS as $k) $x[] = $n($tot[$k]); $x[] = $n($grand); $pdfRows[] = $x;
+        output_table_pdf('BELM-machinery-cost-report.pdf', $title, ['Customer: '.$customerLabel,'Period: '.$period,'Machines: '.count($data['rows']),'Amounts in TZS','Generated: '.date('d/m/Y H:i')], $pdfRows);
+        exit;
+    }
     if ($format === 'csv') {
         header('Content-Type: text/csv; charset=utf-8');
         header('Content-Disposition: attachment; filename="BELM-' . $data['reportType'] . '-report.csv"');

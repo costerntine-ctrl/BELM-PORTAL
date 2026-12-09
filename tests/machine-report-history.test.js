@@ -11,3 +11,8 @@ test('V993 history page lists all reports oldest-first with Extract Report, prin
  assert.match(page,/window\.print\(\)/);assert.match(page,/Download CSV/);
  assert.match(page,/@media print/);
 });
+test('V994 Checked Reports loads fast: parallel + summary-only list',()=>{
+ assert.match(list,/pool\(jobs,8/);assert.match(list,/\?summary=1/);
+ const php=fs.readFileSync('backend/api/checklist_reports.php','utf8');
+ assert.match(php,/\$summaryOnly = \(string\)\(\$_GET\['summary'\]/);
+});

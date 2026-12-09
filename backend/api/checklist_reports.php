@@ -1140,7 +1140,9 @@ if ($method === 'GET' && $action === 'for-machine') {
     $stmt = db()->prepare($sql);
     $stmt->execute($params);
     $reports = $stmt->fetchAll();
+    $summaryOnly = (string)($_GET['summary'] ?? '') === '1';
     foreach ($reports as &$r) {
+        if ($summaryOnly) { $r = checklist_report_api_view($r, $machine, $user); continue; }
         $stmt2 = db()->prepare(
             'SELECT ca.id, ? AS report_id, cti.id AS template_item_id,
                     cti.label, COALESCE(ca.value, \'\') AS value,

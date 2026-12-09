@@ -19,7 +19,7 @@
    ['print','pdf','csv'].forEach(action=>$('list').querySelectorAll('[data-record-'+action+']').forEach(button=>button.addEventListener('click',async()=>{
      const id=button.dataset['record'+action[0].toUpperCase()+action.slice(1)];
      try{
-       if(action==='csv'){const data=rows.find(row=>String(row.id)===String(id));if(!data)throw Error('Report not found.');window.BelmRecordFiles.csv(data,'Checklist-Report-'+id+'.csv');}
+       if(action==='csv'){const data=rows.find(row=>String(row.id)===String(id));if(!data)throw Error('Report not found.');const full=await api('/checklist-reports/machine/'+encodeURIComponent(data.machineId));const one=(Array.isArray(full)?full:[]).find(x=>String(x.id)===String(id))||data;window.BelmRecordFiles.csv({...one,customerName:data.customerName,machineName:data.machineName},'Checklist-Report-'+id+'.csv');}
        else await window.BelmRecordFiles.download('/api/checklist-reports/'+encodeURIComponent(id)+'/pdf',token,'Checklist-Report-'+id+'.pdf',action==='print');
      }catch(error){alert(error.message);}
    })));
@@ -29,24 +29,29 @@
    }));
  }
  async function load(){
-   $('summary').textContent='Loading checked reports…';$('list').innerHTML='';
+   $('summary').textContent='Loading checked reports…';$('list').innerHTML='';rows=[];
    try{
      const customers=await api('/customers');
-     const found=[];const machines=[];
-     for(const c of (Array.isArray(customers)?customers:[])){
-       let detail;try{detail=await api(`/customers/${encodeURIComponent(c.id)}`)}catch(_){continue;}
-       const list=Array.isArray(detail?.machines)?detail.machines:[];
-       for(const m of list){
-         machines.push({id:m.id,label:`${c.name||'Customer'} — ${machineLabel(m)}`});
-         try{
-           const reports=await api(`/checklist-reports/machine/${encodeURIComponent(m.id)}`);
-           for(const r of (Array.isArray(reports)?reports:[])) found.push({...r,customerName:r.customerName||c.name||'Customer',machineName:machineLabel(m),machineId:m.id});
-         }catch(_){/* privacy/no-access records stay hidden */}
-       }
-     }
-     rows=found.sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+     const machines=[];const jobs=[];
+     const cl=Array.isArray(customers)?customers:[];
+     // customers' machines in parallel (6 at a time), then reports in parallel; list fills as data arrives
+     async function pool(items,n,fn){let i=0;await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{while(i<items.length){const it=items[i++];try{await fn(it)}catch(_){}}}))}
+     let done=0,total=0,tick=0;
+     const refresh=()=>{rows.sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));render();$('summary').textContent=$('summary').textContent+(done<total?` — loading ${done}/${total} machines…`:'')};
+     await pool(cl,6,async c=>{
+       const detail=await api(`/customers/${encodeURIComponent(c.id)}`);
+       (Array.isArray(detail?.machines)?detail.machines:[]).forEach(m=>{machines.push({id:m.id,label:`${c.name||'Customer'} — ${machineLabel(m)}`});jobs.push({c,m})});
+     });
+     total=jobs.length;
      $('machine').innerHTML='<option value="">All machines</option>'+machines.map(m=>`<option value="${esc(m.id)}">${esc(m.label)}</option>`).join('');
-     render();
+     await pool(jobs,8,async({c,m})=>{
+       try{
+         const reports=await api(`/checklist-reports/machine/${encodeURIComponent(m.id)}?summary=1`);
+         for(const r of (Array.isArray(reports)?reports:[])) rows.push({...r,customerName:r.customerName||c.name||'Customer',machineName:machineLabel(m),machineId:m.id});
+       }catch(_){/* privacy/no-access records stay hidden */}
+       done++;if(++tick%4===0||done===total)refresh();
+     });
+     done=total;refresh();
    }catch(e){$('summary').textContent='Could not load checked reports.';$('list').innerHTML=`<div class="empty">${esc(e.message)}</div>`;}
  }
  ['from','to','machine','status'].forEach(id=>$(id).addEventListener('change',render));

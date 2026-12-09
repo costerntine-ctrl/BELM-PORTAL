@@ -193,6 +193,7 @@ switch($resource){
     case 'workshop-schedule': dispatch('workshop_schedule.php');
     case 'machine-requisitions': dispatch('machine_requisitions.php');
     case 'operator-basic-check': dispatch('operator_basic_check.php');
+    case 'store-overview': dispatch('store_overview.php');
     case 'malfunction-reports': dispatch('malfunction_reports.php',['action'=>$segments[1]??'']);
     case 'breakdown-workflow': dispatch('breakdown_workflow.php',['action'=>$segments[1]??'','id'=>$segments[2]??'']);
     case 'belm-procurement': dispatch('belm_procurement.php',['id'=>$segments[1]??'']);

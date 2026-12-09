@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Store — BELM</title>
+<link rel="stylesheet" href="/theme-global.css?v=917-unified">
+<link rel="stylesheet" href="/belm-standard-theme.css?v=990-store">
+<script src="/theme-manager.js?v=917-unified"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 Inter,system-ui,Arial,sans-serif}
+.ms-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 20px;background:linear-gradient(90deg,#0a2a63,#184ca7);border-bottom:4px solid #ffe400;color:#fff}
+.ms-top b{font-size:16px;letter-spacing:.03em}.ms-top small{display:block;color:#cfe0fb}.ms-sp{flex:1}
+.ms-btn{border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;border-radius:10px;padding:9px 14px;font-weight:800;cursor:pointer;text-decoration:none;font-size:13px}
+.ms-btn.y{background:#ffe400;border-color:#ffe400;color:#0a2a63}
+.ms-wrap{max-width:1250px;margin:0 auto;padding:18px 16px 60px}
+.ms-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.ms-card{background:var(--bs-card);border:1px solid var(--bs-line);border-left:5px solid #184ca7;border-radius:14px;padding:12px 14px;box-shadow:var(--bs-shadow);cursor:pointer}
+.ms-card.low{border-left-color:#e9a61a}.ms-card.out{border-left-color:#d64545}.ms-card.ok{border-left-color:#12a150}
+.ms-card small{display:block;color:var(--bs-muted);font-weight:800;font-size:10px;letter-spacing:.06em;text-transform:uppercase}.ms-card b{font-size:26px}
+.ms-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.ms-tab{border:1px solid var(--bs-line);background:var(--bs-card);color:var(--bs-text);border-radius:999px;padding:8px 16px;font-weight:800;cursor:pointer}.ms-tab.on{background:#184ca7;color:#fff;border-color:#184ca7}
+.ms-bar input[type=search]{flex:1;min-width:220px;padding:10px 14px;border-radius:10px;border:1px solid var(--bs-line);background:var(--bs-input);color:var(--bs-text);font:inherit}
+.ms-tw{background:var(--bs-card);border:1px solid var(--bs-line);border-radius:14px;overflow:auto;box-shadow:var(--bs-shadow)}
+table{width:100%;border-collapse:collapse;min-width:820px}th,td{padding:10px 12px;border-bottom:1px solid var(--bs-line);text-align:left;white-space:nowrap}
+th{font-size:11px;text-transform:uppercase;color:var(--bs-muted);letter-spacing:.05em;position:sticky;top:0;background:var(--bs-card)}td.n,th.n{text-align:right}
+td b{font-weight:800}.nm{white-space:normal;min-width:200px}.nm small{display:block;color:var(--bs-muted)}
+.pill{display:inline-block;padding:3px 11px;border-radius:99px;font-size:11px;font-weight:900}
+.pill.OK{background:#0b8a3e;color:#fff}.pill.LOW{background:#f5a623;color:#2a1a00}.pill.OUT{background:#d62f22;color:#fff}
+tr.LOW td{background:rgba(245,166,35,.08)}tr.OUT td{background:rgba(214,47,34,.08)}
+.bal{font-weight:900;font-size:15px}.empty{padding:36px;text-align:center;color:var(--bs-muted)}
+.ms-note{margin-top:10px;color:var(--bs-muted);font-size:12px}
+@media print{.ms-top .ms-btn,.ms-bar{display:none}}
+</style></head><body>
+<header class="ms-top"><div><b>MY STORE</b><small id="msSide">Spares &amp; lubricants · read only</small></div><span class="ms-sp"></span>
+<button class="ms-btn" id="msRefresh" type="button">↻ Refresh</button><button class="ms-btn" id="msCsv" type="button">CSV</button><button class="ms-btn" id="msPrint" type="button">Print / PDF</button>
+<a class="ms-btn y" id="msKeeper" href="/concept-dashboards/06-storekeeper/?inventory=1" target="_blank" rel="noopener">Open Store Keeper ↗</a></header>
+<main class="ms-wrap">
+<div class="ms-cards" id="msCards"></div>
+<div class="ms-bar"><button class="ms-tab on" data-g="">All</button><button class="ms-tab" data-g="SPARES">Spares</button><button class="ms-tab" data-g="LUBES">Lubes &amp; Fluids</button>
+<button class="ms-tab" data-s="LOW">Low stock</button><button class="ms-tab" data-s="OUT">Out of stock</button><input id="msQ" type="search" placeholder="Search part number, name, size…"></div>
+<div class="ms-tw"><table><thead><tr><th>Part No.</th><th>Item</th><th>Size</th><th class="n">Received</th><th class="n">Used</th><th class="n">Balance</th><th class="n">Reorder at</th><th>Status</th></tr></thead><tbody id="msBody"><tr><td colspan="8" class="empty">Loading…</td></tr></tbody></table></div>
+<p class="ms-note">Balance = what is in the store now. Used = total issued out. Items at or below the reorder level show as LOW.</p>
+</main>
+<script>
+(function(){
+var key=localStorage.getItem('belm_active_account_type')==='customer'?'belm_customer_token':'belm_admin_token';
+var token=localStorage.getItem(key)||localStorage.getItem('belm_admin_token')||localStorage.getItem('belm_customer_token')||localStorage.getItem('belm_tech_token')||'';
+if(!token){location.replace('/login');return}
+var $=function(i){return document.getElementById(i)},items=[],g='',s='';
+function esc(v){return String(v==null?'':v).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function n(v){v=Number(v||0);return Number.isInteger(v)?String(v):v.toFixed(2).replace(/0+$/,'').replace(/\.$/,'')}
+function load(){fetch('/api/store-overview',{cache:'no-store',headers:{Authorization:'Bearer '+token}}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Request failed');return j})}).then(function(d){
+ items=d.items||[];var m=d.summary||{};
+ if(d.side==='CUSTOMER'){$('msSide').textContent='Company store · spares & lubricants · read only';$('msKeeper').href='/customer-store-dashboard/'}
+ $('msCards').innerHTML='<div class="ms-card" data-c=""><small>All items</small><b>'+m.items+'</b></div><div class="ms-card ok" data-c="SPARES"><small>Spares</small><b>'+m.spares+'</b></div><div class="ms-card ok" data-c="LUBES"><small>Lubes &amp; fluids</small><b>'+m.lubes+'</b></div><div class="ms-card low" data-cs="LOW"><small>Low stock</small><b>'+m.low+'</b></div><div class="ms-card out" data-cs="OUT"><small>Out of stock</small><b>'+m.out+'</b></div>';
+ render()}).catch(function(e){if(/401|authenticated/i.test(e.message)){location.replace('/login');return}$('msBody').innerHTML='<tr><td colspan="8" class="empty">'+esc(e.message)+'</td></tr>'})}
+function view(){var q=$('msQ').value.trim().toLowerCase();return items.filter(function(i){return(!g||i.group===g)&&(!s||i.status===s)&&(!q||[i.partNumber,i.name,i.category,i.size].join(' ').toLowerCase().indexOf(q)>=0)})}
+function render(){var v=view();$('msBody').innerHTML=v.length?v.map(function(i){return '<tr class="'+i.status+'"><td><b>'+esc(i.partNumber||'—')+'</b></td><td class="nm">'+esc(i.name)+(i.category?'<small>'+esc(i.category)+'</small>':'')+'</td><td>'+esc(i.size||'—')+'</td><td class="n">'+n(i.received)+' '+esc(i.unit)+'</td><td class="n">'+n(i.used)+' '+esc(i.unit)+'</td><td class="n bal">'+n(i.balance)+' '+esc(i.unit)+'</td><td class="n">'+n(i.reorder)+'</td><td><span class="pill '+i.status+'">'+(i.status==='OK'?'IN STOCK':i.status==='LOW'?'LOW STOCK':'OUT')+'</span></td></tr>'}).join(''):'<tr><td colspan="8" class="empty">No items match.</td></tr>'}
+document.querySelector('.ms-bar').addEventListener('click',function(e){var b=e.target.closest('.ms-tab');if(!b)return;if(b.hasAttribute('data-g')){g=b.getAttribute('data-g');s=''}else{s=(s===b.getAttribute('data-s'))?'':b.getAttribute('data-s')}
+ [].forEach.call(document.querySelectorAll('.ms-tab'),function(t){t.classList.toggle('on',t.hasAttribute('data-g')?(!s&&t.getAttribute('data-g')===g):t.getAttribute('data-s')===s)});render()});
+$('msCards').addEventListener('click',function(e){var c=e.target.closest('.ms-card');if(!c)return;if(c.hasAttribute('data-cs')){s=c.getAttribute('data-cs')}else{g=c.getAttribute('data-c');s=''}
+ [].forEach.call(document.querySelectorAll('.ms-tab'),function(t){t.classList.toggle('on',t.hasAttribute('data-g')?(!s&&t.getAttribute('data-g')===g):t.getAttribute('data-s')===s)});render()});
+$('msQ').addEventListener('input',render);$('msRefresh').addEventListener('click',load);$('msPrint').addEventListener('click',function(){window.print()});
+$('msCsv').addEventListener('click',function(){var rows=[['Part No','Item','Category','Size','Received','Used','Balance','Reorder at','Status']].concat(view().map(function(i){return[i.partNumber,i.name,i.category,i.size,i.received,i.used,i.balance,i.reorder,i.status]}));
+ var csv=rows.map(function(r){return r.map(function(c){return '"'+String(c==null?'':c).replace(/"/g,'""')+'"'}).join(',')}).join('\r\n');var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='BELM-My-Store.csv';document.body.appendChild(a);a.click();a.remove()});
+load();
+})();
+</script></body></html>

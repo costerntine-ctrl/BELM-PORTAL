@@ -14,7 +14,7 @@
   let jobs=[],tab='active';
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
   const fmt=v=>{if(!v)return '—';const d=new Date(v);return Number.isNaN(d.getTime())?'—':d.toLocaleString([],{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})};
-  const human=v=>String(v||'').replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase());
+  const human=v=>String(v||'').toUpperCase()==='WORKSHOP_REVIEW'?'HOWD Reviewing (Head of Workshop Department)':String(v||'').replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase());
   const mapsUrl=locationText=>`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(String(locationText||'').trim())}`;
   function alertMsg(msg,error=false){const b=document.getElementById('alertBox');b.textContent=msg;b.className=`alert${error?' error':''}`;setTimeout(()=>b.classList.add('hidden'),5000)}
   async function api(path,opt={}){const r=await fetch(`/api/breakdown-workflow${path}`,{...opt,cache:'no-store',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`,...(opt.headers||{})}});const text=await r.text();let d=null;try{d=text?JSON.parse(text):null}catch{}if(!r.ok)throw new Error(d?.error||'Request failed.');return d}

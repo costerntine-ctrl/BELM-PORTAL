@@ -65,7 +65,7 @@ function ir_stage_group(string $stage, string $jobStatus, string $caseStatus): s
 
 function ir_stage_label(string $stage): string {
     return match ($stage) {
-        'WORKSHOP_REVIEW' => 'Workshop Review',
+        'WORKSHOP_REVIEW' => 'HOWD Reviewing (Head of Workshop Department)',
         'TECHNICIAN_ASSIGNMENT' => 'Technician Dispatch',
         'JOB_CARD_ASSIGNED' => 'Assigned',
         'DIAGNOSIS' => 'Diagnosis',

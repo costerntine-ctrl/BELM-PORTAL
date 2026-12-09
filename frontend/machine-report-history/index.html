@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Machine Report History — BELM</title>
+<link rel="stylesheet" href="/theme-global.css?v=917-unified">
+<link rel="stylesheet" href="/belm-standard-theme.css?v=991-calm">
+<script src="/theme-manager.js?v=917-unified"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 Inter,system-ui,Arial,sans-serif;background:var(--bs-bg);color:var(--bs-text)}
+.mh-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 20px;background:linear-gradient(90deg,#0a2a63,#184ca7);border-bottom:4px solid #ffe400;color:#fff}
+.mh-top b{font-size:16px;letter-spacing:.03em}.mh-top small{display:block;color:#cfe0fb}.mh-sp{flex:1}
+.mh-btn{border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;border-radius:10px;padding:9px 14px;font-weight:800;cursor:pointer;text-decoration:none;font-size:13px}
+.mh-btn.y{background:#ffe400;border-color:#ffe400;color:#0a2a63}
+.mh-wrap{max-width:1250px;margin:0 auto;padding:18px 16px 70px}
+.mh-hero{background:var(--bs-card);border:1px solid var(--bs-line);border-left:6px solid #184ca7;border-radius:14px;padding:16px 18px;box-shadow:var(--bs-shadow);margin-bottom:14px}
+.mh-hero p{margin:0;color:#184ca7;font-weight:900;font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+.mh-hero h1{margin:4px 0 2px;font-size:26px}.mh-hero span{color:var(--bs-muted)}
+.mh-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.mh-card{background:var(--bs-card);border:1px solid var(--bs-line);border-left:5px solid #184ca7;border-radius:14px;padding:12px 14px;box-shadow:var(--bs-shadow)}
+.mh-card small{display:block;color:var(--bs-muted);font-weight:800;font-size:10px;letter-spacing:.06em;text-transform:uppercase}.mh-card b{font-size:22px}
+.mh-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.mh-bar input,.mh-bar select{padding:10px 12px;border-radius:10px;border:1px solid var(--bs-line);background:var(--bs-input);color:var(--bs-text);font:inherit;min-height:42px}
+.mh-bar button{padding:10px 16px;border-radius:10px;border:0;background:#184ca7;color:#fff;font-weight:800;cursor:pointer;min-height:42px}
+.mh-tw{background:var(--bs-card);border:1px solid var(--bs-line);border-radius:14px;overflow:auto;box-shadow:var(--bs-shadow)}
+table{width:100%;border-collapse:collapse}th,td{padding:10px 12px;border-bottom:1px solid var(--bs-line);text-align:left;vertical-align:top}
+th{font-size:11px;text-transform:uppercase;color:var(--bs-muted);letter-spacing:.05em;background:var(--bs-card);position:sticky;top:0}
+td.nw{white-space:nowrap}
+.pill{display:inline-block;padding:3px 11px;border-radius:99px;font-size:11px;font-weight:900}
+.pill.GREEN{background:#d9f5e5;color:#0d6b37}.pill.YELLOW{background:#fff0c2;color:#8a5b00}.pill.RED{background:#fde0e0;color:#a42424}
+.fl{display:block;font-size:12px;color:var(--bs-muted)}.fl i{font-style:normal;font-weight:800}.fl i.RED{color:#d64545}.fl i.YELLOW{color:#b27800}
+.rb{border:1px solid var(--bs-line);background:var(--bs-input);color:var(--bs-text);border-radius:8px;padding:6px 10px;font-weight:800;cursor:pointer;margin-right:4px;font-size:12px}
+.rb.p{background:#ffe400;border-color:#ffe400;color:#0a2a63}
+.mh-empty{padding:34px;text-align:center;color:var(--bs-muted)}
+/* Extract view */
+#xr{display:none;position:fixed;inset:0;z-index:100000;background:var(--bs-bg);overflow:auto}
+#xr.on{display:block}
+.xr-bar{position:sticky;top:0;z-index:2;display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 16px;background:linear-gradient(90deg,#0a2a63,#184ca7);border-bottom:4px solid #ffe400;color:#fff}
+.xr-doc{max-width:1000px;margin:18px auto 60px;background:#fff;color:#111;padding:28px 30px;border:1px solid #cfd8e6;border-radius:10px}
+.xr-doc h1{margin:0;font-size:22px}.xr-doc h2{font-size:15px;margin:22px 0 6px;border-bottom:2px solid #184ca7;padding-bottom:4px}
+.xr-head{display:flex;justify-content:space-between;gap:14px;border-bottom:4px solid #ffe400;padding-bottom:10px;margin-bottom:12px}
+.xr-head small{color:#555}
+.xr-doc table{font-size:12px}.xr-doc th{background:#eef3fb;color:#333;position:static}.xr-doc td,.xr-doc th{border:1px solid #cfd8e6;padding:6px 8px}
+.xr-sum{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0;font-size:13px}.xr-sum b{font-size:16px}
+.xr-rep{page-break-inside:avoid;margin-top:16px}.xr-rep+.xr-rep{page-break-before:auto}
+.xr-doc tr.RED td{background:#fde8e8}.xr-doc tr.YELLOW td{background:#fff6d6}
+@media(max-width:700px){.mh-wrap{padding:12px 8px 60px}.xr-doc{padding:14px}}
+@media print{
+ body>*:not(#xr){display:none!important}
+ #xr{position:static;display:block!important;background:#fff;overflow:visible}
+ .xr-bar{display:none!important}.xr-doc{margin:0;border:0;padding:0;max-width:none}
+ .xr-rep{page-break-before:always}.xr-rep.first{page-break-before:avoid}
+ .xr-doc *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style></head><body>
+<div class="mh-top"><div><b>BELM OPERATIONS PORTAL</b><small>Machine Report History</small></div><span class="mh-sp"></span>
+ <a class="mh-btn" id="mhBack" href="/coordinator/general-report/checklist-report/">← Checked Reports</a>
+ <button class="mh-btn y" id="mhExtract" type="button">⬇ Extract Report</button></div>
+<div class="mh-wrap">
+ <section class="mh-hero"><p>Report history · day one to last day</p><h1 id="mhTitle">Loading…</h1><span id="mhSub"></span></section>
+ <section class="mh-cards" id="mhCards"></section>
+ <section class="mh-bar"><input type="date" id="mhFrom" aria-label="From"><input type="date" id="mhTo" aria-label="To">
+  <select id="mhStatus"><option value="">All status</option><option>GREEN</option><option>YELLOW</option><option>RED</option></select>
+  <select id="mhOrder"><option value="asc">Oldest first (day one → last)</option><option value="desc">Newest first</option></select>
+  <button id="mhClear" type="button">Reset</button><span id="mhCount" style="color:var(--bs-muted)"></span></section>
+ <section class="mh-tw"><table><thead><tr><th>#</th><th>Date</th><th>Checklist No.</th><th>Technician</th><th>Hour meter</th><th>Status</th><th>Findings</th><th>Actions</th></tr></thead><tbody id="mhRows"></tbody></table><div class="mh-empty" id="mhEmpty" style="display:none">No reports for this selection.</div></section>
+</div>
+<div id="xr"><div class="xr-bar"><b id="xrTitle">Extract Report</b><span class="mh-sp"></span>
+ <button class="mh-btn y" id="xrPrint" type="button">🖨 Print / Save as PDF</button><button class="mh-btn" id="xrCsv" type="button">Download CSV</button><button class="mh-btn" id="xrClose" type="button">✕ Close</button></div>
+ <div class="xr-doc" id="xrDoc"></div></div>
+<script>
+(()=>{'use strict';
+const q=new URLSearchParams(location.search),machineId=q.get('machineId')||'',focusId=q.get('reportId')||'';
+const token=localStorage.getItem('belm_admin_token')||localStorage.getItem('belm_tech_token')||'';
+if(!token){location.replace('/login');return}
+const $=id=>document.getElementById(id);
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TZ='Africa/Dar_es_Salaam';
+const dt=v=>{const d=new Date(v);return isNaN(d)?String(v||'-'):d.toLocaleString('en-GB',{timeZone:TZ,hour12:false})};
+const dOnly=v=>{const d=new Date(v);if(isNaN(d))return String(v||'').slice(0,10);const p=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d),g=t=>p.find(x=>x.type===t).value;return g('year')+'-'+g('month')+'-'+g('day')};
+const st=r=>String(r.overallStatus||'GREEN').toUpperCase();
+const hm=r=>{const n=Number(r.hourMeterReading);return Number.isFinite(n)?n:null};
+let all=[],view=[],machine={};
+if(machineId&&(q.get('back')==='workshop'))$('mhBack').href='/concept-dashboards/11-workshop-manager/checklist-monitoring.html';
+$('mhBack').addEventListener('click',e=>{if(history.length>1&&document.referrer&&new URL(document.referrer).origin===location.origin){e.preventDefault();history.back()}});
+async function api(p){const r=await fetch('/api'+p,{cache:'no-store',headers:{Authorization:'Bearer '+token}});const t=await r.text();let d=null;try{d=t?JSON.parse(t):null}catch(_){}if(!r.ok)throw Error((d&&d.error)||'Request failed ('+r.status+').');return d}
+const flagged=r=>(r.answers||[]).filter(a=>{const s=String(a.safetyLevel||'GREEN').toUpperCase();return s==='RED'||s==='YELLOW'});
+function stats(rows){
+ const c={GREEN:0,YELLOW:0,RED:0};rows.forEach(r=>{c[st(r)]=(c[st(r)]||0)+1});
+ const asc=rows.slice().sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)));
+ const hs=asc.map(hm).filter(x=>x!==null);
+ return {n:rows.length,c,first:asc[0],last:asc[asc.length-1],hFirst:hs[0],hLast:hs[hs.length-1]};
+}
+function cards(){
+ const s=stats(all);
+ const items=[['Total reports',s.n],['First report',s.first?dOnly(s.first.createdAt):'-'],['Last report',s.last?dOnly(s.last.createdAt):'-'],['Latest hour meter',s.hLast==null?'-':s.hLast],['Hours covered',(s.hFirst!=null&&s.hLast!=null)?Math.max(0,s.hLast-s.hFirst).toFixed(0):'-'],['Green',s.c.GREEN],['Yellow',s.c.YELLOW],['Red',s.c.RED]];
+ $('mhCards').innerHTML=items.map(x=>'<div class="mh-card"><small>'+esc(x[0])+'</small><b>'+esc(x[1])+'</b></div>').join('');
+}
+function apply(){
+ const f=$('mhFrom').value,t=$('mhTo').value,s=$('mhStatus').value,o=$('mhOrder').value;
+ view=all.filter(r=>{const d=dOnly(r.createdAt);return !(f&&d<f)&&!(t&&d>t)&&!(s&&st(r)!==s)});
+ view.sort((a,b)=>(o==='asc'?1:-1)*String(a.createdAt).localeCompare(String(b.createdAt)));
+ $('mhCount').textContent=view.length+' of '+all.length+' reports';
+ $('mhEmpty').style.display=view.length?'none':'block';
+ $('mhRows').innerHTML=view.map((r,i)=>{
+  const fl=flagged(r);
+  const fh=fl.length?fl.slice(0,3).map(a=>'<span class="fl"><i class="'+esc(String(a.safetyLevel).toUpperCase())+'">'+esc(String(a.safetyLevel).toUpperCase())+'</i> '+esc(a.label)+(a.value?': '+esc(a.value):'')+'</span>').join('')+(fl.length>3?'<span class="fl">+'+(fl.length-3)+' more</span>':''):'<span class="fl">All OK</span>';
+  return '<tr id="r-'+esc(r.id)+'"><td>'+(i+1)+'</td><td class="nw">'+esc(dt(r.createdAt))+'</td><td class="nw"><b>'+esc(r.checklistNo||'-')+'</b><span class="fl">'+esc(r.templateName||'')+'</span></td><td>'+esc(r.filledBy||'Not recorded')+'</td><td>'+esc(hm(r)==null?'-':hm(r))+'</td><td><span class="pill '+st(r)+'">'+st(r)+'</span></td><td>'+fh+'</td><td class="nw"><button class="rb" data-v="'+esc(r.id)+'">View</button><button class="rb p" data-x="'+esc(r.id)+'">Extract</button></td></tr>';
+ }).join('');
+ if(focusId){const el=$('r-'+focusId);if(el){el.style.outline='3px solid #ffe400';}}
+}
+function docHtml(rows,title){
+ const s=stats(rows),asc=rows.slice().sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)));
+ const m=machine,label=m.label||'Machine';
+ let h='<div class="xr-head"><div><h1>'+esc(title)+'</h1><small>BELM General Tech Service Limited · BELM Operations Portal</small></div><div style="text-align:right"><small>Generated<br>'+esc(dt(new Date()))+'</small></div></div>';
+ h+='<table><tr><th>Customer</th><td>'+esc(m.customer||'-')+'</td><th>Machine</th><td>'+esc(label)+'</td></tr><tr><th>Serial / Reg.</th><td>'+esc(m.serial||'-')+'</td><th>Period</th><td>'+(s.first?esc(dOnly(s.first.createdAt)+' → '+dOnly(s.last.createdAt)):'-')+'</td></tr></table>';
+ h+='<div class="xr-sum"><span>Reports<br><b>'+s.n+'</b></span><span>Green<br><b>'+s.c.GREEN+'</b></span><span>Yellow<br><b>'+s.c.YELLOW+'</b></span><span>Red<br><b>'+s.c.RED+'</b></span><span>Hour meter<br><b>'+esc(s.hFirst==null?'-':s.hFirst)+' → '+esc(s.hLast==null?'-':s.hLast)+'</b></span></div>';
+ h+='<h2>Report register</h2><table><tr><th>#</th><th>Date</th><th>Checklist No.</th><th>Technician</th><th>Hours</th><th>Status</th><th>Findings</th></tr>'+asc.map((r,i)=>'<tr class="'+(st(r)==='GREEN'?'':st(r))+'"><td>'+(i+1)+'</td><td>'+esc(dt(r.createdAt))+'</td><td>'+esc(r.checklistNo||'')+'</td><td>'+esc(r.filledBy||'')+'</td><td>'+esc(hm(r)==null?'-':hm(r))+'</td><td>'+st(r)+'</td><td>'+flagged(r).length+'</td></tr>').join('')+'</table>';
+ h+=asc.map((r,i)=>{const ans=r.answers||[];return '<div class="xr-rep'+(i===0?' first':'')+'"><h2>'+esc(r.checklistNo||'Report')+' — '+esc(dt(r.createdAt))+' — '+st(r)+'</h2><div style="font-size:12px;margin-bottom:4px">Technician: <b>'+esc(r.filledBy||'-')+'</b> · Hour meter: <b>'+esc(hm(r)==null?'-':hm(r))+'</b> · Checklist: '+esc(r.templateName||'-')+'</div>'+(ans.length?'<table><tr><th style="width:42%">Item</th><th>Result</th><th style="width:90px">Level</th></tr>'+ans.map(a=>{const lv=String(a.safetyLevel||'GREEN').toUpperCase();return '<tr class="'+(lv==='GREEN'?'':lv)+'"><td>'+esc(a.label)+'</td><td>'+esc(a.value||'-')+(a.photoUrl?' 📷':'')+'</td><td>'+lv+'</td></tr>'}).join('')+'</table>':'<div style="font-size:12px;color:#666">No item details saved.</div>')+'</div>'}).join('');
+ return h;
+}
+let xrRows=[],xrName='';
+function openExtract(rows,title,name){xrRows=rows;xrName=name;$('xrTitle').textContent=title;$('xrDoc').innerHTML=docHtml(rows,title);$('xr').classList.add('on');$('xr').scrollTop=0}
+function csvDownload(rows,name){
+ const out=[['Checklist No','Date','Technician','Hour meter','Overall status','Item','Result','Level']];
+ rows.slice().sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt))).forEach(r=>{const ans=r.answers&&r.answers.length?r.answers:[{}];ans.forEach(a=>out.push([r.checklistNo||'',dt(r.createdAt),r.filledBy||'',hm(r)==null?'':hm(r),st(r),a.label||'',a.value||'',a.label?String(a.safetyLevel||'GREEN').toUpperCase():'']))});
+ const cell=v=>{let t=String(v);if(/^[\s]*[=+\-@]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
+ const b=new Blob(['﻿'+out.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
+const safe=s=>String(s||'machine').replace(/[^A-Za-z0-9_-]+/g,'-');
+$('mhExtract').addEventListener('click',()=>{if(!view.length){alert('No reports to extract.');return}openExtract(view,'Machine Report — '+(machine.label||'Machine'),'BELM-Machine-Report-'+safe(machine.label))});
+$('mhRows').addEventListener('click',e=>{
+ const v=e.target.closest('[data-v]'),x=e.target.closest('[data-x]');
+ if(v)window.open('/tech-checked-report/?machineId='+encodeURIComponent(machineId)+'&reportId='+encodeURIComponent(v.dataset.v)+'&source=coordinator','_blank','noopener');
+ if(x){const r=all.find(z=>String(z.id)===x.dataset.x);if(r)openExtract([r],'Checklist Report — '+(r.checklistNo||''),'Checklist-Report-'+safe(r.checklistNo))}
+});
+$('xrClose').addEventListener('click',()=>$('xr').classList.remove('on'));
+$('xrPrint').addEventListener('click',()=>window.print());
+$('xrCsv').addEventListener('click',()=>csvDownload(xrRows,xrName+'.csv'));
+['mhFrom','mhTo','mhStatus','mhOrder'].forEach(id=>$(id).addEventListener('change',apply));
+$('mhClear').addEventListener('click',()=>{$('mhFrom').value='';$('mhTo').value='';$('mhStatus').value='';$('mhOrder').value='asc';apply()});
+(async()=>{
+ if(!machineId){$('mhTitle').textContent='No machine selected';return}
+ try{
+  const rows=await api('/checklist-reports/machine/'+encodeURIComponent(machineId));
+  all=Array.isArray(rows)?rows:[];
+  const f=all[0]||{},mm=f.machine||{};
+  machine={label:[mm.brand,mm.model].filter(Boolean).join(' ')||mm.machineType||'Machine',customer:f.customerName||'',serial:mm.serialNumber||mm.regNumber||''};
+  $('mhTitle').textContent=machine.label+(machine.serial?' '+machine.serial:'');
+  $('mhSub').textContent=(machine.customer?machine.customer+' · ':'')+all.length+' checklist report'+(all.length===1?'':'s')+' on record';
+  document.title=machine.label+' — Report History';
+  cards();apply();
+ }catch(e){$('mhTitle').textContent='Could not load report history';$('mhSub').textContent=e.message}
+})();
+})();
+</script></body></html>

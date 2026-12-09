@@ -24,7 +24,7 @@
      }catch(error){alert(error.message);}
    })));
    $('list').querySelectorAll('[data-view-report]').forEach(button=>button.addEventListener('click',()=>{
-     const url=`/tech-checked-report/?machineId=${encodeURIComponent(button.dataset.machineId)}&reportId=${encodeURIComponent(button.dataset.viewReport)}&source=coordinator&v=670`;
+     const url=`/machine-report-history/?machineId=${encodeURIComponent(button.dataset.machineId)}&reportId=${encodeURIComponent(button.dataset.viewReport)}`;
      window.open(url,'_blank','noopener');
    }));
  }

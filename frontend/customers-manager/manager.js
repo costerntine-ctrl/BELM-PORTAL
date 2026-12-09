@@ -568,7 +568,7 @@
     return `<article class="fleet-customer-card" data-customer-id="${escapeHtml(customer.id)}">
       <header class="machine-card-top fleet-card-heading">
         <span class="eyebrow">CUSTOMER</span>
-        <span class="fleet-activity ${attention ? "op-GROUNDED" : "op-NORMAL"}">${attention ? `${attention} NEED ATTENTION` : "NORMAL"}</span>
+        <span class="fleet-activity ${attention ? "op-ATTENTION" : "op-NORMAL"}">${attention ? `${attention} NEED ATTENTION` : "NORMAL"}</span>
       </header>
       <div class="fleet-customer-logo">${logo}${logoActions}</div>
       <div class="fleet-card-heading"><div><h2 class="fleet-customer-name">${escapeHtml(name)}</h2><p class="fleet-customer-location">${escapeHtml(location)}</p></div></div>

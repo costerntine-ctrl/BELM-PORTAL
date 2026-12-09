@@ -22,3 +22,6 @@ html[data-theme="light"] .fleet-customer-card{background:#fff;color:#14243a;bord
 .cwm-card-grid:has(.fleet-customer-card){display:grid!important;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
 .cwm-card-grid .fleet-customer-card{width:100%;box-sizing:border-box}
 .myc-quick-actions-below{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+
+/* V999 yellow NEED ATTENTION pill */
+.fleet-activity.op-ATTENTION,.fleet-customer-card .fleet-activity.op-ATTENTION{background:#ffd400!important;color:#3a2e00!important;border:1px solid #e6bd00!important;font-weight:900}

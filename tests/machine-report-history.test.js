@@ -37,3 +37,9 @@ test('V998 customer HOD / customer-managed users have no Delivery Notes (menu hi
  const php=fs.readFileSync('backend/api/delivery_notes.php','utf8');
  assert.match(php,/Delivery Notes are issued by BELM staff only\. The customer workshop/);
 });
+test('V999 NEED ATTENTION pill is yellow (INACTIVE stays red)',()=>{
+ const js=fs.readFileSync('frontend/belm-unified-cards.js','utf8'),css=fs.readFileSync('frontend/belm-unified-cards.css','utf8');
+ assert.match(js,/!active \? 'op-GROUNDED' : attention \? 'op-ATTENTION'/);
+ assert.match(css,/op-ATTENTION[^}]*#ffd400/);
+ assert.match(fs.readFileSync('frontend/customers-manager/manager.js','utf8'),/attention \? "op-ATTENTION"/);
+});

@@ -153,3 +153,6 @@
 #reportsDialog.machine-report-window [data-close="reportsDialog"] {
   display: none !important;
 }
+
+/* V999 yellow NEED ATTENTION pill */
+.fleet-activity.op-ATTENTION,.fleet-customer-card .fleet-activity.op-ATTENTION{background:#ffd400!important;color:#3a2e00!important;border:1px solid #e6bd00!important;font-weight:900}

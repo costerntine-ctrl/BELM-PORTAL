@@ -22,7 +22,7 @@
   if (!document.querySelector('link[href^="/belm-unified-cards.css"]')) {
     const link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = '/belm-unified-cards.css?v=941b-unified';
+    link.href = '/belm-unified-cards.css?v=999-yellow';
     document.head.appendChild(link);
   }
 
@@ -45,7 +45,7 @@
       ? `<a class="primary fleet-maintenance-link" ${o.buttonId ? `id="${esc(o.buttonId)}"` : ''} href="${esc(o.href)}">${label}</a>`
       : `<button type="button" class="primary fleet-maintenance-link" ${o.buttonId ? `id="${esc(o.buttonId)}"` : ''}>${label}</button>`;
     return `<article class="fleet-customer-card" data-customer-id="${esc(customer.id || '')}">
-      <header class="machine-card-top fleet-card-heading"><span class="eyebrow">CUSTOMER</span><span class="fleet-activity ${!active || attention ? 'op-GROUNDED' : 'op-NORMAL'}">${!active ? 'INACTIVE' : attention ? `${attention} NEED ATTENTION` : 'NORMAL'}</span></header>
+      <header class="machine-card-top fleet-card-heading"><span class="eyebrow">CUSTOMER</span><span class="fleet-activity ${!active ? 'op-GROUNDED' : attention ? 'op-ATTENTION' : 'op-NORMAL'}">${!active ? 'INACTIVE' : attention ? `${attention} NEED ATTENTION` : 'NORMAL'}</span></header>
       <div class="fleet-customer-logo">${logo}</div>
       <div class="fleet-card-heading"><div><h2 class="fleet-customer-name">${esc(name)}</h2><p class="fleet-customer-location">${esc(location)}</p></div></div>
       <section class="fleet-machine-report" aria-label="Customer machines"><strong>${machines.length} ${machines.length === 1 ? 'MACHINE' : 'MACHINES'}</strong><p>${list}</p></section>

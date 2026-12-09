@@ -10,7 +10,7 @@ header('Cache-Control: no-store, no-cache, must-revalidate');
   <link rel="stylesheet" href="assets/css/belm-technician-dashboard.css">
   <link rel="stylesheet" href="assets/css/belm-technician-assigned-scope.css?v=8">
   <link rel="stylesheet" href="assets/css/belm-technician-customer-card.css?v=941">
-  <script src="/belm-unified-cards.js?v=941b-unified"></script>
+  <script src="/belm-unified-cards.js?v=999-yellow"></script>
   <style>
     @keyframes belmJobCardAlertBlink{
       0%,100%{background:rgba(255,255,255,.07);box-shadow:0 0 0 rgba(255,193,7,0);filter:brightness(1)}

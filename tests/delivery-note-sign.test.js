@@ -6,3 +6,7 @@ test('V988 delivery note signature block',()=>{
   assert.match(css,/touch-action:none/);assert.match(css,/margin-top:auto/);
   assert.match(fs.readFileSync('frontend/delivery-notes/index.html','utf8'),/signHint/);
 });
+test('V989 signed / unsigned status is explicit',()=>{
+  const js=fs.readFileSync('frontend/delivery-notes/app.js','utf8');
+  assert.match(js,/✓ SIGNED/);assert.match(js,/UNSIGNED · DRAFT/);assert.match(js,/Signed by/);assert.match(js,/Waiting for customer signature/);
+});

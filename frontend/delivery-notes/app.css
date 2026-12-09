@@ -46,3 +46,11 @@ body{margin:0;background:var(--dn-bg);color:var(--dn-ink);font-family:Inter,syst
 @media(max-width:760px){.dn-detail-sign{grid-template-columns:1fr!important}#signaturePad{height:260px!important}}
 @media print{.dn-detail{min-height:255mm}.dn-detail-sign{margin-top:auto!important}.dn-hand-note,.dn-pad-hint{display:none!important}}
 @media print{#belmContextBackV763,.belm-context-back-v763,#belmMobileSidebarPullV773,#belmPersistentNav,#belmPersistentMenu,.belm-global-theme-toggle{display:none!important}}
+
+/* V989: clear signed / unsigned status */
+.dn-status.SIGNED{background:#0b8a3e!important;color:#fff!important;border:1px solid #3ddc84}
+.dn-status.DRAFT{background:#f5a623!important;color:#2a1a00!important;border:1px solid #ffd27a}
+.dn-signed-line{margin-top:4px;font-size:12px;font-weight:800;color:#0b8a3e}.dn-unsigned-line{margin-top:4px;font-size:12px;font-weight:700;color:#c98900}
+html[data-theme="dark"] .dn-signed-line{color:#5be38f}html[data-theme="dark"] .dn-unsigned-line{color:#ffcb5c}
+.dn-detail-title small{background:#0b8a3e}
+.dn-detail-title small.DRAFT{background:#f5a623;color:#2a1a00}

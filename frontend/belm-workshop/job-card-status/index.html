@@ -36,12 +36,13 @@
 'use strict';
 const token=localStorage.getItem('belm_admin_token')||'';
 if(!token){location.replace('/login');return;}
-const qs=new URLSearchParams(location.search);const mode=String(qs.get('status')||'progress').toLowerCase();const MODES=['open','progress','waiting','completed','overdue'];let all=[],visible=[];
+const qs=new URLSearchParams(location.search);const mode=String(qs.get('status')||'progress').toLowerCase();const MODES=['open','progress','waiting','completed','overdue','grounded'];let all=[],visible=[];
 const config={
  open:{title:'Open Job Cards Report',note:'Every Job Card that is not yet completed or cancelled — same rule as the dashboard number.',label:'open Job Cards',pill:'open',pillText:'Open'},
- overdue:{title:'Overdue Job Cards Report',note:'Active Job Cards whose due date has passed.',label:'overdue Job Cards',pill:'overdue',pillText:'Overdue'},
+ overdue:{title:'Overdue Job Cards Report',note:'Open Job Cards older than 24 hours or past their due date.',label:'overdue Job Cards',pill:'overdue',pillText:'Overdue'},
  progress:{title:'In Progress Job Card Report',note:'Live Job Cards currently being worked on.',label:'active Job Cards',pill:'progress',pillText:'In Progress'},
  waiting:{title:'Waiting for Spare Job Card Report',note:'Job Cards currently waiting for spare parts or spare-related action.',label:'Job Cards waiting for spare',pill:'waiting',pillText:'Waiting for Spare'},
+ grounded:{title:'Grounded Job Cards Report',note:'Open Job Cards older than 30 days — the machine is grounded until the job is finished or re-assigned.',label:'grounded Job Cards',pill:'overdue',pillText:'Grounded'},
  completed:{title:'Completed Job Card Report',note:'Completed Job Cards synchronized from the same Workshop records.',label:'completed Job Cards',pill:'completed',pillText:'Completed'}
 };
 const cfg=config[mode]||config.progress;document.getElementById('pageTitle').textContent=cfg.title;document.getElementById('pageNote').textContent=cfg.note;document.title='BELM · '+cfg.title;

@@ -52,6 +52,16 @@ dialog input,dialog select,dialog textarea{padding:10px;border-radius:8px;border
 <link rel="stylesheet" href="/belm-logo-palette.css?v=925-brand">
 <link rel="stylesheet" href="/theme-global.css?v=917-unified">
 <script src="/theme-manager.js?v=917-unified"></script>
+<style>
+.agepill{display:inline-block;margin-top:5px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:900;letter-spacing:.03em}.agepill.overdue{background:#ffd54a;color:#4a3500}.agepill.grounded{background:#e5483a;color:#fff}
+.whybtn{margin-top:5px;border:1px solid #ffe500;background:transparent;color:#ffe500;border-radius:8px;padding:5px 10px;font-weight:800;font-size:12px;cursor:pointer}
+#why{border:0;border-radius:14px;padding:0;max-width:min(680px,94vw);width:100%;background:#fff;color:#111}#why::backdrop{background:rgba(3,10,24,.78)}
+.whybox{padding:18px 20px;border-top:5px solid #ffe500}.whyh{display:flex;justify-content:space-between;align-items:center;gap:10px}.whyh h3{margin:0;color:#0a2a63;font-size:20px}
+.wsum{margin:8px 0 10px;color:#222;font-size:14px}.wsum small{color:#555}
+.ws{margin:10px 0;padding:10px 12px;border:1px solid #d3dcea;border-radius:10px;background:#f6f9fd}.ws b{display:block;color:#0a2a63;font-size:12px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:4px}.ws div{color:#111;font-size:14px}.ws .none{color:#777;font-style:italic}
+.wwarn{margin:10px 0;padding:10px 12px;border-radius:10px;background:#fff0c2;color:#4a3500;font-weight:700;font-size:13px}
+#why .da{display:flex;justify-content:flex-end;margin-top:8px}#why .no{border:1px solid #b9c7dc;background:#fff;color:#0a2a63;border-radius:8px;padding:8px 14px;font-weight:800;cursor:pointer}#why .ok{background:#ffe500;color:#0a2a63;border:0;border-radius:8px;padding:9px 16px;font-weight:900;cursor:pointer}
+</style>
 </head>
 <body>
 <div class="top"><a href="index.html">← HOD - WORKSHOP</a><b>Job Card Process</b><span class="sp"></span><button id="newJc" type="button" style="background:#ffe500;color:#101010">+ Create Job Card</button><button id="refresh" type="button">Refresh</button></div>
@@ -64,6 +74,7 @@ dialog input,dialog select,dialog textarea{padding:10px;border-radius:8px;border
 <div class="panel"><h3><span id="listTitle">Assigned Jobs</span></h3><div style="overflow-x:auto"><table><thead><tr><th>Machine</th><th>Customer</th><th>Job Card</th><th>Status</th><th>Next Action</th></tr></thead><tbody id="rows"><tr><td colspan="5">Loading…</td></tr></tbody></table></div></div>
 </section>
 </main>
+<dialog id="why"><div class="whybox"><div class="whyh"><h3 id="whyTitle">Why?</h3><button type="button" id="whyClose" class="no">Close</button></div><div id="whyBody"></div><div class="da"><button type="button" class="ok" id="whyReassign">Reassign Technician</button></div></div></dialog>
 <dialog id="dlg"><form id="dform">
 <h3 id="dtitle">Assign Technician</h3><div class="muted" id="dsub"></div>
 <div id="createFields" hidden>
@@ -107,6 +118,12 @@ function statusText(j){
   return j.receivedAt?'Maintenance on process':'Assigned - waiting for Technician to receive';
 }
 function isWaitingSpare(j){var ms=String(j.maintenanceStatus||'').toUpperCase();return ms==='WAITING_SPARE'||String(j.status||'').toUpperCase()==='WAITING_FOR_PARTS'}
+/* V1007: older than 24 hours = OVERDUE, older than 30 days = GROUNDED (open Job Cards only). */
+function ageInfo(j){var st=String(j.status||'').toUpperCase();if(['COMPLETED','CANCELLED','REJECTED','PENDING_APPROVAL'].indexOf(st)>-1)return null;
+  var t=Date.parse(j.createdAt||j.created_at||j.opened_at||'');if(!t)return null;var h=(Date.now()-t)/36e5,d=Math.floor(h/24);
+  if(h>=720)return{kind:'GROUNDED',days:d,label:'GROUNDED · '+d+' days'};
+  if(h>=24)return{kind:'OVERDUE',days:d,label:'OVERDUE · '+(d>=1?d+(d===1?' day':' days'):Math.floor(h)+' hrs')};
+  return null}
 function acceptState(j){return !j.technicianId?'Unassigned':(j.receivedAt?'Accepted':'Awaiting Acceptance')}
 function dispatchable(j){return !j.sourceType||String(j.sourceType).toUpperCase()==='SERVICE_REQUEST'}
 function pillText(j){return stageFor(j)===R0&&!j.receivedAt?acceptState(j):statusText(j)}
@@ -135,7 +152,7 @@ function renderDetail(){
    +(j.workDone?'<div class="kv"><b>WORK DONE</b>'+esc(j.workDone)+'</div>':'')
    +(j.spare_names?'<div class="kv"><b>SPARES</b>'+esc(j.spare_names)+'</div>':'')
    +(j.blocker_reason?'<div class="kv"><b>BLOCKER</b>'+esc(j.blocker_reason)+'</div>':'')
-   +'<button type="button" class="asg" style="margin-top:6px" data-assign="'+esc(j.id)+'">'+(j.technicianId?'Reassign Technician':'Assign Technician')+'</button><a class="open" style="display:inline-block;margin-top:6px" href="/breakdown-workflow/?actor=admin">Full Job Card</a>';
+   +(function(){var a=ageInfo(j);return a?'<div class="kv"><b>'+a.kind+'</b>'+esc(a.label)+' <button type="button" class="whybtn" data-why="'+esc(j.id)+'">'+(a.kind==='GROUNDED'?'View why grounded':'View why overdue')+'</button></div>':''})()+'<button type="button" class="asg" style="margin-top:6px" data-assign="'+esc(j.id)+'">'+(j.technicianId?'Reassign Technician':'Assign Technician')+'</button><a class="open" style="display:inline-block;margin-top:6px" href="/breakdown-workflow/?actor=admin">Full Job Card</a>';
 }
 function render(){
   var counts={};STEPS.forEach(function(s){counts[s]=0});jobs.forEach(function(j){counts[stageFor(j)]++});
@@ -146,13 +163,14 @@ function render(){
   var list=filter==='Completed'?[]:jobs.filter(function(j){return match(j,filter)});
   document.getElementById('listTitle').textContent=(filter==='Completed'?'Completed (see Job Cards → Completed)':filter+' ('+list.length+')');
   document.getElementById('rows').innerHTML=list.length?list.map(function(j){var s=stageFor(j);
-    return '<tr data-id="'+esc(j.id)+'" class="'+(selected===j.id?'sel':'')+'"><td>'+esc(j.machineLabel||[j.brand,j.model].filter(Boolean).join(' ')||'Machine')+'</td><td>'+esc(j.customerName||j.customer_name||'Customer')+'</td><td>'+esc(j.jobCardNo||'')+'<br><small class="muted">'+esc(j.technicianName||'Unassigned')+'</small></td><td><span class="pill" style="'+(acceptState(j)==='Awaiting Acceptance'&&s==='Received'?'background:#c9a23a;color:#111':'')+'">'+esc(pillText(j))+'</span></td><td>'+(j.technicianId?'':(dispatchable(j)?'<button type="button" class="asg" data-assign="'+esc(j.id)+'">Assign Technician</button>':'<span class="muted" title="Customer internal Job Card — managed by the customer workshop">Customer workshop</span> '))+'<button type="button" class="open" data-open="'+esc(j.id)+'" style="border:0;cursor:pointer">Open Job Card</button></td></tr>'}).join(''):'<tr><td colspan="5">No Job Cards in this category.</td></tr>';
+    return '<tr data-id="'+esc(j.id)+'" class="'+(selected===j.id?'sel':'')+'"><td>'+esc(j.machineLabel||[j.brand,j.model].filter(Boolean).join(' ')||'Machine')+'</td><td>'+esc(j.customerName||j.customer_name||'Customer')+'</td><td>'+esc(j.jobCardNo||'')+'<br><small class="muted">'+esc(j.technicianName||'Unassigned')+'</small></td><td><span class="pill" style="'+(acceptState(j)==='Awaiting Acceptance'&&s==='Received'?'background:#c9a23a;color:#111':'')+'">'+esc(pillText(j))+'</span>'+(function(){var a=ageInfo(j);return a?'<br><span class="agepill '+a.kind.toLowerCase()+'">'+esc(a.label)+'</span><br><button type="button" class="whybtn" data-why="'+esc(j.id)+'">'+(a.kind==='GROUNDED'?'View why grounded':'View why overdue')+'</button>':''})()+'</td><td>'+(j.technicianId?'':(dispatchable(j)?'<button type="button" class="asg" data-assign="'+esc(j.id)+'">Assign Technician</button>':'<span class="muted" title="Customer internal Job Card — managed by the customer workshop">Customer workshop</span> '))+'<button type="button" class="open" data-open="'+esc(j.id)+'" style="border:0;cursor:pointer">Open Job Card</button></td></tr>'}).join(''):'<tr><td colspan="5">No Job Cards in this category.</td></tr>';
   var j=jobs.filter(function(x){return x.id===selected})[0];
   renderDetail();
   document.getElementById('comm').innerHTML=j?'<div class="kv"><b>JOB CARD</b>'+esc(j.jobCardNo)+' · '+esc(j.technicianName||'Unassigned')+'</div><div class="kv"><b>DIAGNOSIS</b>'+esc(j.diagnosis||'Not recorded yet')+'</div><div class="kv"><b>WORK DONE</b>'+esc(j.workDone||'Not recorded yet')+'</div><div class="kv"><b>SPARES</b>'+esc(j.spare_names||'None requested')+'</div>'+(j.blocker_reason?'<div class="kv"><b>BLOCKER</b>'+esc(j.blocker_reason)+'</div>':''):'Select a Job Card to view its recorded diagnosis, work, spares and blockers.';
 }
 document.addEventListener('click',function(e){
   var f=e.target.closest('[data-f]');if(f){filter=f.getAttribute('data-f');render();return}
+  var wy=e.target.closest('[data-why]');if(wy){openWhy(wy.getAttribute('data-why'));return}
   var as=e.target.closest('[data-assign]');if(as){openDlg('assign',as.getAttribute('data-assign'));return}
   var o=e.target.closest('[data-open]');if(o){openId=o.getAttribute('data-open');selected=openId;render();document.getElementById('detail').scrollIntoView({behavior:'smooth',block:'start'});return}
   if(e.target.closest('[data-close]')){openId=null;render();return}
@@ -175,6 +193,29 @@ async function load(){
     render()}
   catch(err){document.getElementById('rows').innerHTML='<tr><td colspan="5">'+esc(err.message)+'</td></tr>'}}
 
+function whySec(title,txt){var t=String(txt==null?'':txt).trim();return '<div class="ws"><b>'+esc(title)+'</b><div class="'+(t?'':'none')+'">'+(t?esc(t).replace(/\n/g,'<br>'):'Not recorded')+'</div></div>'}
+var whyJob=null;
+function openWhy(id){var j=jobs.filter(function(x){return String(x.id)===String(id)})[0];if(!j)return;whyJob=j;var a=ageInfo(j)||{kind:'',label:''};
+  var machine=j.machineLabel||[j.brand,j.model].filter(Boolean).join(' ')||'Machine';
+  document.getElementById('whyTitle').textContent=(a.kind==='GROUNDED'?'Why grounded? ':'Why overdue? ')+(j.jobCardNo||'');
+  var created=j.createdAt?new Date(j.createdAt).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):'-';
+  var upd=j.reportDate?new Date(j.reportDate).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):'-';
+  var diag=[];if(j.diagnosis)diag.push('Diagnosis / Inspection: '+j.diagnosis);if(j.explanation)diag.push('Explanation: '+j.explanation);if(j.findings)diag.push('Findings: '+j.findings);if(j.rootCause)diag.push('Root cause: '+j.rootCause);if(j.solution)diag.push('Solution recommended: '+j.solution);
+  var maint=[];if(j.workDone)maint.push('Work done: '+j.workDone);if(j.maintenanceStatus)maint.push('Maintenance status: '+String(j.maintenanceStatus).replace(/_/g,' '));if(j.finalResult)maint.push('Test result: '+String(j.finalResult).replace(/_/g,' '));if(j.testNotes)maint.push('Test notes: '+j.testNotes);
+  var first=[j.title,j.faultDescription&&j.faultDescription!==j.title?j.faultDescription:''].filter(Boolean).join('\n');
+  var blockers=[];if(j.blocker_reason||j.blockerReason)blockers.push(j.blocker_reason||j.blockerReason);if(j.spare_names)blockers.push('Spares: '+j.spare_names);if(isWaitingSpare(j))blockers.push('Waiting for spare parts');
+  var nothing=!diag.length&&!maint.length;
+  document.getElementById('whyBody').innerHTML='<div class="wsum"><span class="agepill '+(a.kind||'').toLowerCase()+'">'+esc(a.label||'Open')+'</span> '+esc(machine)+' · '+esc(j.customerName||'')+'<br><small>Technician: '+esc(j.technicianName||'Unassigned')+' · Opened '+esc(created)+' · Last update '+esc(upd)+' · Status: '+esc(statusText(j))+'</small></div>'
+   +whySec('1 · First reported issue',first)
+   +whySec('2 · Technician diagnosis / inspection report',diag.join('\n'))
+   +whySec('3 · Maintenance report (saved after inspection)',maint.join('\n'))
+   +whySec('4 · Blockers (spares, approvals, access)',blockers.join('\n'))
+   +(j.managerReview?whySec('Workshop Manager review',j.managerReview):'')
+   +(nothing?'<div class="wwarn">No diagnosis or maintenance report has been saved yet. The Technician must inspect, save the Diagnosis report and then record the maintenance — or the job should be reassigned.</div>':'');
+  document.getElementById('whyReassign').style.display=dispatchable(j)?'':'none';
+  document.getElementById('why').showModal()}
+document.getElementById('whyClose').onclick=function(){document.getElementById('why').close()};
+document.getElementById('whyReassign').onclick=function(){document.getElementById('why').close();if(whyJob)openDlg('assign',whyJob.id)};
 var opts=null,dmode='assign',dJob=null;
 function $(id){return document.getElementById(id)}
 async function api(path,opt){var r=await fetch(path,Object.assign({cache:'no-store'},opt||{},{headers:Object.assign({'Content-Type':'application/json',Authorization:'Bearer '+token},(opt&&opt.headers)||{})}));

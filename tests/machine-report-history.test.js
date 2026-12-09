@@ -76,3 +76,13 @@ test('V1006 overdue Job Cards: Remind / Why stopped / Re-assign buttons and API'
  assert.match(php,/Enter the reason for re-assigning/);assert.match(php,/is FULL with/);
  assert.match(fs.readFileSync('backend/api/workshop_dashboard_metrics.php','utf8'),/'technicianId'=>/);
 });
+
+test('V1007 overdue after 24h, grounded after 30 days with why dialog', () => {
+  const fs = require('fs'), assert = require('assert');
+  const h = fs.readFileSync('frontend/concept-dashboards/11-workshop-manager/job-card-process.html', 'utf8');
+  assert.match(h, /h>=720/); assert.match(h, /h>=24/);
+  assert.match(h, /View why grounded/); assert.match(h, /First reported issue/);
+  assert.match(h, /Maintenance report \(saved after inspection\)/);
+  const m = fs.readFileSync('backend/api/workshop_dashboard_metrics.php', 'utf8');
+  assert.match(m, /INTERVAL '24 hours'/); assert.match(m, /INTERVAL '30 days'/);
+});

@@ -16,7 +16,9 @@ $rules = [
     'waiting'   => "$st IN ('WAITING','WAITING_FOR_SPARE','WAITING FOR SPARE','WAITING_FOR_PARTS','WAITING_BOSS_APPROVAL')",
     'testing'   => "$st IN ('TESTING','REPORT_REVIEW')",
     'completed' => "$st='COMPLETED' AND dj.completed_at >= date_trunc('month', CURRENT_DATE)",
-    'overdue'   => "dj.due_date IS NOT NULL AND dj.due_date < CURRENT_DATE AND $st NOT IN ('COMPLETED','CANCELLED','REJECTED')",
+    // V1007: an open Job Card older than 24 hours (or past its due date) is OVERDUE; older than 30 days it is GROUNDED.
+    'overdue'   => "$st NOT IN ('COMPLETED','CANCELLED','REJECTED','PENDING_APPROVAL') AND ((dj.due_date IS NOT NULL AND dj.due_date < CURRENT_DATE) OR dj.created_at < NOW() - INTERVAL '24 hours')",
+    'grounded'  => "$st NOT IN ('COMPLETED','CANCELLED','REJECTED','PENDING_APPROVAL') AND dj.created_at < NOW() - INTERVAL '30 days'",
 ];
 $base = "FROM digital_job_cards dj JOIN customers c ON c.id=dj.customer_id JOIN machines m ON m.id=dj.machine_id WHERE c.deleted_at IS NULL AND m.deleted_at IS NULL";
 
@@ -108,6 +110,7 @@ json_out([
         'completed'=>(int)($c['completed_count'] ?? 0),
         'completedThisMonth'=>(int)($c['completed_count'] ?? 0),
         'overdue'=>(int)($c['overdue_count'] ?? 0),
+        'grounded'=>(int)($c['grounded_count'] ?? 0),
     ],
     'alerts'=>['serviceDue'=>$serviceDue],
     'recentJobCards'=>$recentRows,

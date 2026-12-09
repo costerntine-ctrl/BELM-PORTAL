@@ -100,7 +100,7 @@
     });
   }
 
-  function ensureUnified(){return new Promise(r=>{if(window.BelmCards)return r();const el=document.createElement('script');el.src='/belm-unified-cards.js?v=999-yellow';el.onload=el.onerror=()=>r();document.head.appendChild(el)})}
+  function ensureUnified(){return new Promise(r=>{if(window.BelmCards)return r();const el=document.createElement('script');el.src='/belm-unified-cards.js?v=1000-labels';el.onload=el.onerror=()=>r();document.head.appendChild(el)})}
   async function boot(){
     const cid=customerId();if(!cid)return;
     await ensureUnified();if(!window.BelmCards)return;

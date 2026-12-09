@@ -43,3 +43,6 @@ test('V999 NEED ATTENTION pill is yellow (INACTIVE stays red)',()=>{
  assert.match(css,/op-ATTENTION[^}]*#ffd400/);
  assert.match(fs.readFileSync('frontend/customers-manager/manager.js','utf8'),/attention \? "op-ATTENTION"/);
 });
+test('V1000 customer cards show Company: / Location: labels',()=>{
+ for(const f of ['frontend/belm-unified-cards.js','frontend/customers-manager/manager.js']){const s=fs.readFileSync(f,'utf8');assert.match(s,/Company:<\/span>/);assert.match(s,/Location:<\/span>/);}
+});

@@ -42,8 +42,8 @@ test('fleet lists one card per customer with upper-case name/location, logo uplo
   const withAddress = { ...company, address: 'Mombasa Road, Dar es Salaam' };
   const html = mount('', [withAddress]).customerGrid.innerHTML;
   assert.equal((html.match(/class="fleet-customer-card"/g) || []).length, 1);
-  assert.match(html, />COMPANY A</);
-  assert.match(html, />MOMBASA ROAD, DAR ES SALAAM</);
+  assert.match(html, /Company:<\/span> COMPANY A</);
+  assert.match(html, /Location:<\/span> MOMBASA ROAD, DAR ES SALAAM</);
   assert.match(html, /Upload Photo/);
   assert.match(html, /data-view-machines="customer-a"/);
   assert.match(html, /View Customer Machine/);

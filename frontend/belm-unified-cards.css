@@ -25,3 +25,5 @@ html[data-theme="light"] .fleet-customer-card{background:#fff;color:#14243a;bord
 
 /* V999 yellow NEED ATTENTION pill */
 .fleet-activity.op-ATTENTION,.fleet-customer-card .fleet-activity.op-ATTENTION{background:#ffd400!important;color:#3a2e00!important;border:1px solid #e6bd00!important;font-weight:900}
+/* V1000 Company / Location labels */
+.fleet-customer-card .fleet-lbl{font-size:.62em;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.75;margin-right:4px}

@@ -571,7 +571,7 @@
         <span class="fleet-activity ${attention ? "op-ATTENTION" : "op-NORMAL"}">${attention ? `${attention} NEED ATTENTION` : "NORMAL"}</span>
       </header>
       <div class="fleet-customer-logo">${logo}${logoActions}</div>
-      <div class="fleet-card-heading"><div><h2 class="fleet-customer-name">${escapeHtml(name)}</h2><p class="fleet-customer-location">${escapeHtml(location)}</p></div></div>
+      <div class="fleet-card-heading"><div><h2 class="fleet-customer-name"><span class="fleet-lbl">Company:</span> ${escapeHtml(name)}</h2><p class="fleet-customer-location"><span class="fleet-lbl">Location:</span> ${escapeHtml(location)}</p></div></div>
       <section class="fleet-machine-report" aria-label="Customer machines">
         <strong>${machines.length} ${machines.length === 1 ? "MACHINE" : "MACHINES"}</strong>
         <p>${machines.length ? machines.slice(0, 3).map(machine => escapeHtml(machineName(machine))).join(" · ") + (machines.length > 3 ? ` · +${machines.length - 3} MORE` : "") : "No machines registered yet."}</p>

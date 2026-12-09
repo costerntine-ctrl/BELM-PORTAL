@@ -2,6 +2,11 @@
   const token=localStorage.getItem('belm_admin_token')||'';
   if(!token){location.href='/login';return}
   let issues=[],technicians=[],jobCards=[];
+  // V965: this workspace is for the Store Keeper only (Super Admin keeps support access).
+  try{
+    const role=String((JSON.parse(localStorage.getItem('belm_admin_user')||'null')||{}).roleName||'');
+    if(role&&!['Store Keeper','Super Admin'].includes(role)){document.body.innerHTML='<main style="max-width:520px;margin:12vh auto;padding:24px;font:16px/1.5 Arial;color:#fff;text-align:center"><h2>Store Keeper only</h2><p>Tool Issue &amp; Return Documents are handled by the Store Keeper.</p><a href="/portal-v2/" style="color:#ffe400;font-weight:700">Back to my dashboard</a></main>';return}
+  }catch(_){}
 
   // V494: if this page is opened inside the WM iframe, any Workshop back link
   // closes the outer workspace instead of navigating the iframe into another

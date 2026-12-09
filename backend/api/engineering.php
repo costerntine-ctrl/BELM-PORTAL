@@ -18,6 +18,11 @@ $action = $_GET['action'] ?? '';
 // Technician Dispatch lives inside Maintenance Process and must also work for
 // an Engineer who has service-requests access. This mirrors sidebar anyKeys.
 $isDispatchAction = in_array((string)$action, ['dispatch-options','dispatch','job-process','workshop-tool-options','workshop-tool-issues','workshop-tool-return','workshop-tool-report-pdf'], true);
+// V965: Workshop Tool Issue & Return documents belong to the Store Keeper only (Super Admin keeps support access).
+if (in_array((string)$action, ['workshop-tool-options','workshop-tool-issues','workshop-tool-return','workshop-tool-report-pdf'], true)
+    && !in_array((string)($user['roleName'] ?? ''), ['Store Keeper', 'Super Admin'], true)) {
+    json_error('Tool Issue & Return Documents are handled by the Store Keeper only.', 403);
+}
 if ($isDispatchAction) {
     require_any_page_access($user, ['roles','job-cards','service-requests','spare-parts']);
 } else {

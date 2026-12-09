@@ -86,3 +86,13 @@ test('V1007 overdue after 24h, grounded after 30 days with why dialog', () => {
   const m = fs.readFileSync('backend/api/workshop_dashboard_metrics.php', 'utf8');
   assert.match(m, /INTERVAL '24 hours'/); assert.match(m, /INTERVAL '30 days'/);
 });
+
+test('V1007 machine card: Technician and Operator can request, HOD cannot', () => {
+  const fs = require('fs'), assert = require('assert');
+  const h = fs.readFileSync('frontend/machine-profile/index.html', 'utf8');
+  assert.match(h, /kind==='admin'\|\|kind==='tech'\|\|kind==='operator'/);
+  assert.match(h, /workshop manager\|engineer/);
+  const b = fs.readFileSync('backend/api/machine_requisitions.php', 'utf8');
+  assert.match(b, /\['technician', 'operator'\]/);
+  assert.match(fs.readFileSync('frontend/machine-requests/index.html', 'utf8'), /belm_operator_token/);
+});

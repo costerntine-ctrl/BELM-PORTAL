@@ -25,9 +25,20 @@ $pdo = db();
 $method = $_SERVER['REQUEST_METHOD'];
 $action = strtolower(trim((string)($_GET['action'] ?? 'list')));
 $tokenPayload = current_token_payload() ?: [];
+$operatorSide = ($tokenPayload['type'] ?? '') === 'operator';
 $customerSide = ($tokenPayload['type'] ?? '') === 'customer';
-if (!$customerSide) { $user = require_auth(); if (!empty($user['isCustomerManaged'])) { $user = require_customer_auth(); $customerSide = true; } }
-else $user = require_customer_auth();
+if ($operatorSide) {
+    // V1007: a machine Operator may ask for spares / oil / fuel for his own machine(s). He only requests and follows his own
+    // requests; the Store Keeper, HOD and Procurement steps stay with the customer's people.
+    if (empty($tokenPayload['customerId']) || empty($tokenPayload['id'])) json_error('Not authenticated', 401);
+    require_customer_department((string)$tokenPayload['customerId'], 'operator', 'Machine Operator Department');
+    $user = ['id' => (string)$tokenPayload['customerId'], 'actorType' => 'operator', 'actorId' => (string)$tokenPayload['id'],
+             'actorName' => (string)($tokenPayload['name'] ?? 'Operator'), 'name' => (string)($tokenPayload['name'] ?? 'Operator'),
+             'customerRole' => 'operator', 'workshopModuleActive' => true];
+    $customerSide = true;
+}
+elseif (!$customerSide) { $user = require_auth(); if (!empty($user['isCustomerManaged'])) { $user = require_customer_auth(); $customerSide = true; } }
+elseif ($customerSide) $user = require_customer_auth();
 $ctx = ['scope' => 'BELM', 'customerId' => null, 'uid' => (string)($user['id'] ?? ''), 'bypassStore' => false, 'bypassProcurement' => false];
 if ($customerSide) {
     $cid = (string)($user['id'] ?? '');
@@ -194,6 +205,12 @@ function mr_machine_access(PDO $pdo, array $user, string $role, string $machineI
     $ctx = $GLOBALS['mr_ctx'];
     if ($ctx['scope'] === 'CUSTOMER') {
         if ((string)$m['customer_id'] !== (string)$ctx['customerId']) json_error('This machine does not belong to your company.', 403);
+        if (($ctx['crole'] ?? '') === 'operator') {
+            $tp = current_token_payload() ?: [];
+            $o = $pdo->prepare('SELECT 1 FROM machine_operators WHERE machine_id=? AND customer_id=? AND (id=? OR LOWER(name)=LOWER(?)) LIMIT 1');
+            $o->execute([$machineId, $ctx['customerId'], (string)($tp['id'] ?? ''), (string)($tp['name'] ?? '')]);
+            if (!$o->fetchColumn() && (string)($tp['machineId'] ?? '') !== $machineId) json_error('This machine is not assigned to you.', 403);
+        }
         return $m;
     }
     if ($role === 'technician') {
@@ -212,7 +229,7 @@ $id = trim((string)($_GET['id'] ?? ''));
 if ($ctx['scope'] === 'CUSTOMER') {
     // Customer side mirrors BELM, with the customer's own people. Owner / Admin can act in every step (bypass), and when BELM
     // switches the Store or Procurement department off, that step is bypassed: the HOD (or Admin) does it instead.
-    $isTech = $ctx['crole'] === 'technician';
+    $isTech = in_array($ctx['crole'], ['technician', 'operator'], true);
     $isManager = $ctx['admin'] || ($ctx['crole'] === 'workshop_manager' && $ctx['dTech']);
     $isStore = $ctx['admin'] || ($ctx['crole'] === 'store_keeper' && $ctx['dStore']) || ($ctx['bypassStore'] && $isManager);
     $isProc = $ctx['admin'] || ($ctx['crole'] === 'procurement' && $ctx['dProc']) || ($ctx['bypassProcurement'] && $isManager);
@@ -236,7 +253,8 @@ if ($method === 'GET' && $action === 'stock') {
 
 // ---------------------------------------------------------------- machines the person may request for
 if ($method === 'GET' && $action === 'machines') {
-    if ($ctx['scope'] === 'CUSTOMER') { $q = $pdo->prepare('SELECT id,brand,model,machine_type,fleet_number FROM machines WHERE customer_id=? AND deleted_at IS NULL ORDER BY fleet_number,brand LIMIT 500'); $q->execute([$ctx['customerId']]); }
+    if (($ctx['crole'] ?? '') === 'operator') { $tp = current_token_payload() ?: []; $q = $pdo->prepare('SELECT id,brand,model,machine_type,fleet_number FROM machines WHERE customer_id=? AND deleted_at IS NULL AND (id=? OR id IN (SELECT machine_id FROM machine_operators WHERE customer_id=? AND (id=? OR LOWER(name)=LOWER(?)))) ORDER BY fleet_number,brand LIMIT 500'); $q->execute([$ctx['customerId'], (string)($tp['machineId'] ?? ''), $ctx['customerId'], (string)($tp['id'] ?? ''), (string)($tp['name'] ?? '')]); }
+    elseif ($ctx['scope'] === 'CUSTOMER') { $q = $pdo->prepare('SELECT id,brand,model,machine_type,fleet_number FROM machines WHERE customer_id=? AND deleted_at IS NULL ORDER BY fleet_number,brand LIMIT 500'); $q->execute([$ctx['customerId']]); }
     elseif ($role === 'technician') { $q = $pdo->prepare("SELECT DISTINCT m.id,m.brand,m.model,m.machine_type,m.fleet_number FROM machines m WHERE m.deleted_at IS NULL AND (EXISTS (SELECT 1 FROM machine_technician_assignments a WHERE a.machine_id=m.id AND a.technician_id=? AND a.ended_at IS NULL) OR EXISTS (SELECT 1 FROM digital_job_cards j WHERE j.machine_id=m.id AND j.technician_id=?) OR (?::text<>'' AND m.customer_id=?::text)) ORDER BY m.fleet_number LIMIT 500"); $hc = (string)($user['assignedCustomerId'] ?? ''); $q->execute([$ctx['uid'], $ctx['uid'], $hc, $hc]); }
     else { $q = $pdo->query('SELECT id,brand,model,machine_type,fleet_number FROM machines WHERE deleted_at IS NULL ORDER BY fleet_number LIMIT 500'); }
     $out = [];

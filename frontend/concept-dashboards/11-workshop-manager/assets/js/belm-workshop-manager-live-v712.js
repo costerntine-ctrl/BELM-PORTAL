@@ -10,9 +10,9 @@
   const user=readUser();
   if(user){
     const name=String(user.name||user.fullName||'').trim();
-    const role=String(user.role||user.roleName||'Workshop Manager').trim();
+    const role=String(user.role||user.roleName||'HOD - WORKSHOP').trim().replace(/^(Engineer|Workshop Manager)$/i,'HOD - WORKSHOP');
     const copy=document.querySelector('.user-chip .user-copy');
-    if(copy){const strong=copy.querySelector('strong'),small=copy.querySelector('small');if(strong&&name)strong.textContent=name;if(small)small.textContent=/engineer/i.test(role)?'Workshop Manager':(role||'Workshop Manager');}
+    if(copy){const strong=copy.querySelector('strong'),small=copy.querySelector('small');if(strong&&name)strong.textContent=name;if(small)small.textContent=/engineer|workshop manager/i.test(role)?'HOD - WORKSHOP':(role||'HOD - WORKSHOP');}
     const avatar=document.querySelector('.user-chip .user-avatar');
     if(avatar&&name)avatar.textContent=name.split(/\s+/).slice(0,2).map(p=>p.charAt(0).toUpperCase()).join('')||'WM';
   }

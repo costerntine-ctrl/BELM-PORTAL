@@ -53,7 +53,7 @@
     if (role) document.querySelectorAll(".belm-user__role").forEach(el => {
       if (/super\s*admin/i.test(role) && dashboard === "01-admin-home") el.textContent = "MAIN DASHBOARD";
       else if (/system\s*coordinator/i.test(role)) el.textContent = "SYSTEM SETTINGS";
-      else el.textContent = role.replace(/Engineer/ig, "Workshop Manager");
+      else el.textContent = role.replace(/Engineer|Workshop Manager/ig, "HOD - WORKSHOP");
     });
   }
 

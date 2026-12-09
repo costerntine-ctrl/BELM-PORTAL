@@ -143,7 +143,7 @@ html[data-theme="dark"] .compose-form label{color:#aab9c9}html[data-theme="dark"
   }
   function busy(on){$('loadingLine').classList.toggle('show',!!on);}
   function notice(message,error=false){const box=$('pageNotice');if(!message){box.classList.add('hidden');return;}box.textContent=message;box.classList.remove('hidden');box.style.background=error?'#fff0f0':'#fff7dc';box.style.borderColor=error?'#efbcbc':'#f2d98b';box.style.color=error?'#8d2828':'#67521b';}
-  function applyUser(){try{const u=JSON.parse(localStorage.getItem('belm_admin_user')||'null');if(!u)return;$('userName').textContent=u.name||u.role||'Workshop Manager';$('userRole').textContent=u.role||'Technical Department';$('userInitials').textContent=initials(u.name||u.role);}catch(_){}}
+  function applyUser(){try{const u=JSON.parse(localStorage.getItem('belm_admin_user')||'null');if(!u)return;$('userName').textContent=u.name||u.role||'HOD - WORKSHOP';$('userRole').textContent=u.role||'Technical Department';$('userInitials').textContent=initials(u.name||u.role);}catch(_){}}
   function customerMachines(customer){return Array.isArray(customer?.machines)?customer.machines:[];}
   function machineLabel(machine){return [machine?.brand,machine?.model,machine?.machineType].filter(Boolean).join(' ')||'Machine';}
   function directionLabel(item,customer){return item?.direction==='CUSTOMER_TO_BELM'?(customer?.name||'Customer')+' → BELM':'BELM → '+(customer?.name||'Customer');}

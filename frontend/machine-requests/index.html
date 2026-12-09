@@ -32,7 +32,7 @@ button:disabled{opacity:.5;cursor:default}.row{display:flex;gap:8px;flex-wrap:wr
 (function(){
 function $(i){return document.getElementById(i)}
 var QP=new URLSearchParams(location.search);
-var token='';try{token=(QP.get('actor')==='tech'?localStorage.getItem('belm_tech_token'):'')||localStorage.getItem('belm_admin_token')||localStorage.getItem('belm_tech_token')||''}catch(e){}
+var token='';try{var A=QP.get('actor');token=(A==='customer'?localStorage.getItem('belm_customer_token'):'')||(A==='tech'?localStorage.getItem('belm_tech_token'):'')||localStorage.getItem('belm_admin_token')||localStorage.getItem('belm_tech_token')||localStorage.getItem('belm_customer_token')||''}catch(e){}
 if(!token){location.replace('/login');return}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]})}
 function num(v){return Number(v||0).toLocaleString('en-TZ',{maximumFractionDigits:2})}
@@ -44,14 +44,14 @@ function post(q,body){return api(q,{method:'POST',body:JSON.stringify(body||{})}
 var STATUS={STORE_CHECK:'Waiting Store Keeper',STORE_CHECKED:'Stock checked - choose items',HOD_APPROVAL:'Waiting HOD approval',PROCUREMENT:'Procurement buying',APPROVED:'Approved - Store to issue',COMPLETED:'Completed'};
 var SS={IN_STOCK:'IN STOCK',LOW:'LOW STOCK',OUT:'NOT IN STOCK',PENDING:'NOT CHECKED',UNKNOWN:'NOT CHECKED'};
 var KIND={SPARE:'Spare',OIL:'Oil',FUEL:'Fuel'};
-var roles={},tab='mine',cache={},machineId=QP.get('machine')||'',machineLabel=QP.get('label')||'';
+var roles={},side='BELM',bypass={},machines=[],tab='mine',cache={},machineId=QP.get('machine')||'',machineLabel=QP.get('label')||'';
 function stockBadge(i){var st=i.liveStatus||'UNKNOWN';return '<span class="pill s-'+st+'">'+SS[st]+'</span>'+(i.liveBalance!=null?' <small class="muted">balance '+num(i.liveBalance)+' '+esc(i.unit)+'</small>':'')}
 function head(r){return '<div class="head"><div><b>'+esc(r.refNo)+' &middot; '+esc(r.machine)+(r.fleetNumber?' &middot; '+esc(r.fleetNumber):'')+'</b><small>'+esc(r.customerName)+' &middot; requested by '+esc(r.requestedByName)+' &middot; '+esc(fmt(r.createdAt))+'</small>'+(r.note?'<small>'+esc(r.note)+'</small>':'')+'</div><span class="pill p-'+r.status+'">'+esc(STATUS[r.status]||r.status)+'</span></div>'}
 function itemName(i){return '<b>'+esc(i.description)+'</b><br><small class="muted">'+KIND[i.kind]+(i.partNumber?' &middot; '+esc(i.partNumber):'')+' &middot; '+num(i.quantity)+' '+esc(i.unit)+'</small>'}
 function timeline(r){return '<ul class="tl">'+(r.events||[]).map(function(e){return '<li><b>'+esc(e.action.replace(/_/g,' '))+'</b> &middot; '+esc(e.note||'')+'<br><small>'+esc(e.actorName)+(e.actorRole?' ('+esc(e.actorRole)+')':'')+' &middot; '+esc(fmt(e.createdAt))+'</small></li>'}).join('')+'</ul>'}
 
 /* ---------- tabs ---------- */
-function tabs(counts){var t=[['mine','My requests']];if(machineId)t.unshift(['new','+ New request']);
+function tabs(counts){var t=[['mine','My requests']];if(machineId||roles.technician||roles.hod)t.unshift(['new','+ New request']);
  if(roles.store)t.push(['store','Store Keeper']);if(roles.hod)t.push(['hod','HOD approval']);if(roles.procurement)t.push(['procurement','Procurement']);t.push(['report','Report']);
  $('tabs').innerHTML=t.map(function(x){var c=counts&&counts[x[0]];return '<button type="button" class="tab '+(tab===x[0]?'on':'')+'" data-t="'+x[0]+'">'+x[1]+(c?'<b>'+c+'</b>':'')+'</button>'}).join('')}
 $('tabs').addEventListener('click',function(e){var b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;show()}});
@@ -62,9 +62,10 @@ function rowHtml(kind){
  if(kind==='OIL')return '<tr data-k="OIL"><td>Oil / coolant</td><td><select class="ty"><option>Engine oil</option><option>Hydraulic oil</option><option>Coolant</option><option>Gear oil</option><option>Grease</option></select></td><td><input class="ds" placeholder="Grade e.g. 15W-40, ISO 68"></td><td><input class="qt" type="number" min="1" step="0.5" value="20"></td><td>L<input class="un" type="hidden" value="L"></td><td><button type="button" class="sec rm">x</button></td></tr>';
  return '<tr data-k="FUEL"><td>Fuel</td><td><select class="ty"><option>Diesel</option><option>Petrol</option></select></td><td><input class="ds" placeholder="Note (optional)"></td><td><input class="qt" type="number" min="1" step="1" value="50"></td><td>L<input class="un" type="hidden" value="L"></td><td><button type="button" class="sec rm">x</button></td></tr>'}
 function viewNew(){
- $('view').innerHTML='<div class="card"><b>New request for '+esc(machineLabel||'this machine')+'</b><table><thead><tr><th>Type</th><th>Part no. / kind</th><th>Description</th><th>Qty</th><th>Unit</th><th></th></tr></thead><tbody id="rows"></tbody></table>'+
+ var pick=machineId?'<b>New request for '+esc(machineLabel||'this machine')+'</b>':'<b>New request for</b> <select id="mpick"><option value="">Choose machine...</option>'+machines.map(function(m){return '<option value="'+esc(m.id)+'">'+esc(m.label+(m.fleetNumber?' · '+m.fleetNumber:''))+'</option>'}).join('')+'</select>';
+ $('view').innerHTML='<div class="card">'+pick+'<table><thead><tr><th>Type</th><th>Part no. / kind</th><th>Description</th><th>Qty</th><th>Unit</th><th></th></tr></thead><tbody id="rows"></tbody></table>'+
  '<div class="row"><button type="button" class="sec" data-add="SPARE">+ Spare</button><button type="button" class="sec" data-add="OIL">+ Oil / coolant</button><button type="button" class="sec" data-add="FUEL">+ Fuel</button></div>'+
- '<div class="row"><input id="rnote" style="flex:1" placeholder="Reason / note for Store Keeper and HOD (optional)"></div><div class="row"><button type="button" class="act" id="send">Send to Store Keeper</button></div></div>';
+ '<div class="row"><input id="rnote" style="flex:1" placeholder="Reason / note for Store Keeper and HOD (optional)"></div><div class="row"><button type="button" class="act" id="send">'+(bypass.store?'Save request':'Send to Store Keeper')+'</button></div></div>';
  $('rows').insertAdjacentHTML('beforeend',rowHtml('SPARE'))}
 document.addEventListener('click',function(e){
  var a=e.target.closest('[data-add]');if(a&&$('rows')){$('rows').insertAdjacentHTML('beforeend',rowHtml(a.dataset.add));return}
@@ -78,11 +79,12 @@ function sendNew(btn){
   if(k==='SPARE'){var pn=tr.querySelector('.pn').value.trim();if(!pn&&!ds)bad='Spare: fill the part number and description.';items.push({kind:k,partNumber:pn,description:ds,quantity:qt,unit:un})}
   else{var ty=tr.querySelector('.ty').value;items.push({kind:k,description:(ty+' '+ds).trim(),quantity:qt,unit:un})}});
  if(!items.length)bad='Add at least one item.';if(bad){msg(bad,1);return}
+ if(!machineId&&$('mpick')){machineId=$('mpick').value;if(!machineId){msg('Choose the machine first.',1);return}}
  btn.disabled=true;msg('Sending...');
  post('action=create',{machineId:machineId,note:$('rnote').value,items:items}).then(function(d){tab='mine';return show().then(function(){msg('Request '+d.refNo+' sent to the Store Keeper.')})}).catch(function(e){msg(e.message,1);btn.disabled=false})}
 
 /* ---------- lists ---------- */
-function load(scope){return api('action=list&scope='+scope+(machineId&&scope==='mine'?'&machineId='+encodeURIComponent(machineId):'')).then(function(d){roles=d.roles||roles;return d.requisitions||[]})}
+function load(scope){return api('action=list&scope='+scope+(machineId&&scope==='mine'?'&machineId='+encodeURIComponent(machineId):'')).then(function(d){roles=d.roles||roles;side=d.side||side;bypass=d.bypass||bypass;return d.requisitions||[]})}
 function viewMine(list){
  $('view').innerHTML=list.length?list.map(function(r){
   var chk=r.status==='STORE_CHECKED'&&!r.approvalRequestedAt;
@@ -134,7 +136,7 @@ document.addEventListener('click',function(e){
 function show(){
  msg('');
  var counts={};
- var p=tab==='new'?Promise.resolve([]):tab==='report'?Promise.resolve([]):load(tab==='mine'?'mine':tab);
+ var p=tab==='new'?((machineId||machines.length)?Promise.resolve([]):api('action=machines').then(function(d){machines=d.machines||[];return[]})):tab==='report'?Promise.resolve([]):load(tab==='mine'?'mine':tab);
  return p.then(function(list){tabs(counts);
   if(tab==='new')return viewNew();if(tab==='report')return viewReport();
   if(tab==='mine')viewMine(list);else if(tab==='store')viewStore(list);else if(tab==='hod')viewHod(list);else viewProc(list)})

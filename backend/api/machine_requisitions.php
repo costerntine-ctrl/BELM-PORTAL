@@ -18,12 +18,34 @@
 require_once __DIR__ . '/../config/helpers.php';
 require_once __DIR__ . '/table_pdf_helper.php';
 
-$user = require_auth();
+// V977: one workflow for both sides. BELM staff work against the BELM store and BELM procurement;
+// a customer's own people (owner/admin, Workshop Manager = HOD, Technician, Store Keeper, Procurement)
+// work against the CUSTOMER's own store and purchases. The two never see or touch each other's data.
 $pdo = db();
 $method = $_SERVER['REQUEST_METHOD'];
 $action = strtolower(trim((string)($_GET['action'] ?? 'list')));
-$role = strtolower(trim((string)($user['roleName'] ?? '')));
-if (!empty($user['isCustomerManaged'])) json_error('Machine Requests are handled by BELM staff.', 403);
+$tokenPayload = current_token_payload() ?: [];
+$customerSide = ($tokenPayload['type'] ?? '') === 'customer';
+if (!$customerSide) { $user = require_auth(); if (!empty($user['isCustomerManaged'])) { $user = require_customer_auth(); $customerSide = true; } }
+else $user = require_customer_auth();
+$ctx = ['scope' => 'BELM', 'customerId' => null, 'uid' => (string)($user['id'] ?? ''), 'bypassStore' => false, 'bypassProcurement' => false];
+if ($customerSide) {
+    $cid = (string)($user['id'] ?? '');
+    $actorType = strtolower((string)($user['actorType'] ?? 'owner'));
+    $crole = strtolower(trim((string)($user['customerRole'] ?? ($actorType === 'owner' ? 'owner' : 'assistant'))));
+    $admin = $actorType === 'owner' || in_array($crole, ['admin', 'customer_admin', 'owner'], true);
+    $dTech = belm_customer_department_enabled($cid, 'technical');
+    $dStore = belm_customer_department_enabled($cid, 'store') && !empty($user['workshopModuleActive']);
+    $dProc = belm_customer_department_enabled($cid, 'procurement');
+    $ctx = ['scope' => 'CUSTOMER', 'customerId' => $cid, 'uid' => $actorType === 'owner' ? $cid : (string)($user['actorId'] ?? $cid),
+            'bypassStore' => !$dStore, 'bypassProcurement' => !$dProc, 'admin' => $admin, 'crole' => $crole, 'dTech' => $dTech, 'dStore' => $dStore, 'dProc' => $dProc];
+    $user['name'] = (string)($user['actorName'] ?? $user['name'] ?? 'Customer');
+    $role = 'customer ' . $crole;
+} else {
+    $role = strtolower(trim((string)($user['roleName'] ?? '')));
+}
+// The router includes this file inside a function, so helpers read the context through $GLOBALS.
+$GLOBALS['mr_ctx'] = $ctx; $GLOBALS['mr_role'] = $role;
 
 const MR_KINDS = ['SPARE', 'OIL', 'FUEL'];
 
@@ -54,21 +76,30 @@ function mr_ensure(PDO $pdo): void {
         item_id VARCHAR(36) NULL, action VARCHAR(40) NOT NULL, note VARCHAR(1000) NULL, actor_name VARCHAR(255) NOT NULL, actor_role VARCHAR(60) NULL,
         created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
     )");
+    $pdo->exec("ALTER TABLE machine_requisitions ADD COLUMN IF NOT EXISTS scope VARCHAR(10) NOT NULL DEFAULT 'BELM'");
     $pdo->exec('CREATE INDEX IF NOT EXISTS idx_machine_requisitions_machine ON machine_requisitions(machine_id, created_at DESC)');
     $pdo->exec('CREATE INDEX IF NOT EXISTS idx_machine_requisition_items_req ON machine_requisition_items(requisition_id)');
 }
 
 function mr_is(string $role, array $names): bool { return in_array($role, $names, true); }
-function mr_actor(array $user): string { return trim((string)($user['name'] ?? $user['fullName'] ?? $user['email'] ?? 'Staff')) ?: 'Staff'; }
+function mr_actor(array $user): string { return trim((string)($user['name'] ?? $user['actorName'] ?? $user['fullName'] ?? $user['email'] ?? 'Staff')) ?: 'Staff'; }
 function mr_event(PDO $pdo, string $reqId, ?string $itemId, string $action, ?string $note, array $user, string $role): void {
     $pdo->prepare('INSERT INTO machine_requisition_events(id,requisition_id,item_id,action,note,actor_name,actor_role,created_at) VALUES(?,?,?,?,?,?,?,NOW())')
         ->execute([uuid(), $reqId, $itemId, $action, $note !== null && $note !== '' ? mb_substr($note, 0, 1000) : null, mr_actor($user), $role]);
 }
 function mr_num($v): ?float { return $v === null || $v === '' ? null : (float)$v; }
 
-// Live BELM store lookup for a spare (part number first, then name). Oil / fuel stock is entered by the Store Keeper.
-function mr_stock_lookup(PDO $pdo, string $partNumber, string $description): ?array {
+// Live store lookup (part number first, then name). BELM scope = BELM inventory (spares only; oil / fuel balance is entered
+// by the Store Keeper). CUSTOMER scope = that customer's own store, for spares, oil and fuel alike.
+function mr_stock_lookup(PDO $pdo, string $partNumber, string $description, string $scope = 'BELM', ?string $customerId = null): ?array {
     $partNumber = trim($partNumber); $description = trim($description);
+    if ($scope === 'CUSTOMER') {
+        if (!$customerId) return null;
+        $sel = 'SELECT id,part_number,description AS name,qty_on_hand AS stock_qty,average_unit_cost AS purchase_price,unit FROM customer_store_items WHERE customer_id=? AND ';
+        if ($partNumber !== '') { $q = $pdo->prepare($sel . 'LOWER(part_number)=LOWER(?) LIMIT 1'); $q->execute([$customerId, $partNumber]); $r = $q->fetch(); if ($r) return $r; }
+        if ($description !== '') { $q = $pdo->prepare($sel . 'LOWER(description)=LOWER(?) LIMIT 1'); $q->execute([$customerId, $description]); $r = $q->fetch(); if ($r) return $r; }
+        return null;
+    }
     if ($partNumber !== '') {
         $q = $pdo->prepare('SELECT id,part_number,name,stock_qty,purchase_price FROM spare_parts WHERE deleted_at IS NULL AND (LOWER(part_number)=LOWER(?) OR LOWER(COALESCE(reference_number,\'\'))=LOWER(?)) LIMIT 1');
         $q->execute([$partNumber, $partNumber]); $r = $q->fetch();
@@ -81,13 +112,19 @@ function mr_stock_lookup(PDO $pdo, string $partNumber, string $description): ?ar
     }
     return null;
 }
+// The store row for one requisition item, in the scope (BELM / CUSTOMER) of its requisition.
+function mr_item_stock(PDO $pdo, array $i, string $scope, ?string $customerId): ?array {
+    if ($scope === 'CUSTOMER') return mr_stock_lookup($pdo, (string)$i['part_number'], (string)$i['description'], 'CUSTOMER', $customerId);
+    return $i['kind'] === 'SPARE' ? mr_stock_lookup($pdo, (string)$i['part_number'], (string)$i['description']) : null;
+}
 function mr_stock_status(float $balance, float $qty): string { return $balance >= $qty ? 'IN_STOCK' : ($balance > 0 ? 'LOW' : 'OUT'); }
 
 // Latest procurement price per unit (litre) for an oil / fuel description.
-function mr_procurement_unit_cost(PDO $pdo, string $kind, string $description): ?array {
-    $q = $pdo->prepare("SELECT unit_cost FROM machine_requisition_items WHERE kind=? AND unit_cost IS NOT NULL AND unit_cost>0 AND LOWER(description)=LOWER(?) ORDER BY purchased_at DESC NULLS LAST LIMIT 1");
-    $q->execute([$kind, $description]); $v = $q->fetchColumn();
+function mr_procurement_unit_cost(PDO $pdo, string $kind, string $description, string $scope = 'BELM', ?string $customerId = null): ?array {
+    $q = $pdo->prepare("SELECT i.unit_cost FROM machine_requisition_items i JOIN machine_requisitions r ON r.id=i.requisition_id WHERE i.kind=? AND i.unit_cost IS NOT NULL AND i.unit_cost>0 AND LOWER(i.description)=LOWER(?) AND r.scope=? AND (?::text='' OR r.customer_id=?) ORDER BY i.purchased_at DESC NULLS LAST LIMIT 1");
+    $q->execute([$kind, $description, $scope, (string)$customerId, (string)$customerId]); $v = $q->fetchColumn();
     if ($v !== false && $v !== null) return ['cost' => (float)$v, 'source' => 'PROCUREMENT'];
+    if ($scope === 'CUSTOMER') return null;
     try {
         $q = $pdo->prepare("SELECT unit_price FROM belm_procurement_consumables WHERE category=? AND unit_price>0 ORDER BY (LOWER(description)=LOWER(?)) DESC, usage_date DESC, created_at DESC LIMIT 1");
         $q->execute([$kind, $description]); $v = $q->fetchColumn();
@@ -117,6 +154,10 @@ function mr_recompute_status(PDO $pdo, string $reqId): string {
 }
 
 function mr_load(PDO $pdo, array $where, array $args, int $limit = 200): array {
+    $ctx = $GLOBALS['mr_ctx']; $role = $GLOBALS['mr_role'];
+    // Isolation: customer people see only their own company's requests; BELM staff only BELM requests (Super Admin sees both).
+    if ($ctx['scope'] === 'CUSTOMER') { $where[] = "r.scope='CUSTOMER'"; $where[] = 'r.customer_id=?'; $args[] = $ctx['customerId']; }
+    elseif ($role !== 'super admin') $where[] = "r.scope='BELM'";
     $sql = "SELECT r.*,m.brand,m.model,m.machine_type,m.fleet_number,c.name AS customer_name
             FROM machine_requisitions r JOIN machines m ON m.id=r.machine_id JOIN customers c ON c.id=r.customer_id";
     if ($where) $sql .= ' WHERE ' . implode(' AND ', $where);
@@ -126,10 +167,12 @@ function mr_load(PDO $pdo, array $where, array $args, int $limit = 200): array {
     $ids = array_column($reqs, 'id'); $in = implode(',', array_fill(0, count($ids), '?'));
     $iq = $pdo->prepare("SELECT * FROM machine_requisition_items WHERE requisition_id IN ($in) ORDER BY kind,description"); $iq->execute($ids);
     $byReq = [];
+    $rm = []; foreach ($reqs as $rr) $rm[$rr['id']] = $rr;
     foreach ($iq->fetchAll() as $i) {
-        // Live stock for spares is re-read every time so HOD and Store Keeper never see a stale balance.
-        $live = null;
-        if ($i['kind'] === 'SPARE') { $s = mr_stock_lookup($pdo, (string)$i['part_number'], (string)$i['description']); if ($s) $live = (float)$s['stock_qty']; }
+        // Live stock is re-read every time so HOD and Store Keeper never see a stale balance.
+        $live = null; $rq = $rm[$i['requisition_id']];
+        $s = mr_item_stock($pdo, $i, (string)$rq['scope'], $rq['customer_id']);
+        if ($s) $live = (float)$s['stock_qty'];
         elseif ($i['store_balance'] !== null) $live = (float)$i['store_balance'];
         $i['live_balance'] = $live;
         $i['live_status'] = $live === null ? 'UNKNOWN' : mr_stock_status($live, (float)$i['quantity']);
@@ -148,8 +191,13 @@ function mr_machine_access(PDO $pdo, array $user, string $role, string $machineI
     $q = $pdo->prepare('SELECT id,customer_id,brand,model,machine_type,fleet_number FROM machines WHERE id=? AND deleted_at IS NULL');
     $q->execute([$machineId]); $m = $q->fetch();
     if (!$m) json_error('Machine not found.', 404);
+    $ctx = $GLOBALS['mr_ctx'];
+    if ($ctx['scope'] === 'CUSTOMER') {
+        if ((string)$m['customer_id'] !== (string)$ctx['customerId']) json_error('This machine does not belong to your company.', 403);
+        return $m;
+    }
     if ($role === 'technician') {
-        $uid = (string)$user['id']; $hc = (string)($user['assignedCustomerId'] ?? '');
+        $uid = (string)$ctx['uid']; $hc = (string)($user['assignedCustomerId'] ?? '');
         $c = $pdo->prepare("SELECT 1 WHERE EXISTS (SELECT 1 FROM machine_technician_assignments a WHERE a.machine_id=? AND a.technician_id=? AND a.ended_at IS NULL)
                                OR EXISTS (SELECT 1 FROM digital_job_cards j WHERE j.machine_id=? AND j.technician_id=?)
                                OR (?::text<>'' AND ?::text=?::text)");
@@ -161,15 +209,34 @@ function mr_machine_access(PDO $pdo, array $user, string $role, string $machineI
 
 mr_ensure($pdo);
 $id = trim((string)($_GET['id'] ?? ''));
-$isTech = $role === 'technician';
-$isManager = mr_is($role, ['workshop manager', 'super admin']);
-$isStore = mr_is($role, ['store keeper', 'super admin']);
-$isProc = mr_is($role, ['procurement', 'super admin']);
+if ($ctx['scope'] === 'CUSTOMER') {
+    // Customer side mirrors BELM, with the customer's own people. Owner / Admin can act in every step (bypass), and when BELM
+    // switches the Store or Procurement department off, that step is bypassed: the HOD (or Admin) does it instead.
+    $isTech = $ctx['crole'] === 'technician';
+    $isManager = $ctx['admin'] || ($ctx['crole'] === 'workshop_manager' && $ctx['dTech']);
+    $isStore = $ctx['admin'] || ($ctx['crole'] === 'store_keeper' && $ctx['dStore']) || ($ctx['bypassStore'] && $isManager);
+    $isProc = $ctx['admin'] || ($ctx['crole'] === 'procurement' && $ctx['dProc']) || ($ctx['bypassProcurement'] && $isManager);
+} else {
+    $isTech = $role === 'technician';
+    $isManager = mr_is($role, ['workshop manager', 'super admin']);
+    $isStore = mr_is($role, ['store keeper', 'super admin']);
+    $isProc = mr_is($role, ['procurement', 'super admin']);
+}
 
 // ---------------------------------------------------------------- stock lookup
 if ($method === 'GET' && $action === 'stock') {
-    $s = mr_stock_lookup($pdo, (string)($_GET['partNumber'] ?? ''), (string)($_GET['description'] ?? ''));
+    $s = mr_stock_lookup($pdo, (string)($_GET['partNumber'] ?? ''), (string)($_GET['description'] ?? ''), $ctx['scope'], $ctx['customerId']);
     json_out($s ? ['found' => true, 'partNumber' => (string)$s['part_number'], 'description' => (string)$s['name'], 'balance' => (float)$s['stock_qty']] : ['found' => false]);
+}
+
+// ---------------------------------------------------------------- machines the person may request for
+if ($method === 'GET' && $action === 'machines') {
+    if ($ctx['scope'] === 'CUSTOMER') { $q = $pdo->prepare('SELECT id,brand,model,machine_type,fleet_number FROM machines WHERE customer_id=? AND deleted_at IS NULL ORDER BY fleet_number,brand LIMIT 500'); $q->execute([$ctx['customerId']]); }
+    elseif ($role === 'technician') { $q = $pdo->prepare("SELECT DISTINCT m.id,m.brand,m.model,m.machine_type,m.fleet_number FROM machines m WHERE m.deleted_at IS NULL AND (EXISTS (SELECT 1 FROM machine_technician_assignments a WHERE a.machine_id=m.id AND a.technician_id=? AND a.ended_at IS NULL) OR EXISTS (SELECT 1 FROM digital_job_cards j WHERE j.machine_id=m.id AND j.technician_id=?) OR (?::text<>'' AND m.customer_id=?::text)) ORDER BY m.fleet_number LIMIT 500"); $hc = (string)($user['assignedCustomerId'] ?? ''); $q->execute([$ctx['uid'], $ctx['uid'], $hc, $hc]); }
+    else { $q = $pdo->query('SELECT id,brand,model,machine_type,fleet_number FROM machines WHERE deleted_at IS NULL ORDER BY fleet_number LIMIT 500'); }
+    $out = [];
+    foreach ($q->fetchAll() as $m) $out[] = ['id' => $m['id'], 'label' => trim(trim((string)$m['brand']) . ' ' . trim((string)$m['model'])) ?: (string)$m['machine_type'], 'fleetNumber' => (string)($m['fleet_number'] ?? '')];
+    json_out(['machines' => $out]);
 }
 
 // ---------------------------------------------------------------- list
@@ -178,14 +245,14 @@ if ($method === 'GET' && $action === 'list') {
     $where = []; $args = [];
     $machineId = trim((string)($_GET['machineId'] ?? ''));
     if ($machineId !== '') { $where[] = 'r.machine_id=?'; $args[] = $machineId; }
-    if ($scope === 'mine') { if ($isTech || (!$isStore && !$isProc && !$isManager)) { $where[] = 'r.requested_by_id=?'; $args[] = (string)$user['id']; } }
+    if ($scope === 'mine') { if ($isTech || (!$isStore && !$isProc && !$isManager)) { $where[] = 'r.requested_by_id=?'; $args[] = (string)$ctx['uid']; } }
     elseif ($scope === 'store') { if (!$isStore && !$isManager) json_error('Store Keeper only.', 403); $where[] = "r.status IN ('STORE_CHECK','STORE_CHECKED','APPROVED','PROCUREMENT','HOD_APPROVAL')"; }
     elseif ($scope === 'hod') { if (!$isManager) json_error('HOD (Workshop Manager) only.', 403); $where[] = "r.status IN ('HOD_APPROVAL','APPROVED','PROCUREMENT')"; }
     elseif ($scope === 'procurement') { if (!$isProc && !$isManager) json_error('Procurement only.', 403); $where[] = "r.status IN ('PROCUREMENT','APPROVED')"; }
-    elseif ($scope === 'all') { if (!$isManager && !$isStore && !$isProc) $where[] = 'r.requested_by_id=' . $pdo->quote((string)$user['id']); }
+    elseif ($scope === 'all') { if (!$isManager && !$isStore && !$isProc) $where[] = 'r.requested_by_id=' . $pdo->quote((string)$ctx['uid']); }
     $rows = mr_load($pdo, $where, $args);
     $role_flags = ['technician' => $isTech, 'store' => $isStore, 'hod' => $isManager, 'procurement' => $isProc];
-    json_out(['requisitions' => $rows, 'roles' => $role_flags]);
+    json_out(['requisitions' => $rows, 'roles' => $role_flags, 'side' => $ctx['scope'], 'bypass' => ['store' => $ctx['bypassStore'], 'procurement' => $ctx['bypassProcurement']]]);
 }
 
 // ---------------------------------------------------------------- create
@@ -212,14 +279,18 @@ if ($method === 'POST' && $action === 'create') {
     $ref = 'MR-' . $today . '-' . str_pad((string)((int)$cnt->fetchColumn() + 1), 2, '0', STR_PAD_LEFT);
     $pdo->beginTransaction();
     try {
-        $pdo->prepare("INSERT INTO machine_requisitions(id,ref_no,machine_id,customer_id,status,note,requested_by_id,requested_by_name) VALUES(?,?,?,?, 'STORE_CHECK',?,?,?)")
-            ->execute([$reqId, $ref, $machineId, $m['customer_id'], trim((string)($b['note'] ?? '')) ?: null, (string)$user['id'], mr_actor($user)]);
+        $pdo->prepare("INSERT INTO machine_requisitions(id,ref_no,machine_id,customer_id,status,note,requested_by_id,requested_by_name,scope) VALUES(?,?,?,?, 'STORE_CHECK',?,?,?,?)")
+            ->execute([$reqId, $ref, $machineId, $m['customer_id'], trim((string)($b['note'] ?? '')) ?: null, (string)$ctx['uid'], mr_actor($user), $ctx['scope']]);
         foreach ($clean as [$kind, $pn, $desc, $qty, $unit]) {
-            $stock = $kind === 'SPARE' ? mr_stock_lookup($pdo, $pn, $desc) : null;
-            // A spare found in the BELM store is checked automatically; oil / fuel balances are entered by the Store Keeper.
-            $pdo->prepare('INSERT INTO machine_requisition_items(id,requisition_id,kind,part_number,description,quantity,unit,spare_part_id,store_status,store_balance) VALUES(?,?,?,?,?,?,?,?,?,?)')
-                ->execute([uuid(), $reqId, $kind, $pn ?: ($stock['part_number'] ?? null), $desc, $qty, $unit, $stock['id'] ?? null, 'PENDING', $stock ? (float)$stock['stock_qty'] : null]);
+            $stock = ($ctx['scope'] === 'CUSTOMER' || $kind === 'SPARE') ? mr_stock_lookup($pdo, $pn, $desc, $ctx['scope'], $ctx['customerId']) : null;
+            // Found in the store = balance shown automatically; otherwise the Store Keeper enters it. With the Store role
+            // switched off (bypass) nobody checks it, so the system records what the store shows (or 0 = not in store).
+            $stSt = 'PENDING'; $stBal = $stock ? (float)$stock['stock_qty'] : null; $stNote = null;
+            if ($ctx['bypassStore']) { $stBal = $stBal ?? 0.0; $stSt = mr_stock_status($stBal, (float)$qty); $stNote = 'Store role is off - recorded by system'; }
+            $pdo->prepare('INSERT INTO machine_requisition_items(id,requisition_id,kind,part_number,description,quantity,unit,spare_part_id,store_status,store_balance,store_note) VALUES(?,?,?,?,?,?,?,?,?,?,?)')
+                ->execute([uuid(), $reqId, $kind, $pn ?: ($stock['part_number'] ?? null), $desc, $qty, $unit, $stock['id'] ?? null, $stSt, $stBal, $stNote]);
         }
+        if ($ctx['bypassStore']) $pdo->prepare('UPDATE machine_requisitions SET store_checked_by=?,store_checked_at=NOW() WHERE id=?')->execute(['System (Store role is off)', $reqId]);
         mr_event($pdo, $reqId, null, 'REQUESTED', count($clean) . ' item(s) requested from machine card' . (trim((string)($b['note'] ?? '')) !== '' ? ' - ' . trim((string)$b['note']) : ''), $user, $role);
         $pdo->commit();
     } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); error_log('mr create: ' . $e->getMessage()); json_error('Request could not be saved.', 500); }
@@ -231,6 +302,8 @@ if ($method === 'POST' && $action === 'create') {
 function mr_get(PDO $pdo, string $id): array {
     $q = $pdo->prepare('SELECT * FROM machine_requisitions WHERE id=?'); $q->execute([$id]); $r = $q->fetch();
     if (!$r) json_error('Request not found.', 404);
+    $ctx = $GLOBALS['mr_ctx']; $role = $GLOBALS['mr_role'];
+    if ($ctx['scope'] === 'CUSTOMER' ? ($r['scope'] !== 'CUSTOMER' || (string)$r['customer_id'] !== (string)$ctx['customerId']) : ($role !== 'super admin' && $r['scope'] !== 'BELM')) json_error('Request not found.', 404);
     return $r;
 }
 function mr_item(PDO $pdo, string $reqId, string $itemId): array {
@@ -246,8 +319,9 @@ if ($method === 'POST' && $action === 'store-check') {
     foreach ((array)($b['items'] ?? []) as $x) {
         $i = mr_item($pdo, $id, (string)($x['id'] ?? ''));
         $bal = isset($x['storeBalance']) && $x['storeBalance'] !== '' ? (float)$x['storeBalance'] : ($i['store_balance'] !== null ? (float)$i['store_balance'] : 0.0);
-        if ($i['kind'] === 'SPARE') { $s = mr_stock_lookup($pdo, (string)$i['part_number'], (string)$i['description']); if ($s && !isset($x['storeBalance'])) $bal = (float)$s['stock_qty']; }
-        elseif ((!isset($x['storeBalance']) || $x['storeBalance'] === '') && $i['store_balance'] === null) json_error('Enter the store balance for ' . $i['description'] . '.', 422);
+        $s = mr_item_stock($pdo, $i, (string)$r['scope'], $r['customer_id']);
+        if ($s) { if (!isset($x['storeBalance']) || $x['storeBalance'] === '') $bal = (float)$s['stock_qty']; }
+        elseif ($i['kind'] !== 'SPARE' && (!isset($x['storeBalance']) || $x['storeBalance'] === '') && $i['store_balance'] === null) json_error('Enter the store balance for ' . $i['description'] . '.', 422);
         $st = mr_stock_status($bal, (float)$i['quantity']);
         $pdo->prepare('UPDATE machine_requisition_items SET store_status=?,store_balance=?,store_note=? WHERE id=?')
             ->execute([$st, $bal, trim((string)($x['storeNote'] ?? '')) ?: null, $i['id']]);
@@ -263,7 +337,7 @@ if ($method === 'POST' && $action === 'store-check') {
 // ---------------------------------------------------------------- technician asks HOD
 if ($method === 'POST' && $action === 'request-approval') {
     $r = mr_get($pdo, $id);
-    if (!$isManager && !($isTech && (string)$r['requested_by_id'] === (string)$user['id'])) json_error('Only the requesting Technician can ask for approval.', 403);
+    if (!$isManager && !($isTech && (string)$r['requested_by_id'] === (string)$ctx['uid'])) json_error('Only the requesting Technician can ask for approval.', 403);
     if (!in_array($r['status'], ['STORE_CHECKED', 'HOD_APPROVAL'], true) || empty($r['store_checked_at'])) json_error('The Store Keeper must check stock first.', 409);
     if (!empty($r['approval_requested_at'])) json_error('Approval was already requested.', 409);
     $b = body(); $sel = array_map('strval', (array)($b['itemIds'] ?? []));
@@ -287,9 +361,8 @@ if ($method === 'POST' && $action === 'decide') {
         $dec = strtoupper(trim((string)($d['decision'] ?? ''))); $note = trim((string)($d['note'] ?? ''));
         if (!in_array($dec, ['APPROVE', 'PROCUREMENT', 'REJECT'], true)) json_error('Invalid decision.', 422);
         if ($dec === 'APPROVE') {
-            $live = null;
-            if ($i['kind'] === 'SPARE') { $s = mr_stock_lookup($pdo, (string)$i['part_number'], (string)$i['description']); if ($s) $live = (float)$s['stock_qty']; }
-            elseif ($i['store_balance'] !== null) $live = (float)$i['store_balance'];
+            $live = null; $s = mr_item_stock($pdo, $i, (string)$r['scope'], $r['customer_id']);
+            if ($s) $live = (float)$s['stock_qty']; elseif ($i['store_balance'] !== null) $live = (float)$i['store_balance'];
             if ($live === null || $live < (float)$i['quantity']) json_error($i['description'] . ' is not fully in stock (balance ' . ($live ?? 0) . '). Send it to Procurement.', 409);
         }
         $pdo->prepare('UPDATE machine_requisition_items SET hod_decision=?,hod_note=?,hod_by=?,hod_at=NOW(),procurement_status=? WHERE id=?')
@@ -334,16 +407,27 @@ if ($method === 'POST' && $action === 'issue') {
         // a spare taken from the store uses the store purchase price.
         $unitCost = null; $source = 'UNKNOWN';
         if ($i['unit_cost'] !== null && (float)$i['unit_cost'] > 0) { $unitCost = (float)$i['unit_cost']; $source = 'PROCUREMENT'; }
-        elseif ($i['kind'] === 'SPARE') { $s = mr_stock_lookup($pdo, (string)$i['part_number'], (string)$i['description']); if ($s && (float)$s['purchase_price'] > 0) { $unitCost = (float)$s['purchase_price']; $source = 'STORE_PRICE'; } }
-        else { $pc = mr_procurement_unit_cost($pdo, $i['kind'], (string)$i['description']); if ($pc) { $unitCost = $pc['cost']; $source = $pc['source']; } }
+        else {
+            $s = mr_item_stock($pdo, $i, (string)$r['scope'], $r['customer_id']);
+            if ($s && (float)$s['purchase_price'] > 0) { $unitCost = (float)$s['purchase_price']; $source = 'STORE_PRICE'; }
+            elseif ($i['kind'] !== 'SPARE' || $r['scope'] === 'CUSTOMER') { $pc = mr_procurement_unit_cost($pdo, $i['kind'], (string)$i['description'], (string)$r['scope'], $r['customer_id']); if ($pc) { $unitCost = $pc['cost']; $source = $pc['source']; } }
+        }
         $cost = round(($unitCost ?? 0) * $qty, 2);
         $pdo->beginTransaction();
         try {
-            if ($i['kind'] === 'SPARE') {
-                $s = mr_stock_lookup($pdo, (string)$i['part_number'], (string)$i['description']);
-                if ($s) $pdo->prepare('UPDATE spare_parts SET stock_qty=GREATEST(0,stock_qty-?) WHERE id=?')->execute([(int)ceil($qty), $s['id']]);
-            } elseif ($i['store_balance'] !== null) {
-                $pdo->prepare('UPDATE machine_requisition_items SET store_balance=GREATEST(0,store_balance-?) WHERE id=?')->execute([$qty, $i['id']]);
+            // Only stock leaves the store: goods bought by Procurement go straight to the machine.
+            if ($i['hod_decision'] === 'APPROVE') {
+                $s = mr_item_stock($pdo, $i, (string)$r['scope'], $r['customer_id']);
+                if ($s && $r['scope'] === 'CUSTOMER') {
+                    $nb = $pdo->prepare('UPDATE customer_store_items SET qty_on_hand=GREATEST(0,qty_on_hand-?),updated_at=NOW() WHERE id=? AND customer_id=? RETURNING qty_on_hand');
+                    $nb->execute([$qty, $s['id'], $r['customer_id']]); $after = (float)$nb->fetchColumn();
+                    $pdo->prepare("INSERT INTO customer_store_movements(id,customer_id,store_item_id,machine_id,movement_type,quantity,unit_cost,balance_after,actor_name,received_by,note,created_at) VALUES(?,?,?,?, 'ISSUE',?,?,?,?,?,?,NOW())")
+                        ->execute([uuid(), $r['customer_id'], $s['id'], $r['machine_id'], $qty, (float)($unitCost ?? 0), $after, mr_actor($user), $r['requested_by_name'], 'Machine request ' . $r['ref_no']]);
+                } elseif ($s) {
+                    $pdo->prepare('UPDATE spare_parts SET stock_qty=GREATEST(0,stock_qty-?) WHERE id=?')->execute([(int)ceil($qty), $s['id']]);
+                } elseif ($i['store_balance'] !== null) {
+                    $pdo->prepare('UPDATE machine_requisition_items SET store_balance=GREATEST(0,store_balance-?) WHERE id=?')->execute([$qty, $i['id']]);
+                }
             }
             $logId = uuid();
             $cat = $i['kind'] === 'SPARE' ? 'SPARE_PART' : $i['kind'];
@@ -367,7 +451,7 @@ if ($method === 'GET' && $action === 'report') {
         $v = trim((string)($_GET[$k] ?? ''));
         if ($v !== '') { if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $v)) json_error(ucfirst($k) . ' date must use YYYY-MM-DD.', 422); $where[] = "r.created_at::date $op ?"; $args[] = $v; }
     }
-    if (!$isManager && !$isStore && !$isProc) { $where[] = 'r.requested_by_id=?'; $args[] = (string)$user['id']; }
+    if (!$isManager && !$isStore && !$isProc) { $where[] = 'r.requested_by_id=?'; $args[] = (string)$ctx['uid']; }
     $reqs = mr_load($pdo, $where, $args, 500);
     $tot = ['SPARE' => 0.0, 'OIL' => 0.0, 'FUEL' => 0.0]; $litres = ['OIL' => 0.0, 'FUEL' => 0.0];
     foreach ($reqs as &$r) {

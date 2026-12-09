@@ -44,7 +44,7 @@ $roles = [
     ],
     [
         'key' => 'workshop_manager',
-        'label' => 'Workshop Manager',
+        'label' => 'HOD - WORKSHOP',
         'enabled' => $departmentEnabled('technical'),
         'dashboard' => '/customer-workshop/?actor=customer',
         'scope' => 'Workshop control, Job Cards, maintenance and technical supervision',

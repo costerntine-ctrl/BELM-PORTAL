@@ -326,7 +326,7 @@
   const userName = document.createElement("strong");
   userName.textContent = user.name || "System user";
   const userRole = document.createElement("span");
-  userRole.textContent = user.role === "Engineer" ? "Workshop Manager"
+  userRole.textContent = user.role === "Engineer" ? "HOD - WORKSHOP"
     : /system coordinator/i.test(String(user.role || "")) ? "System Settings"
     : (user.role || "Assigned role");
   userCopy.append(userName, userRole);

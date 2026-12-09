@@ -214,6 +214,12 @@ function bw_role_message(array $ctx, array $case, string $recipientScope, string
     $actor = $recipientScope === 'BELM' ? 'admin' : 'customer';
     $caseId = trim((string)($case['id'] ?? $case['case_id'] ?? ''));
     $url = '/breakdown-workflow/?actor=' . $actor . ($caseId !== '' ? '&case=' . rawurlencode($caseId) : '');
+    if ($caseId !== '' && $relatedType === 'JOB_CARD') {
+        // V984: open the Job Card itself (BELM: Job Card process page; customer: Job Cards page, Job Cards tab of the case).
+        $url = $actor === 'admin' && trim((string)$relatedId) !== ''
+            ? '/concept-dashboards/11-workshop-manager/job-card-process.html?job=' . rawurlencode((string)$relatedId)
+            : '/customer-workshop-manager/job-cards.html?case=' . rawurlencode($caseId) . '&tab=jobs';
+    }
     belm_role_communication_insert(
         trim((string)($case['customer_id'] ?? '')) ?: null,
         $senderScope, $actorKey, (string)($ctx['actorName'] ?? 'Portal User'), bw_role_key($ctx),

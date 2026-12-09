@@ -1054,6 +1054,11 @@
   if(!adminWorkshopAnalysisOnly&&!adminAssignedWorkOnly)initTechnicianDispatch();
   if(!adminWorkshopAnalysisOnly&&!adminAssignedWorkOnly)loadMachines();
   load();
+  // V984: links from notices (?case=<id>&tab=jobs) open that case and show its Job Cards / progress.
+  (function openLinkedCase(){const cid=params.get('case');if(!cid)return;let tries=0;
+    (async function go(){try{await openCase(cid);if(!selected||!selected.case||String(selected.case.id)!==String(cid)){if(++tries<4)return setTimeout(go,800);return}
+      const tab=document.querySelector('[data-workflow-tab="'+(params.get('tab')||'jobs')+'"]');if(tab)tab.click();
+      const panel=document.querySelector('[data-workflow-panel="jobs"]');if(panel&&panel.scrollIntoView)setTimeout(()=>panel.scrollIntoView({behavior:'smooth',block:'start'}),150)}catch(e){if(++tries<4)setTimeout(go,800)}})()})();
   if(adminJobCardsDispatchOnly||adminAssignedWorkOnly){
     const refreshLiveWork=async()=>{await loadJobProcess();if(adminAssignedWorkOnly){await loadQueueTechnicians();renderTechnicianWorkload()}};
     window.addEventListener('focus',refreshLiveWork);

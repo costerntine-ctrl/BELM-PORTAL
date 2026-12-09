@@ -1,4 +1,19 @@
 <?php
+
+// V984: a Job Card notice opens that Job Card (older notices were stored with a plain Breakdown Workflow link).
+if (!function_exists("rc_job_card_link")) {
+function rc_job_card_link(array $r): ?string {
+    $url = $r['action_url'] ?? null;
+    if (($r['related_type'] ?? '') !== 'JOB_CARD' || trim((string)($r['related_id'] ?? '')) === '') return $url;
+    if ($url !== null && $url !== '' && strpos((string)$url, '/breakdown-workflow/') !== 0) return $url;
+    if (($r['recipient_scope'] ?? '') === 'BELM')
+        return '/concept-dashboards/11-workshop-manager/job-card-process.html?job=' . rawurlencode((string)$r['related_id']);
+    parse_str((string)parse_url((string)$url, PHP_URL_QUERY), $q);
+    $case = trim((string)($q['case'] ?? ''));
+    return $case !== '' ? '/customer-workshop-manager/job-cards.html?case=' . rawurlencode($case) . '&tab=jobs' : $url;
+}
+}
+
 require_once __DIR__ . '/../config/helpers.php';
 
 $method = $_SERVER['REQUEST_METHOD'];
@@ -160,7 +175,7 @@ if ($method === 'GET') {
     $messages=array_map(function($r)use($actor,$labels){return [
         'id'=>$r['id'],'customerId'=>$r['customer_id'],'customerName'=>$r['customer_name'],'senderName'=>$r['sender_name'],'senderRole'=>$r['sender_role'],
         'recipientScope'=>$r['recipient_scope'],'recipientRole'=>$r['recipient_role'],'recipientLabel'=>($r['recipient_scope']==='BELM'?'BELM · ':'Customer · ').($labels[$r['recipient_role']]??ucwords(str_replace('_',' ',$r['recipient_role']))),
-        'subject'=>$r['subject'],'message'=>$r['message'],'priority'=>$r['priority'],'relatedType'=>$r['related_type'],'relatedId'=>$r['related_id'],'machineId'=>$r['machine_id'],'actionUrl'=>$r['action_url'],'createdAt'=>$r['created_at'],
+        'subject'=>$r['subject'],'message'=>$r['message'],'priority'=>$r['priority'],'relatedType'=>$r['related_type'],'relatedId'=>$r['related_id'],'machineId'=>$r['machine_id'],'actionUrl'=>rc_job_card_link($r),'createdAt'=>$r['created_at'],
         'isSent'=>(string)$r['sender_actor_key']===$actor['actorKey'],'isRead'=>((string)$r['sender_actor_key']===$actor['actorKey'])||!empty($r['read_at'])
     ];},$rows);
     $customers=[];

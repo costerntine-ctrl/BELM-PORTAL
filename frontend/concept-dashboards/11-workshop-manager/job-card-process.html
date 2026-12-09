@@ -166,6 +166,10 @@ async function load(){
     var seen={};jobs=a.items.filter(function(j){if(seen[j.id])return false;seen[j.id]=1;return String(j.status||'').toUpperCase()!=='CANCELLED'});
     completed=c.total||c.items.length;
     jobs.forEach(function(j){var st=stageFor(j);if(lastStage[j.id]&&lastStage[j.id]!==st)fresh[j.id]=st;lastStage[j.id]=st});
+    // V984: ?job=<id> (from a notice) opens that Job Card's progress directly.
+    var wantJob=new URLSearchParams(location.search).get('job');
+    if(wantJob&&!load.linked){var lj=jobs.filter(function(x){return String(x.id)===String(wantJob)})[0];
+      if(lj){load.linked=1;openId=selected=lj.id;filter='Assigned Jobs';render();var d=document.getElementById('detail');if(d&&d.scrollIntoView)setTimeout(function(){d.scrollIntoView({behavior:'smooth',block:'start'})},150);return}}
     render()}
   catch(err){document.getElementById('rows').innerHTML='<tr><td colspan="5">'+esc(err.message)+'</td></tr>'}}
 

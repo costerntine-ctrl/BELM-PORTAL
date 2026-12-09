@@ -60,8 +60,8 @@ document.getElementById('doCheck').href=checkHref;
 document.getElementById('chkRep').onclick=function(){if(kind==='admin'||kind==='tech'){location.href='/machine-report-history/?machineId='+encodeURIComponent(id);return}if(tab!=='checkup')show('checkup');var c=document.getElementById('chkHist'),open=c.classList.toggle('hid');this.textContent=open?'Check-up Report':'Hide Check-up Report';if(!open)c.scrollIntoView({behavior:'smooth',block:'start'})};
 if(kind==='admin'||kind==='tech'){document.getElementById('chkFull').classList.remove('hid');document.getElementById('chkFullLink').href='/machine-report-history/?machineId='+encodeURIComponent(id)}
 if(kind==='admin'||kind==='tech'){var rq=document.getElementById('reqSpare');rq.style.display='';rq.href='/machine-requests/?new=1&actor='+(kind==='tech'?'tech':'admin')+'&machine='+encodeURIComponent(id)+'&label='+encodeURIComponent(q.get('label')||'');
-  // The HOD does not request - he approves what the Technician asked for.
-  try{var au=JSON.parse(localStorage.getItem('belm_admin_user')||'null');if(kind==='admin'&&au&&/^(workshop manager|engineer)$/i.test(String(au.role||au.roleName||''))){rq.textContent='Machine Requests (approve)';rq.href='/machine-requests/?tab=hod&actor=admin&machine='+encodeURIComponent(id)}}catch(e){}}
+  // The HOD does not request and approves from the Machine Requests menu, so the button is hidden for him here.
+  try{var au=JSON.parse(localStorage.getItem('belm_admin_user')||'null');if(kind==='admin'&&au&&/^(workshop manager|engineer)$/i.test(String(au.role||au.roleName||''))){rq.style.display='none'}}catch(e){}}
 async function load(){
   if(!id){document.getElementById('title').textContent='No machine selected';return}
   var r=await fetch('/api/machine-profile?id='+encodeURIComponent(id),{cache:'no-store',headers:{Authorization:'Bearer '+token}});

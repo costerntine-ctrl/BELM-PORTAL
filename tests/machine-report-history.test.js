@@ -46,3 +46,7 @@ test('V999 NEED ATTENTION pill is yellow (INACTIVE stays red)',()=>{
 test('V1000 customer cards show Company: / Location: labels',()=>{
  for(const f of ['frontend/belm-unified-cards.js','frontend/customers-manager/manager.js']){const s=fs.readFileSync(f,'utf8');assert.match(s,/Company:<\/span>/);assert.match(s,/Location:<\/span>/);}
 });
+test('V1001 HOD has no Machine Requests (approve) button on machine details',()=>{
+ const mp=fs.readFileSync('frontend/machine-profile/index.html','utf8');
+ assert.doesNotMatch(mp,/Machine Requests \(approve\)/);assert.match(mp,/rq\.style\.display='none'/);
+});

@@ -30,5 +30,5 @@ test('V981: the HOD approves, he never requests - only Technician (and Admin) st
   assert.match(php,/if \(!\$isAdminBypass && !\(\$isTech/);                 // asking for approval: requesting Technician or Admin only
   assert.match(php,/'canRequest' => \$canRequest/);
   assert.match(ui,/if\(roles\.canRequest\)t\.unshift\(\['new'/);assert.match(ui,/tab=roles\.hod\?'hod':'mine'/);
-  assert.match(mp,/Machine Requests \(approve\)/);assert.match(mp,/workshop manager\|engineer/);
+  assert.doesNotMatch(mp,/Machine Requests \(approve\)/);assert.match(mp,/workshop manager\|engineer/);
 });

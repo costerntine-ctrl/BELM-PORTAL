@@ -333,3 +333,13 @@ body.belm-admin.belm-light .belm-nav__item:hover { background: rgba(10, 30, 55, 
   .belm-shell { display: block !important; }
   .belm-main { width: 100% !important; }
 }
+
+/* V983: a chosen status fills the whole selector so Good / Attention / Unsafe is visible at a glance */
+.belm-check-item select.status-normal { background-color: #14883f !important; border-color: #3ddc84 !important; color: #fff !important; }
+.belm-check-item select.status-attention { background-color: #e0a100 !important; border-color: #ffd54a !important; color: #1f1700 !important; }
+.belm-check-item select.status-unsafe { background-color: #d62f22 !important; border-color: #ff7b6e !important; color: #fff !important; box-shadow: 0 0 0 3px rgba(214,47,34,.28); }
+.belm-check-item select.status-na { background-color: #5d6b80 !important; border-color: #9aa8bd !important; color: #fff !important; }
+.belm-check-item select option { background: #0a2e6e; color: #fff; }
+.belm-check-item:has(select.status-normal) .belm-check-item__label { color: #7dffb0; }
+.belm-check-item:has(select.status-attention) .belm-check-item__label { color: #ffd54a; }
+.belm-check-item:has(select.status-unsafe) .belm-check-item__label { color: #ff9c92; }

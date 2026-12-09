@@ -54,7 +54,7 @@ function wsm746_in(array $ids,array &$params,string $column): string { if(!$ids)
 function wsm746_machine(array $r): string { $v=trim((string)($r['brand']??'').' '.(string)($r['model']??''));return $v!==''?$v:(string)($r['machine_type']??'Machine'); }
 function wsm746_stage_label($v): string {
     $k=strtoupper(trim((string)$v));
-    $map=['WORKSHOP_REVIEW'=>'HOWD REVIEWING','TECHNICIAN_ASSIGNMENT'=>'Technician Assignment','JOB_CARD_ASSIGNED'=>'Job Card Assigned'];
+    $map=['WORKSHOP_REVIEW'=>'HOD REVIEWING','TECHNICIAN_ASSIGNMENT'=>'Technician Assignment','JOB_CARD_ASSIGNED'=>'Job Card Assigned'];
     if(isset($map[$k]))return $map[$k];
     return $k===''?'':ucwords(strtolower(str_replace('_',' ',$k)));
 }

@@ -137,7 +137,7 @@
     const hasReport=Boolean(diagnosis||work||test||note);
     const tech=String(j.technicianName||j.technician_name||'Technician');
     const repeated=Number(j.repeat_issue||j.repeatIssue||0)?'YES — repeated / rework':'NO';
-    const status=String(j.status||j.current_stage||'OPEN').replace(/^WORKSHOP_REVIEW$/i,'HOWD Reviewing (Head of Workshop Department)').replaceAll('_',' ');
+    const status=String(j.status||j.current_stage||'OPEN').replace(/^WORKSHOP_REVIEW$/i,'HOD Reviewing (Head of Department)').replaceAll('_',' ');
     if(!hasReport){
       return `<section id="belmTechReportV742" class="belm-tech-report-v742"><h3>TECHNICIAN REPORT</h3><p class="report-meta">${esc(tech)} · ${esc(status)}</p><div class="report-empty">Technician has not submitted a diagnosis / repair report yet.</div></section>`;
     }

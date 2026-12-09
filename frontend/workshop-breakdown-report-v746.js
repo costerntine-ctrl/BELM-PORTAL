@@ -62,7 +62,7 @@
       <div class="bdr-grid">
         <div class="bdr-card"><span>Report Date</span><strong>${esc(value(d.snapshotDate))}</strong></div><div class="bdr-card"><span>Customer</span><strong>${esc(value(d.customer))}</strong></div><div class="bdr-card"><span>Machine</span><strong>${esc(value(d.machine))}</strong></div>
         <div class="bdr-card"><span>Fleet No.</span><strong>${esc(value(d.fleetNumber))}</strong></div><div class="bdr-card"><span>Serial No.</span><strong>${esc(value(d.serialNumber))}</strong></div><div class="bdr-card"><span>Job Card</span><strong>${esc(value(j.job_card_no))}</strong></div>
-        <div class="bdr-card"><span>Technician</span><strong>${esc(value(j.technician_name))}</strong></div><div class="bdr-card"><span>Current Stage</span><strong>${esc(value(String(d.currentStage||'').toUpperCase()==='WORKSHOP_REVIEW'?'HOWD REVIEWING':String(d.currentStage||'').replace(/_/g,' ')))}</strong></div><div class="bdr-card"><span>Status</span><strong>${esc(value(d.caseStatus))}</strong></div>
+        <div class="bdr-card"><span>Technician</span><strong>${esc(value(j.technician_name))}</strong></div><div class="bdr-card"><span>Current Stage</span><strong>${esc(value(String(d.currentStage||'').toUpperCase()==='WORKSHOP_REVIEW'?'HOD REVIEWING':String(d.currentStage||'').replace(/_/g,' ')))}</strong></div><div class="bdr-card"><span>Status</span><strong>${esc(value(d.caseStatus))}</strong></div>
       </div>
       <section class="bdr-section"><h3>Problem Description</h3><div class="bdr-text">${esc(value(d.problemDescription||j.fault_description))}</div></section>
       <section class="bdr-section"><h3>Technician Diagnosis</h3><div class="bdr-text">${esc(value(j.diagnosis))}</div></section>

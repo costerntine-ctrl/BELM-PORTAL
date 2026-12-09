@@ -42,7 +42,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function human(value) {
-    if (String(value || '').toUpperCase() === 'WORKSHOP_REVIEW') return 'HOWD Reviewing (Head of Workshop Department)';
+    if (String(value || '').toUpperCase() === 'WORKSHOP_REVIEW') return 'HOD Reviewing (Head of Department)';
     return String(value || '').replace(/[_-]+/g, ' ').trim().replace(/\b\w/g, function (c) { return c.toUpperCase(); });
   }
 

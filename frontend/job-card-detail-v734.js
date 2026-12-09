@@ -342,7 +342,7 @@
         </div>
         <section class="belm-jc-detail-job"><h3>JOB DETAILS</h3><div class="belm-jc-job-facts">
           ${fact('Model / Serial',modelSerial||j.machine_type)}${fact('Location',j.jobLocation)}${fact('Reported Problem',j.fault_description||j.title)}${fact('Requested By',j.requestedBy)}
-          ${fact('Technician',j.technicianName)}${fact('Priority',j.priority||'NORMAL')}${fact('Due Date',j.due_date||'No due date')}${fact('Current Status',String(j.status||j.current_stage||'OPEN').replace(/^WORKSHOP_REVIEW$/i,'HOWD Reviewing (Head of Workshop Department)').replaceAll('_',' '))}
+          ${fact('Technician',j.technicianName)}${fact('Priority',j.priority||'NORMAL')}${fact('Due Date',j.due_date||'No due date')}${fact('Current Status',String(j.status||j.current_stage||'OPEN').replace(/^WORKSHOP_REVIEW$/i,'HOD Reviewing (Head of Department)').replaceAll('_',' '))}
         </div></section>
       </div>
       <div class="belm-jc-detail-actions">

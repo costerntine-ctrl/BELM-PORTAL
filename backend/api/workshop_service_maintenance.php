@@ -245,6 +245,41 @@ function wsm_output_report_export(array $data, string $format): void {
     }
     if ($data['customerType'] !== 'ALL') $customerLabel .= ' · ' . str_replace('_',' ', $data['customerType']);
     $period = ($data['from'] ?: 'Beginning') . ' to ' . ($data['to'] ?: 'Today');
+    if (($data['reportType'] ?? '') === 'lube' && trim((string)($_GET['machineId'] ?? '')) !== '') {
+        // V975: one machine - every entry plus totals by usage group and by date.
+        $mid = trim((string)$_GET['machineId']); $m = null;
+        foreach ($data['rows'] as $r) if ((string)$r['machineId'] === $mid) { $m = $r; break; }
+        if ($m === null) json_error('No machinery cost records for this machine in the selected period.', 404);
+        $gl = ['spares'=>'Spares','filters'=>'Filters','fuel'=>'Fuel','engineOil'=>'Engine oil','hydraulicOil'=>'Hydraulic oil','coolant'=>'Coolant','other'=>'Other'];
+        $byG = []; $byD = []; $ent = $m['entries']; usort($ent, static fn($a,$b) => strcmp((string)$a['date'], (string)$b['date']));
+        foreach ($ent as $x) { $g = $gl[$x['group']] ?? $x['group']; $d = substr((string)$x['date'],0,10); $byG[$g] = ($byG[$g] ?? 0) + (float)$x['cost']; $byD[$d] = ($byD[$d] ?? 0) + (float)$x['cost']; }
+        $qtyTxt = static fn($x) => $x['quantity'] !== null ? rtrim(rtrim(number_format((float)$x['quantity'], 2, '.', ''), '0'), '.') . ($x['unit'] ? ' ' . $x['unit'] : '') : '';
+        $label = trim($m['machine'] . ($m['fleetNumber'] !== '' ? ' #' . $m['fleetNumber'] : ''));
+        if ($format === 'csv') {
+            header('Content-Type: text/csv; charset=utf-8');
+            header('Content-Disposition: attachment; filename="BELM-machinery-cost-' . preg_replace('/[^A-Za-z0-9._-]+/', '-', $m['fleetNumber'] ?: $mid) . '.csv"');
+            $out = static function(array $r) { echo implode(',', array_map('wsm_csv_cell', $r)) . "\r\n"; };
+            $out(['Machine',$label,'Customer',$m['customer'],'Period',$period]);
+            $out(['Date','Group','Description','Quantity','Cost (TZS)','Recorded by']);
+            foreach ($ent as $x) $out([substr((string)$x['date'],0,10), $gl[$x['group']] ?? $x['group'], $x['description'], $qtyTxt($x), round((float)$x['cost']), $x['recordedBy'] ?? '']);
+            $out(['TOTAL','','','',round((float)$m['totalCost']),'']);
+            $out([]); $out(['TOTAL BY USAGE','Cost (TZS)']);
+            foreach ($byG as $k => $v) $out([$k, round($v)]);
+            $out([]); $out(['TOTAL BY DATE','Cost (TZS)']);
+            foreach ($byD as $k => $v) $out([$k, round($v)]);
+            exit;
+        }
+        $n = static fn($v) => number_format((float)$v, 0);
+        $pdf = [['DATE','GROUP','DESCRIPTION','QTY','COST (TZS)']];
+        foreach ($ent as $x) $pdf[] = [substr((string)$x['date'],0,10), $gl[$x['group']] ?? $x['group'], (string)$x['description'], $qtyTxt($x), $n($x['cost'])];
+        $pdf[] = ['TOTAL','','','',$n($m['totalCost'])];
+        $pdf[] = ['TOTAL BY USAGE','','','',''];
+        foreach ($byG as $k => $v) $pdf[] = ['',$k,'','',$n($v)];
+        $pdf[] = ['TOTAL BY DATE','','','',''];
+        foreach ($byD as $k => $v) $pdf[] = [$k,'','','',$n($v)];
+        output_table_pdf('BELM-machinery-cost-' . preg_replace('/[^A-Za-z0-9._-]+/', '-', $m['fleetNumber'] ?: $mid) . '.pdf', 'Machinery Cost - ' . $label, ['Customer: '.$m['customer'],'Period: '.$period,'Amounts in TZS','Generated: '.date('d/m/Y H:i')], $pdf);
+        exit;
+    }
     if (($data['reportType'] ?? '') === 'lube') {
         $heads = ['Customer','Machine','Fleet No.','Spares','Filters','Fuel','Engine oil','Hydraulic oil','Coolant','Other','Total cost (TZS)'];
         $line = static function(array $r): array { $o = [(string)$r['customer'],(string)$r['machine'],(string)$r['fleetNumber']]; foreach (WSM_COST_BUCKETS as $k) $o[] = round((float)$r['buckets'][$k]['cost']); $o[] = round((float)$r['totalCost']); return $o; };

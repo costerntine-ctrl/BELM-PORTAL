@@ -124,7 +124,15 @@
       const r=(window.__mcRows||[])[Number(b.dataset.mc)];if(!r)return;
       const G={spares:'Spares',filters:'Filters',fuel:'Fuel',engineOil:'Engine oil',hydraulicOil:'Hydraulic oil',coolant:'Coolant',other:'Other'};
       const num=v=>Number(v||0).toLocaleString('en-TZ',{maximumFractionDigits:0});
-      ov.innerHTML='<div class="vr-box"><div class="vr-top"><h3>Machinery Cost - '+esc(r.machine)+(r.fleetNumber?' · '+esc(r.fleetNumber):'')+'</h3><div class="vr-act"><button class="x" data-a="close">Close</button></div></div><div class="vr-sub">'+esc(r.customer)+' · Total TZS '+num(r.totalCost)+'</div><table class="vr-tbl" style="margin-top:10px"><thead><tr><th>Date</th><th>Group</th><th>Description</th><th>Qty</th><th>Cost (TZS)</th><th>By</th></tr></thead><tbody>'+(r.entries||[]).map(x=>`<tr><td>${esc(String(x.date||'').slice(0,10))}</td><td>${esc(G[x.group]||x.group)}</td><td>${esc(x.description)}</td><td>${x.quantity!=null?num(x.quantity)+(x.unit?' '+esc(x.unit):''):''}</td><td>${num(x.cost)}</td><td>${esc(x.recordedBy||'')}</td></tr>`).join('')+'</tbody></table></div>';
+      const ent=(r.entries||[]).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+      const sumBy=f=>{const m={};ent.forEach(x=>{const k=f(x);m[k]=(m[k]||0)+Number(x.cost||0)});return Object.entries(m)};
+      const byG=sumBy(x=>G[x.group]||x.group),byD=sumBy(x=>String(x.date||'').slice(0,10));
+      const sumTbl=(t,a)=>'<div><div class="vr-h">'+t+'</div><table class="vr-tbl"><tbody>'+a.map(k=>`<tr><td>${esc(k[0])}</td><td style="text-align:right">${num(k[1])}</td></tr>`).join('')+`<tr><td><b>TOTAL</b></td><td style="text-align:right"><b>${num(r.totalCost)}</b></td></tr></tbody></table></div>`;
+      ov.innerHTML='<div class="vr-box"><div class="vr-top"><h3>Machinery Cost - '+esc(r.machine)+(r.fleetNumber?' · '+esc(r.fleetNumber):'')+'</h3><div class="vr-act"><button data-a="pdf">Download PDF</button><button data-a="csv">Download CSV</button><button class="x" data-a="close">Close</button></div></div><div class="vr-sub">'+esc(r.customer)+' · Total TZS '+num(r.totalCost)+'</div>'+
+        '<table class="vr-tbl" style="margin-top:10px"><thead><tr><th>Date</th><th>Group</th><th>Description</th><th>Qty</th><th>Cost (TZS)</th><th>By</th></tr></thead><tbody>'+ent.map(x=>`<tr><td>${esc(String(x.date||'').slice(0,10))}</td><td>${esc(G[x.group]||x.group)}</td><td>${esc(x.description)}</td><td>${x.quantity!=null?num(x.quantity)+(x.unit?' '+esc(x.unit):''):''}</td><td style="text-align:right">${num(x.cost)}</td><td>${esc(x.recordedBy||'')}</td></tr>`).join('')+`<tr><td colspan="4"><b>TOTAL</b></td><td style="text-align:right"><b>${num(r.totalCost)}</b></td><td></td></tr></tbody></table>`+
+        '<div class="vr-grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));align-items:start">'+sumTbl('Total by usage',byG)+sumTbl('Total by date',byD)+'</div></div>';
+      const dl=f=>downloadAuthenticated(reportQuery(f)+'&machineId='+encodeURIComponent(r.machineId||r.id),`BELM-machinery-cost-${r.fleetNumber||'machine'}.${f}`).catch(e=>alert(e.message));
+      ov.querySelector('[data-a=pdf]').onclick=()=>dl('pdf');ov.querySelector('[data-a=csv]').onclick=()=>dl('csv');
       ov.classList.add('on');ov.querySelector('[data-a=close]').onclick=close;
     });
     reportTable.addEventListener('click',async e=>{

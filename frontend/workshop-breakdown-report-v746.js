@@ -38,6 +38,12 @@
     [...table.querySelectorAll('tbody tr')].forEach((tr,i)=>{
       if(tr.querySelector('[data-bdr-view]'))return;const row=rows[i];if(!row)return;
       const td=document.createElement('td');const b=document.createElement('button');b.type='button';b.className='belm-view-report';b.dataset.bdrView=String(row.snapshotId||'');b.dataset.caseId=String(row.caseId||'');b.textContent='View Report';td.appendChild(b);tr.appendChild(td);
+      if(row.needsTechnician&&row.machineId){
+        const stt=String(row.status||'').trim().toUpperCase(),st=[...tr.children].find(c=>c!==td&&c.textContent.trim().toUpperCase()===stt);
+        const q=new URLSearchParams({machine:row.machineId,customer:row.customerId||'',custName:row.customer||'',label:row.machine||'',fleet:row.fleetNumber||'',caseId:row.caseId||'',job:row.jobCardId||'',jobNo:row.jobCardNo||'',title:row.title||'',from:'breakdown-report'});
+        const a=document.createElement('a');a.className='belm-view-report bdr-open';a.href='/workshop-schedule/?'+q.toString();a.textContent='Open';a.title='Open to write instructions and assign a Technician';a.style.cssText='display:inline-block;text-decoration:none;background:#1faa59;color:#fff;border-radius:999px;padding:6px 16px;font-weight:800';
+        if(st){st.textContent='';st.appendChild(a)}else td.appendChild(a);
+      }
     });
   }
 
@@ -56,7 +62,7 @@
       <div class="bdr-grid">
         <div class="bdr-card"><span>Report Date</span><strong>${esc(value(d.snapshotDate))}</strong></div><div class="bdr-card"><span>Customer</span><strong>${esc(value(d.customer))}</strong></div><div class="bdr-card"><span>Machine</span><strong>${esc(value(d.machine))}</strong></div>
         <div class="bdr-card"><span>Fleet No.</span><strong>${esc(value(d.fleetNumber))}</strong></div><div class="bdr-card"><span>Serial No.</span><strong>${esc(value(d.serialNumber))}</strong></div><div class="bdr-card"><span>Job Card</span><strong>${esc(value(j.job_card_no))}</strong></div>
-        <div class="bdr-card"><span>Technician</span><strong>${esc(value(j.technician_name))}</strong></div><div class="bdr-card"><span>Current Stage</span><strong>${esc(value(d.currentStage))}</strong></div><div class="bdr-card"><span>Status</span><strong>${esc(value(d.caseStatus))}</strong></div>
+        <div class="bdr-card"><span>Technician</span><strong>${esc(value(j.technician_name))}</strong></div><div class="bdr-card"><span>Current Stage</span><strong>${esc(value(String(d.currentStage||'').toUpperCase()==='WORKSHOP_REVIEW'?'HOWD REVIEWING':String(d.currentStage||'').replace(/_/g,' ')))}</strong></div><div class="bdr-card"><span>Status</span><strong>${esc(value(d.caseStatus))}</strong></div>
       </div>
       <section class="bdr-section"><h3>Problem Description</h3><div class="bdr-text">${esc(value(d.problemDescription||j.fault_description))}</div></section>
       <section class="bdr-section"><h3>Technician Diagnosis</h3><div class="bdr-text">${esc(value(j.diagnosis))}</div></section>

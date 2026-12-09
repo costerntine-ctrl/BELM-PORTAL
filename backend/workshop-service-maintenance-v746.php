@@ -52,6 +52,12 @@ function wsm746_selected_ids(array $customers): array {
 }
 function wsm746_in(array $ids,array &$params,string $column): string { if(!$ids)return ' AND 1=0';$marks=implode(',',array_fill(0,count($ids),'?'));foreach($ids as $id)$params[]=$id;return " AND {$column} IN ({$marks})"; }
 function wsm746_machine(array $r): string { $v=trim((string)($r['brand']??'').' '.(string)($r['model']??''));return $v!==''?$v:(string)($r['machine_type']??'Machine'); }
+function wsm746_stage_label($v): string {
+    $k=strtoupper(trim((string)$v));
+    $map=['WORKSHOP_REVIEW'=>'HOWD REVIEWING','TECHNICIAN_ASSIGNMENT'=>'Technician Assignment','JOB_CARD_ASSIGNED'=>'Job Card Assigned'];
+    if(isset($map[$k]))return $map[$k];
+    return $k===''?'':ucwords(strtolower(str_replace('_',' ',$k)));
+}
 function wsm746_csv($v): string { return '"'.str_replace('"','""',(string)($v??'')).'"'; }
 
 function wsm746_ensure(PDO $pdo): void {
@@ -135,7 +141,7 @@ function wsm746_payload(PDO $pdo): array {
     $sql.=' ORDER BY s.snapshot_date DESC,s.updated_at DESC';$q=$pdo->prepare($sql);$q->execute($params);$snapRows=$q->fetchAll();
     $rows=[];$seenOpened=[];
     foreach($snapRows as $s){$p=json_decode((string)$s['payload'],true)?:[];$customer=$map[(string)$s['customer_id']]??['name'=>$p['customer']??'Unknown','customerType'=>'NON_PERMANENT'];$job=$p['job']??[];$rows[]=[
-      'id'=>(string)$s['id'],'snapshotId'=>(string)$s['id'],'caseId'=>(string)$s['case_id'],'date'=>(string)$s['snapshot_date'],'customerId'=>(string)$s['customer_id'],'customer'=>(string)$customer['name'],'customerType'=>(string)$customer['customerType'],'machineId'=>(string)$s['machine_id'],'machine'=>(string)($p['machine']??'Machine'),'fleetNumber'=>(string)($p['fleetNumber']??''),'serialNumber'=>(string)($p['serialNumber']??''),'serviceType'=>(string)($p['sourceType']??'BREAKDOWN_CASE'),'jobCardId'=>$s['job_card_id']??null,'jobCardNo'=>$s['job_card_no']??null,'recordedBy'=>(string)($job['technician_name']??$p['currentDepartment']??'Workshop'),'details'=>(string)($p['currentStage']??'').(($p['blockerReason']??'')!==''?' · '.$p['blockerReason']:''),'status'=>(string)($p['caseStatus']??'OPEN'),'cost'=>null,'viewable'=>true,'dailySnapshot'=>true
+      'id'=>(string)$s['id'],'snapshotId'=>(string)$s['id'],'caseId'=>(string)$s['case_id'],'date'=>(string)$s['snapshot_date'],'customerId'=>(string)$s['customer_id'],'customer'=>(string)$customer['name'],'customerType'=>(string)$customer['customerType'],'machineId'=>(string)$s['machine_id'],'machine'=>(string)($p['machine']??'Machine'),'fleetNumber'=>(string)($p['fleetNumber']??''),'serialNumber'=>(string)($p['serialNumber']??''),'serviceType'=>(string)($p['sourceType']??'BREAKDOWN_CASE'),'jobCardId'=>$s['job_card_id']??null,'jobCardNo'=>$s['job_card_no']??null,'recordedBy'=>(string)($job['technician_name']??$p['currentDepartment']??'Workshop'),'stage'=>(string)($p['currentStage']??''),'needsTechnician'=>(!in_array(strtoupper((string)($p['caseStatus']??'OPEN')),['COMPLETED','CANCELLED','CLOSED'],true)&&trim((string)($job['technician_id']??''))===''&&trim((string)($job['technician_name']??''))===''),'title'=>(string)($p['title']??''),'details'=>wsm746_stage_label($p['currentStage']??'').(($p['blockerReason']??'')!==''?' · '.$p['blockerReason']:''),'status'=>(string)($p['caseStatus']??'OPEN'),'cost'=>null,'viewable'=>true,'dailySnapshot'=>true
     ];$seenOpened[(string)$s['case_id'].'|'.(string)$s['snapshot_date']]=true;}
     // Keep the original opened-date record visible for pre-V746 history. It is labelled as
     // the opening record and never overwrites a later daily snapshot.

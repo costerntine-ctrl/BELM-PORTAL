@@ -73,14 +73,15 @@ $('q').addEventListener('input',render);$('refresh').addEventListener('click',lo
 $('list').addEventListener('click',function(e){var b=e.target.closest('.act[data-i]');if(b)openDlg(cards[Number(b.dataset.i)])});
 function openDlg(c){current=c;$('dMsg').textContent='';$('dMsg').className='msg';
  $('dTitle').textContent=c.job?'Assign Technician':'Plan & assign';$('dSub').textContent=(c.machine||'')+(c.fleetNumber?' · '+c.fleetNumber:'')+' — '+c.customer+(c.job?' · '+c.job.jobCardNo:'');
- $('dNoteL').style.display=c.job?'none':'block';
- $('dNote').value=c.job?'':c.items.map(function(i){return i.title+': '+i.detail}).join('\n').slice(0,900);
+ $('dNoteL').style.display=(c.job&&!c.caseId)?'none':'block';$('dNoteL').firstChild.textContent=c.caseId?'Instruction to technician ':'Work to be done';
+ $('dNote').value=c.caseId?'':c.job?'':c.items.map(function(i){return i.title+': '+i.detail}).join('\n').slice(0,900);
  $('dPrio').value=c.urgency==='critical'?'URGENT':c.urgency==='warning'?'HIGH':'NORMAL';$('dDate').value='';
  var fill=function(){$('dTech').innerHTML='<option value="">Select technician...</option>'+techs.map(function(t){return '<option value="'+esc(t.id)+'">'+esc(t.name)+(t.assignedCustomerName?' · Home: '+esc(t.assignedCustomerName):'')+'</option>'}).join('')};
  if(techs)fill();else api('/api/engineering?action=dispatch-options&skipSync=1&compact=1&machineId='+encodeURIComponent(c.machineId)).then(function(d){techs=d.technicians||[];fill()}).catch(function(e){$('dMsg').className='msg bad';$('dMsg').textContent=e.message});
  $('dlg').showModal()}
 $('dCancel').addEventListener('click',function(){$('dlg').close()});
 function submit(extra){
+ if(current.caseId){var cc=current;return api('/api/breakdown-workflow/job-card',{method:'POST',body:JSON.stringify(Object.assign({caseId:cc.caseId,technicianId:$('dTech').value,title:cc.title||(cc.items[0]&&cc.items[0].title)||'Machine Breakdown',jobCardMode:cc.job&&cc.job.id?'existing':'auto',jobCardId:cc.job&&cc.job.id||'',handoverReason:$('dNote').value||'Assigned from Breakdown Case Report',workshopInstruction:$('dNote').value||'',priority:$('dPrio').value,dueDate:$('dDate').value,jobLocation:$('dLoc').value},extra||{}))})}
  var c=current,body=c.job?{jobCardMode:'existing',jobCardId:c.job.id}:{jobCardMode:'create',customerId:c.customerId,machineId:c.machineId,title:(c.items[0]&&c.items[0].title)||'Planned maintenance',description:$('dNote').value||'Planned from Workshop Schedule'};
  Object.assign(body,{technicianId:$('dTech').value,priority:$('dPrio').value,dueDate:$('dDate').value,jobLocation:$('dLoc').value},extra||{});
  return api('/api/engineering?action=dispatch',{method:'POST',body:JSON.stringify(body)})}
@@ -89,6 +90,13 @@ $('form').addEventListener('submit',function(ev){ev.preventDefault();var m=$('dM
  submit().catch(function(err){
   if(/Temporary Override|belongs to another customer/i.test(err.message||'')&&confirm('EMERGENCY TASK\n\n'+err.message+'\n\nAllow this assignment as an Emergency Task (Temporary Override for this Job Card only)?'))return submit({temporaryOverride:true,emergency:true});
   throw err}).then(function(){$('dlg').close();load()}).catch(function(err){m.className='msg bad';m.textContent=err.message}).then(function(){$('dGo').disabled=false})});
-load();
+var QP=new URLSearchParams(location.search);
+function deepLink(){var mid=QP.get('machine');if(!mid||deepLink.done)return;deepLink.done=true;
+ var c=cards.filter(function(x){return x.machineId===mid})[0];
+ if(!c){c={caseId:QP.get('caseId')||'',title:QP.get('title')||'',machineId:mid,customerId:QP.get('customer')||'',customer:QP.get('custName')||'',machine:QP.get('label')||'Machine',fleetNumber:QP.get('fleet')||'',urgency:'warning',needsTechnician:true,
+  items:[{kind:'report',title:QP.get('title')||'Breakdown case',detail:'Opened from Breakdown Case Report',at:null}],job:QP.get('job')?{id:QP.get('job'),jobCardNo:QP.get('jobNo')||''}:null}}
+ else{c=Object.assign({},c,{caseId:QP.get('caseId')||''},(!c.job&&QP.get('job'))?{job:{id:QP.get('job'),jobCardNo:QP.get('jobNo')||''}}:{})}
+ openDlg(c)}
+load().then(deepLink);
 })();
 </script></body></html>

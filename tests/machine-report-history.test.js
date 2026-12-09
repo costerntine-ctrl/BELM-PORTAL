@@ -63,3 +63,8 @@ test('V1004 Job Card Process page keeps the role sidebar (loads theme-manager)',
  const s=fs.readFileSync('frontend/concept-dashboards/11-workshop-manager/job-card-process.html','utf8');
  assert.match(s,/\/theme-manager\.js/);
 });
+test('V1005 active sidebar item is yellow and Job Card Process highlights Job Cards',()=>{
+ const css=fs.readFileSync('frontend/persistent-role-sidebar.css','utf8'),js=fs.readFileSync('frontend/persistent-role-sidebar.js','utf8');
+ assert.match(css,/a\[aria-current=page\][^}]*#ffe400/);
+ assert.match(js,/job-card-process\\\.html\$\/,'\/11-workshop-manager\/job-cards\.html'/);
+});

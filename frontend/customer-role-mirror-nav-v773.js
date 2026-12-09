@@ -114,7 +114,7 @@
       section('Machine Operation'),
       item('Home','/customer-operator-dashboard/','home'),
       item('My Machine','/customer-operator-dashboard/#machineLabel','machine'),
-      item('Daily Checklist','/customer-checkup/','check'),
+      item('Daily Checklist','/operator-check/','check'),
       item('Operator Reports','/general-report/report/?type=operator','report'),
       item('Fuel Consumption','/customer-fuel-usage/','fuel'),
       item('Machine Alerts','/customer-operator-dashboard/#alertList','alert'),

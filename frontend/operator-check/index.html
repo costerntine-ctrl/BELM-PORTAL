@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Operator Daily Check — BELM</title>
+<style>
+.obc-body{margin:0;background:#eef3fb;color:#0e1b33;font-family:Inter,system-ui,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+.obc-top{position:sticky;top:0;z-index:5;background:#0a2e6e;color:#fff;display:flex;align-items:center;gap:12px;padding:12px 16px;box-shadow:0 2px 10px #0a2e6e55}
+.obc-top a{color:#ffd100;text-decoration:none;font-weight:700;font-size:14px}
+.obc-top b{flex:1;text-align:center;letter-spacing:.06em;font-size:13px}
+.obc-wrap{max-width:760px;margin:0 auto;padding:16px 14px 150px}
+.obc-hero{background:linear-gradient(135deg,#0a2e6e,#1456c4);color:#fff;border-radius:20px;padding:20px;border-bottom:4px solid #ffd100}
+.obc-hero h1{margin:0 0 4px;font-size:22px}.obc-hero p{margin:0;opacity:.85;font-size:14px}
+.obc-hero select{margin-top:12px;width:100%;padding:12px;border-radius:12px;border:0;font-size:16px;font-weight:700;color:#0a2e6e}
+.obc-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;font-size:12px}
+.obc-meta span{background:#ffffff22;padding:4px 10px;border-radius:99px}
+.obc-card{background:#fff;border-radius:18px;padding:16px;margin-top:14px;box-shadow:0 4px 16px #0a2e6e14}
+.obc-card label{font-weight:700;font-size:14px;display:block;margin-bottom:6px}
+.obc-card input[type=number],.obc-card textarea,.obc-note{width:100%;box-sizing:border-box;border:1.5px solid #cdd8ec;border-radius:12px;padding:12px;font-size:16px;font-family:inherit}
+.obc-card small{color:#5b6b88}
+.obc-prog{height:8px;background:#d9e3f5;border-radius:9px;overflow:hidden;margin:14px 0 2px}.obc-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#1456c4,#19a45a);transition:width .25s}
+.obc-count{font-size:12px;color:#5b6b88;text-align:right}
+.obc-item{background:#fff;border-radius:18px;padding:14px;margin-top:12px;border-left:6px solid #cdd8ec;box-shadow:0 4px 16px #0a2e6e10;transition:border-color .15s}
+.obc-item[data-s=OK]{border-left-color:#19a45a}.obc-item[data-s=ATTENTION]{border-left-color:#f2b200}.obc-item[data-s=STOP]{border-left-color:#e03b2e}
+.obc-q{display:flex;gap:12px;align-items:center}.obc-ic{font-size:26px;width:44px;height:44px;display:grid;place-items:center;background:#eef3fb;border-radius:12px;flex:none}
+.obc-q b{display:block;font-size:16px}.obc-q small{color:#5b6b88}
+.obc-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.obc-btns button{border:2px solid #d3ddf0;background:#f7f9fe;border-radius:14px;padding:14px 4px;font-size:14px;font-weight:800;cursor:pointer;min-height:52px;color:#33466a}
+.obc-btns button[data-v=OK].on{background:#19a45a;border-color:#19a45a;color:#fff}
+.obc-btns button[data-v=ATTENTION].on{background:#f2b200;border-color:#f2b200;color:#2b2000}
+.obc-btns button[data-v=STOP].on{background:#e03b2e;border-color:#e03b2e;color:#fff}
+.obc-note{margin-top:10px;display:none;font-size:15px}.obc-item[data-s=ATTENTION] .obc-note,.obc-item[data-s=STOP] .obc-note{display:block}
+.obc-allok{margin-top:14px;width:100%;padding:13px;border-radius:14px;border:2px dashed #19a45a;background:#effaf3;color:#0f7a42;font-weight:800;font-size:15px;cursor:pointer}
+.obc-bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #d3ddf0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px #0a2e6e18}
+.obc-bar>div{max-width:760px;margin:auto}
+.obc-sum{font-size:13px;margin-bottom:8px;text-align:center;color:#33466a;font-weight:600}
+.obc-go{width:100%;border:0;border-radius:16px;padding:16px;font-size:17px;font-weight:900;color:#fff;background:#0a2e6e;cursor:pointer}
+.obc-go[disabled]{background:#a9b6d0;cursor:not-allowed}.obc-go.warn{background:#c98900}.obc-go.stop{background:#d12d20}.obc-go.ok{background:#128a4a}
+.obc-msg{margin-top:12px;padding:12px;border-radius:12px;background:#fdecea;color:#a1241a;font-weight:600;display:none}
+.obc-res{text-align:center;padding:34px 18px}.obc-res .big{font-size:64px}.obc-res h2{margin:8px 0}.obc-res p{color:#44557a}
+.obc-res .r{display:inline-block;margin-top:14px;padding:13px 22px;border-radius:14px;background:#0a2e6e;color:#fff;text-decoration:none;font-weight:800;border:0;font-size:15px;cursor:pointer}
+.obc-today{margin-top:12px;padding:10px 12px;border-radius:12px;background:#fff8dd;border:1px solid #f2d46b;font-size:13px;display:none}
+.obc-hide{display:none!important}
+</style></head>
+<body class="obc-body">
+<header class="obc-top"><a href="/customer-operator-dashboard/">← Back</a><b>OPERATOR DAILY CHECK</b><span style="width:40px"></span></header>
+<main class="obc-wrap" id="obcMain">
+ <section class="obc-hero">
+  <h1>Daily Check</h1><p>10 quick basic checks before you start working</p>
+  <select id="obcMachine" aria-label="Machine"></select>
+  <div class="obc-meta"><span id="obcCustomer">…</span><span id="obcOperator">…</span><span id="obcDate"></span></div>
+ </section>
+ <div class="obc-today" id="obcToday"></div>
+ <section class="obc-card"><label for="obcHours">Machine hours (hour meter)</label>
+  <input id="obcHours" type="number" inputmode="decimal" min="0" step="0.1" placeholder="e.g. 12486"><small id="obcHoursHint"></small></section>
+ <div class="obc-prog"><i id="obcProg"></i></div><div class="obc-count" id="obcCount">0 / 10 done</div>
+ <div id="obcList"></div>
+ <button type="button" class="obc-allok" id="obcAllOk">✔ Everything is OK — mark all remaining as OK</button>
+ <section class="obc-card"><label for="obcComment">Anything else? (optional)</label><textarea id="obcComment" rows="3" maxlength="500" placeholder="Describe any other problem you noticed…"></textarea></section>
+ <div class="obc-msg" id="obcMsg"></div>
+</main>
+<div class="obc-bar" id="obcBar"><div><div class="obc-sum" id="obcSum">Answer all 10 items to submit</div><button class="obc-go" id="obcGo" disabled>SUBMIT CHECK</button></div></div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var type=localStorage.getItem('belm_active_account_type')||'';
+var token=(type==='operator'?localStorage.getItem('belm_operator_token'):null)||localStorage.getItem('belm_operator_token')||localStorage.getItem('belm_customer_token')||'';
+if(!token){location.href='/operator/';return}
+var useOp=!!localStorage.getItem('belm_operator_token')&&(type==='operator'||!localStorage.getItem('belm_customer_token'));
+if(useOp)token=localStorage.getItem('belm_operator_token');
+var items=[],ans={},machineId=new URLSearchParams(location.search).get('machine')||'';
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function api(path,opt){opt=opt||{};opt.headers=Object.assign({'Authorization':'Bearer '+token,'Content-Type':'application/json'},opt.headers||{});return fetch(path,opt).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error(j.error||j.message||'Request failed');return j})})}
+function say(t){var m=$('obcMsg');m.textContent=t||'';m.style.display=t?'block':'none'}
+function load(){
+ api('/api/operator-basic-check'+(machineId?'?machineId='+encodeURIComponent(machineId):'')).then(function(d){
+  items=d.items||[];machineId=d.machine.id;ans={};
+  $('obcCustomer').textContent=d.customer||'';$('obcOperator').textContent='Operator: '+(d.operator||'');$('obcDate').textContent=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short',year:'numeric'});
+  $('obcMachine').innerHTML=(d.machines||[]).map(function(m){return '<option value="'+esc(m.id)+'"'+(m.id===machineId?' selected':'')+'>'+esc(m.label)+(m.fleetNumber?' · '+esc(m.fleetNumber):'')+'</option>'}).join('');
+  $('obcHoursHint').textContent=d.lastHourMeter!=null?' Last recorded: '+d.lastHourMeter+' h':'';
+  var t=$('obcToday');if(d.today){t.style.display='block';t.textContent='A check was already sent today by '+d.today.by+' ('+d.today.status+'). You can send another if something changed.'}else t.style.display='none';
+  render();
+ }).catch(function(e){if(/401|authenticated|no longer/i.test(e.message)){location.href='/operator/';return}say(e.message)});
+}
+function render(){
+ $('obcList').innerHTML=items.map(function(it,i){return '<div class="obc-item" data-k="'+it.key+'" data-s="'+(ans[it.key]?ans[it.key].s:'')+'">'
+ +'<div class="obc-q"><div class="obc-ic">'+it.icon+'</div><div><b>'+(i+1)+'. '+esc(it.label)+'</b><small>'+esc(it.hint)+'</small></div></div>'
+ +'<div class="obc-btns"><button type="button" data-v="OK">✔ OK</button><button type="button" data-v="ATTENTION">⚠ Attention</button><button type="button" data-v="STOP">⛔ Stop</button></div>'
+ +'<input class="obc-note" maxlength="200" placeholder="What is wrong? (short note)"></div>'}).join('');
+ refresh();
+}
+function refresh(){
+ var n=0,a=0,s=0;
+ items.forEach(function(it){var x=ans[it.key];var el=document.querySelector('.obc-item[data-k="'+it.key+'"]');if(!el)return;
+  el.setAttribute('data-s',x?x.s:'');[].forEach.call(el.querySelectorAll('.obc-btns button'),function(b){b.classList.toggle('on',!!x&&b.getAttribute('data-v')===x.s)});
+  if(x){n++;if(x.s==='ATTENTION')a++;if(x.s==='STOP')s++}});
+ $('obcProg').style.width=(n/items.length*100)+'%';$('obcCount').textContent=n+' / '+items.length+' done';
+ var go=$('obcGo');go.disabled=n<items.length;go.className='obc-go'+(n<items.length?'':(s?' stop':(a?' warn':' ok')));
+ go.textContent=n<items.length?'SUBMIT CHECK':(s?'⛔ SUBMIT — DO NOT OPERATE':(a?'⚠ SUBMIT WITH ATTENTION ITEMS':'✔ SUBMIT — ALL OK'));
+ $('obcSum').textContent=n<items.length?('Answer all '+items.length+' items to submit'):(s+' stop · '+a+' attention · '+(items.length-s-a)+' OK');
+}
+$('obcList').addEventListener('click',function(e){var b=e.target.closest('button[data-v]');if(!b)return;var k=b.closest('.obc-item').getAttribute('data-k');ans[k]=Object.assign(ans[k]||{note:''},{s:b.getAttribute('data-v')});refresh();say('');
+ if(b.getAttribute('data-v')!=='OK'){var i=b.closest('.obc-item').querySelector('.obc-note');setTimeout(function(){i.focus()},50)}});
+$('obcList').addEventListener('input',function(e){if(!e.target.classList.contains('obc-note'))return;var k=e.target.closest('.obc-item').getAttribute('data-k');ans[k]=Object.assign(ans[k]||{},{note:e.target.value})});
+$('obcAllOk').addEventListener('click',function(){items.forEach(function(it){if(!ans[it.key])ans[it.key]={s:'OK',note:''}});refresh()});
+$('obcMachine').addEventListener('change',function(){machineId=this.value;load()});
+$('obcGo').addEventListener('click',function(){
+ var go=this;go.disabled=true;say('');
+ var body={machineId:machineId,hourMeter:$('obcHours').value,comment:$('obcComment').value,items:items.map(function(it){return{key:it.key,status:ans[it.key].s,note:ans[it.key].note||''}})};
+ api('/api/operator-basic-check',{method:'POST',body:JSON.stringify(body)}).then(function(r){
+  var c={GREEN:['✅','Machine is OK','Thank you. Your check was saved. Have a safe shift.'],YELLOW:['⚠️','Sent with attention items','The workshop has been told. Work carefully and watch the items you marked.'],RED:['⛔','DO NOT OPERATE this machine','The workshop and your supervisor have been alerted. Wait for instructions.']}[r.overall];
+  $('obcBar').classList.add('obc-hide');
+  $('obcMain').innerHTML='<section class="obc-card obc-res"><div class="big">'+c[0]+'</div><h2>'+c[1]+'</h2><p>'+c[2]+'</p><button class="r" onclick="location.reload()">Check another machine</button> <a class="r" href="/customer-operator-dashboard/">Home</a></section>';
+ }).catch(function(e){say(e.message);go.disabled=false;refresh()});
+});
+$('obcHours').addEventListener('keydown',function(e){if(e.key==='Enter')e.preventDefault()});
+load();
+})();
+</script></body></html>

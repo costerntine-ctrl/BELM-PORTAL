@@ -165,7 +165,7 @@
     },
     "07-operator": {
       "my-machine.php":"/operator/",
-      "daily-checklist.php":"/operator/#check-up",
+      "daily-checklist.php":"/operator-check/",
       "operation-log.php":"/operator/#operation-log",
       "fuel-consumption.php":"/customer-fuel-usage/",
       "machine-alerts.php":"/operator/#alerts",

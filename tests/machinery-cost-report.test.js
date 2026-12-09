@@ -13,3 +13,10 @@ test('V975: machine detail has totals by usage/date and PDF/CSV download', () =>
   require('node:assert').match(js, /data-a="pdf">Download PDF/); require('node:assert').match(js, /data-a="csv">Download CSV/);
   require('node:assert').match(php, /TOTAL BY USAGE/); require('node:assert').match(php, /TOTAL BY DATE/);
 });
+
+test('V976: part number shown in machine detail and exports', () => {
+  const fs = require('fs'), a = require('node:assert');
+  a.match(fs.readFileSync('frontend/concept-dashboards/11-workshop-manager/assets/js/service-maintenance.js', 'utf8'), /Part No\./);
+  const php = fs.readFileSync('backend/api/workshop_service_maintenance.php', 'utf8');
+  a.match(php, /u\.part_number/); a.match(php, /'Part No\.'/); a.match(php, /'PART NO\.'/);
+});

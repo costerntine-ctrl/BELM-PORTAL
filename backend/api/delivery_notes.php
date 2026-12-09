@@ -6,6 +6,17 @@ $method = $_SERVER['REQUEST_METHOD'];
 $action = trim((string)($_GET['action'] ?? ''));
 $id = trim((string)($_GET['id'] ?? ''));
 $isTechnician = strtolower((string)($user['roleName'] ?? '')) === 'technician';
+// Delivery Notes are issued by BELM only: customer-managed staff (customer HOD, store, etc.) never use them.
+if (($user['type'] ?? '') === 'customer' || ($user['type'] ?? '') === 'operator') {
+    json_error('Delivery Notes are issued by BELM staff only.', 403);
+}
+if (!$isTechnician && !empty($user['id'])) {
+    $cmStmt = db()->prepare('SELECT is_customer_managed FROM users WHERE id=? AND deleted_at IS NULL');
+    $cmStmt->execute([$user['id']]);
+    if ((int)($cmStmt->fetchColumn() ?: 0) === 1) {
+        json_error('Delivery Notes are issued by BELM staff only. The customer workshop does not issue them.', 403);
+    }
+}
 if ($isTechnician) {
     $ownershipStmt = db()->prepare('SELECT is_customer_managed FROM users WHERE id=? AND deleted_at IS NULL AND is_active=1');
     $ownershipStmt->execute([$user['id'] ?? '']);

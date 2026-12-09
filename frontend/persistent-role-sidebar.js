@@ -35,6 +35,7 @@
  const rolePreview=adminWorkspace&&role!=='admin';
  const home=customer?{admin:'/customer-admin-dashboard/',workshop:'/customer-workshop-manager/',technician:'/customer-technician-dashboard/',operator:'/customer-operator-dashboard/',procurement:'/customer-procurement-dashboard/',store:'/customer-store-dashboard/',finance:'/customer-finance/'}[role]:{admin:'/concept-dashboards/01-admin-home/',workshop:'/concept-dashboards/11-workshop-manager/',technician:'/concept-dashboards/02-technician/',operator:'/concept-dashboards/07-operator/',procurement:'/concept-dashboards/03-procurement/',store:'/concept-dashboards/06-storekeeper/',registration:'/concept-dashboards/04-customer-registration/',finance:'/concept-dashboards/09-finance-accounts/',bank:'/bank-controller/',system:'/settings-manager/'}[role];
  if(!home)return;
+ if(customer){const hideDn=()=>{try{document.querySelectorAll('a[href*="/delivery-notes"]').forEach(a=>{(a.closest('li,.nav-item,.menu-item')||a).style.setProperty('display','none','important')})}catch(_){}};hideDn();try{new MutationObserver(hideDn).observe(document.documentElement,{childList:true,subtree:true})}catch(_){}if(/^\/delivery-notes(?:\/|$)/.test(location.pathname))location.replace(home)}
  window.__belmPersistentSidebar=true;
  const menus={
   belm:{

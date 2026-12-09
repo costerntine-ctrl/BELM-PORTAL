@@ -31,3 +31,9 @@ test('V997 Check-up Report opens full history directly for staff',()=>{
  const mp=fs.readFileSync('frontend/machine-profile/index.html','utf8');
  assert.match(mp,/chkRep'\)\.onclick=function\(\)\{if\(kind==='admin'\|\|kind==='tech'\)\{location\.href='\/machine-report-history/);
 });
+test('V998 customer HOD / customer-managed users have no Delivery Notes (menu hidden, page redirects, API 403)',()=>{
+ const sb=fs.readFileSync('frontend/persistent-role-sidebar.js','utf8');
+ assert.match(sb,/a\[href\*="\/delivery-notes"\]/);
+ const php=fs.readFileSync('backend/api/delivery_notes.php','utf8');
+ assert.match(php,/Delivery Notes are issued by BELM staff only\. The customer workshop/);
+});

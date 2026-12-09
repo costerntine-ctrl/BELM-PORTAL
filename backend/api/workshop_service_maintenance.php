@@ -387,7 +387,17 @@ function wsm_petty_items(array $raw): array {
         if (!($qty>0) || $qty>1000000) json_error("Item $n: quantity must be greater than zero.",422);
         if ($price<0 || $price>1000000000) json_error("Item $n: price is not valid.",422);
         if (mb_strlen($desc)>150 || mb_strlen($pn)>60) json_error("Item $n is too long.",422);
-        $items[]=['category'=>$cat,'description'=>$desc,'partNumber'=>$pn,'qty'=>$qty,'unitPrice'=>round($price,2),'total'=>round($qty*$price,2)];
+        $size=trim((string)($it['size'] ?? '')); $kg=trim((string)($it['kg'] ?? '')); $purpose=trim((string)($it['purpose'] ?? '')); $mid=trim((string)($it['machineId'] ?? ''));
+        if ($purpose==='') json_error("Item $n: write which machine it is for or which problem it solves.",422);
+        if (mb_strlen($size)>60 || mb_strlen($purpose)>200) json_error("Item $n is too long.",422);
+        if ($kg!=='' && (!is_numeric($kg) || (float)$kg<0 || (float)$kg>1000000)) json_error("Item $n: Kg is not valid.",422);
+        $mlabel='';
+        if ($mid!=='') {
+            $ms=db()->prepare('SELECT brand,model,machine_type,fleet_number FROM machines WHERE id=? AND deleted_at IS NULL'); $ms->execute([$mid]); $mr=$ms->fetch();
+            if (!$mr) json_error("Item $n: machine not found.",422);
+            $mlabel=trim(trim((string)$mr['brand']).' '.trim((string)$mr['model'])) ?: (string)$mr['machine_type']; if (!empty($mr['fleet_number'])) $mlabel.=' · '.$mr['fleet_number'];
+        }
+        $items[]=['category'=>$cat,'description'=>$desc,'partNumber'=>$pn,'size'=>$size,'kg'=>$kg===''?null:(float)$kg,'qty'=>$qty,'unitPrice'=>round($price,2),'total'=>round($qty*$price,2),'machineId'=>$mid,'machine'=>$mlabel,'purpose'=>$purpose];
     }
     return $items;
 }
@@ -572,7 +582,7 @@ if ($section === 'petty-cash') {
                 $cats = array_values(array_unique(array_column($items,'category')));
                 $b['category'] = count($cats)===1 ? $cats[0] : 'Mixed';
                 if (trim((string)($b['description'] ?? ''))==='') {
-                    $b['description'] = mb_substr(implode('; ', array_map(static fn($x)=>$x['category'].': '.$x['description'].($x['partNumber']!==''?' (P/N '.$x['partNumber'].')':'').' x'.rtrim(rtrim(number_format($x['qty'],2,'.',''),'0'),'.'),$items)),0,255);
+                    $b['description'] = mb_substr(implode('; ', array_map(static fn($x)=>$x['category'].': '.$x['description'].($x['partNumber']!==''?' (P/N '.$x['partNumber'].')':'').($x['size']!==''?' '.$x['size']:'').($x['kg']!==null?' '.rtrim(rtrim(number_format($x['kg'],2,'.',''),'0'),'.').'kg':'').' x'.rtrim(rtrim(number_format($x['qty'],2,'.',''),'0'),'.').' - '.($x['machine']!==''?$x['machine'].': ':'').$x['purpose'],$items)),0,255);
                 }
             }
         }

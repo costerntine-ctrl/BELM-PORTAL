@@ -16,12 +16,17 @@
     return '<div class="pcx-item"><div class="hd"><span>ITEM</span><button type="button" class="rm" title="Remove">×</button></div>'
       +'<label>Category<select class="i-cat"><option value="">Select…</option>'+CATS.map(c=>'<option>'+c+'</option>').join('')+'</select></label>'
       +'<label>Description<input class="i-desc" maxlength="150" placeholder="e.g. Hydraulic hose, 15W-40 engine oil"></label>'
-      +'<div class="g3"><label>Part No.<input class="i-pn" maxlength="60" placeholder="optional"></label><label>Qty<input class="i-qty" type="number" min="0" step="any" value="1" inputmode="decimal"></label><label>Price (TZS)<input class="i-price" type="number" min="0" step="any" inputmode="decimal" placeholder="each"></label></div>'
+      +'<div class="g2"><label>Part No.<input class="i-pn" maxlength="60" placeholder="optional"></label><label>Size<input class="i-size" maxlength="60" placeholder="e.g. M12, 20L, 1/2&quot;"></label></div>'
+      +'<div class="g3"><label>Kg<input class="i-kg" type="number" min="0" step="any" inputmode="decimal" placeholder="optional"></label><label>Qty<input class="i-qty" type="number" min="0" step="any" value="1" inputmode="decimal"></label><label>Price (TZS)<input class="i-price" type="number" min="0" step="any" inputmode="decimal" placeholder="each"></label></div>'
+      +'<label>For machine<select class="i-mach"><option value="">Same as above / general</option></select></label>'
+      +'<label>Used for / problem solved<input class="i-purpose" maxlength="200" placeholder="e.g. Fix hydraulic leak on boom cylinder"></label>'
       +'<div class="lt">Line total: <span class="i-tot">TZS 0</span></div></div>';
   }
-  function addItem(){const d=document.createElement('div');d.innerHTML=itemHtml();$('pcxItems').appendChild(d.firstChild);recalc();}
+  function machineOptions(){const c=$('pcxCustomer').value;return '<option value="">Same as above / general</option>'+machines.filter(m=>!c||m.customerId===c).map(m=>'<option value="'+esc(m.id)+'">'+esc(m.label+(m.fleetNumber?' · '+m.fleetNumber:''))+'</option>').join('');}
+  function refreshItemMachines(){rows().forEach(r=>{const s=r.querySelector('.i-mach'),cur=s.value;s.innerHTML=machineOptions();s.value=[...s.options].some(o=>o.value===cur)?cur:'';});}
+  function addItem(){const d=document.createElement('div');d.innerHTML=itemHtml();$('pcxItems').appendChild(d.firstChild);refreshItemMachines();recalc();}
   function rows(){return [...$('pcxItems').querySelectorAll('.pcx-item')];}
-  function read(r){return{category:r.querySelector('.i-cat').value,description:r.querySelector('.i-desc').value.trim(),partNumber:r.querySelector('.i-pn').value.trim(),qty:Number(r.querySelector('.i-qty').value||0),unitPrice:Number(r.querySelector('.i-price').value||0)};}
+  function read(r){return{category:r.querySelector('.i-cat').value,description:r.querySelector('.i-desc').value.trim(),partNumber:r.querySelector('.i-pn').value.trim(),size:r.querySelector('.i-size').value.trim(),kg:r.querySelector('.i-kg').value,machineId:r.querySelector('.i-mach').value||$('pcxMachine').value,purpose:r.querySelector('.i-purpose').value.trim(),qty:Number(r.querySelector('.i-qty').value||0),unitPrice:Number(r.querySelector('.i-price').value||0)};}
   function recalc(){
     let total=0;
     rows().forEach(r=>{const x=read(r),t=x.qty*x.unitPrice;total+=t;r.querySelector('.i-tot').textContent=money(t);});
@@ -33,7 +38,7 @@
   function fillMachines(){
     const c=$('pcxCustomer').value;const sel=$('pcxMachine');const cur=sel.value;
     sel.innerHTML='<option value="">General / no machine</option>'+machines.filter(m=>!c||m.customerId===c).map(m=>'<option value="'+esc(m.id)+'">'+esc(m.label+(m.fleetNumber?' · '+m.fleetNumber:''))+'</option>').join('');
-    sel.value=cur&&[...sel.options].some(o=>o.value===cur)?cur:'';
+    sel.value=cur&&[...sel.options].some(o=>o.value===cur)?cur:'';refreshItemMachines();
   }
   window.addEventListener('belm-petty-data',e=>{
     const d=e.detail||{};balance=Number(d.balance||0);machines=d.machines||[];
@@ -52,6 +57,7 @@
     for(let i=0;i<items.length;i++){const x=items[i];
       if(!x.category) return say('Item '+(i+1)+': choose a category.');
       if(!x.description) return say('Item '+(i+1)+': write the description.');
+      if(!x.purpose) return say('Item '+(i+1)+': write which machine it is for or which problem it solves.');
       if(!(x.qty>0)) return say('Item '+(i+1)+': quantity must be more than zero.');
       if(!(x.unitPrice>=0)||!x.unitPrice) return say('Item '+(i+1)+': enter the price.');}
     const total=recalc(); if(total<=0) return say('Total must be more than zero.');

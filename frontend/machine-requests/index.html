@@ -4,24 +4,25 @@
 <script src="/navigation-context-v763.js?v=936-session"></script>
 <link rel="stylesheet" href="/theme-global.css?v=917-unified">
 <script defer src="/theme-manager.js?v=917-unified"></script>
-<style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#07111f;color:#f4f7fb;font:15px/1.5 Inter,Arial,sans-serif}
-main{max-width:1100px;margin:0 auto;padding:64px 16px 70px}h1{margin:0;font-size:26px}.muted{color:#9eb0c7}
-.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}.tab{border:1px solid #29415f;background:#0e1c30;color:#fff;border-radius:999px;padding:9px 16px;font-weight:800;font-size:13px;cursor:pointer}.tab.on{background:#ffe400;color:#111;border-color:#ffe400}.tab b{margin-left:6px;background:#ff5a4d;color:#fff;border-radius:999px;padding:1px 7px;font-size:11px}
-.card{border:1px solid #29415f;border-radius:14px;background:#0e1c30;padding:14px 16px;margin-bottom:14px}
-.head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start}.head b{font-size:16px}.head small{display:block;color:#9eb0c7}
+<link rel="stylesheet" href="/belm-standard-theme.css?v=987-standard"><style>
+*{box-sizing:border-box}body{margin:0;background:var(--bs-bg);color:var(--bs-text);font:15px/1.5 Inter,Arial,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:22px 16px 70px}h1{margin:0;font-size:26px}.muted{color:var(--bs-muted)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}.tab{border:1px solid var(--bs-line);background:var(--bs-card);color:var(--bs-text);border-radius:999px;padding:9px 16px;font-weight:800;font-size:13px;cursor:pointer}.tab.on{background:#ffe400;color:#111;border-color:#ffe400}.tab b{margin-left:6px;background:#ff5a4d;color:var(--bs-text);border-radius:999px;padding:1px 7px;font-size:11px}
+.card{border:1px solid var(--bs-line);border-radius:14px;background:var(--bs-card);padding:14px 16px;margin-bottom:14px}
+.head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start}.head b{font-size:16px}.head small{display:block;color:var(--bs-muted)}
 .pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap}
 .p-STORE_CHECK{background:#4a3e0a;color:#ffe400}.p-STORE_CHECKED{background:#14305a;color:#8fc0ff}.p-HOD_APPROVAL{background:#4a2a0a;color:#ffb35c}.p-PROCUREMENT{background:#3a1a4a;color:#d9a3ff}.p-APPROVED{background:#0d3b1d;color:#6ff09a}.p-COMPLETED{background:#0d3b1d;color:#6ff09a}
-.s-IN_STOCK{background:#0d3b1d;color:#6ff09a}.s-LOW{background:#4a3e0a;color:#ffe400}.s-OUT{background:#4a1d1a;color:#ff9a90}.s-PENDING,.s-UNKNOWN{background:#1d3350;color:#9eb0c7}
-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}th,td{padding:8px 6px;border-bottom:1px solid #1d3350;text-align:left;vertical-align:middle}th{color:#9eb0c7;font-size:11px;text-transform:uppercase}
-input,select,textarea{padding:9px;border:1px solid #29415f;border-radius:9px;background:#0a1728;color:#fff;font:inherit;max-width:100%}td input,td select{width:100%;min-width:70px}
-button.act{border:0;border-radius:10px;padding:10px 16px;font-weight:800;cursor:pointer;background:#ffe400;color:#111}button.sec,a.sec{display:inline-block;text-decoration:none;color:#fff;border:1px solid #29415f;background:transparent;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer;font:inherit}
+.s-IN_STOCK{background:#0d3b1d;color:#6ff09a}.s-LOW{background:#4a3e0a;color:#ffe400}.s-OUT{background:#4a1d1a;color:#ff9a90}.s-PENDING,.s-UNKNOWN{background:var(--bs-line);color:var(--bs-muted)}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}th,td{padding:8px 6px;border-bottom:1px solid var(--bs-line);text-align:left;vertical-align:middle}th{color:var(--bs-muted);font-size:11px;text-transform:uppercase}
+input,select,textarea{padding:9px;border:1px solid var(--bs-line);border-radius:9px;background:var(--bs-input);color:var(--bs-text);font:inherit;max-width:100%}td input,td select{width:100%;min-width:70px}
+button.act{border:0;border-radius:10px;padding:10px 16px;font-weight:800;cursor:pointer;background:#ffe400;color:#111}button.sec,a.sec{display:inline-block;text-decoration:none;color:var(--bs-text);border:1px solid var(--bs-line);background:transparent;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer;font:inherit}
 button:disabled{opacity:.5;cursor:default}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
 .msg{min-height:22px;margin:8px 0;font-weight:700}.bad{color:#ff8a80}.ok{color:#4be08a}
-.empty{padding:36px;text-align:center;color:#9eb0c7;border:1px dashed #29415f;border-radius:14px}
-.tl{margin:10px 0 0;padding:0;list-style:none}.tl li{border-left:3px solid #2f7cf5;padding:3px 10px;margin:5px 0;background:#0a1728;font-size:13px}.tl li small{color:#9eb0c7}
-.tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0}.tot div{background:#0a1728;border:1px solid #1d3350;border-radius:12px;padding:10px 12px}.tot small{display:block;color:#9eb0c7;font-size:11px;text-transform:uppercase}.tot b{font-size:18px}
-</style></head><body><main>
+.empty{padding:36px;text-align:center;color:var(--bs-muted);border:1px dashed var(--bs-line);border-radius:14px}
+.tl{margin:10px 0 0;padding:0;list-style:none}.tl li{border-left:3px solid #2f7cf5;padding:3px 10px;margin:5px 0;background:var(--bs-input);font-size:13px}.tl li small{color:var(--bs-muted)}
+.tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0}.tot div{background:var(--bs-input);border:1px solid var(--bs-line);border-radius:12px;padding:10px 12px}.tot small{display:block;color:var(--bs-muted);font-size:11px;text-transform:uppercase}.tot b{font-size:18px}
+</style></head><body><header class="bs-topbar"><b>BELM OPERATIONS PORTAL</b><span>HOD - WORKSHOP · Machine Requests</span></header>
+<main>
 <h1>Machine Requests</h1>
 <p class="muted">Spare, oil and fuel for a machine: Technician asks, Store Keeper checks stock, HOD approves (or sends to Procurement), Store Keeper issues. Costs go to the machine report.</p>
 <div class="tabs" id="tabs"></div>

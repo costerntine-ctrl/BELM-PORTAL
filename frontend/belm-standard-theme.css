@@ -1,0 +1,19 @@
+/* V987 - BELM standard page theme. One palette for every workshop page, light and dark.
+   Pages use these variables instead of their own hard-coded colours. */
+:root{--bs-bg:#f3f6fa;--bs-card:#fff;--bs-line:#dfe6ef;--bs-text:#16233a;--bs-muted:#5a6b85;--bs-input:#fff;--bs-soft:#eef3fb;
+  --bs-navy:#0a2a63;--bs-blue:#184ca7;--bs-yellow:#ffe400;--bs-green:#12a150;--bs-red:#d64545;--bs-amber:#e9a61a;--bs-shadow:0 8px 24px rgba(10,42,99,.08)}
+html[data-theme="dark"]{--bs-bg:#07111f;--bs-card:#0e1c30;--bs-line:#29415f;--bs-text:#f4f7fb;--bs-muted:#9eb0c7;--bs-input:#0a1728;--bs-soft:#0a1728;--bs-shadow:0 8px 24px rgba(0,0,0,.35)}
+html{color-scheme:light}html[data-theme="dark"]{color-scheme:dark}
+body{background:var(--bs-bg);color:var(--bs-text)}
+h1,h2,h3,h4,.dn-hero h1,.dn-panel-head h2,.dn-record h3{font-family:Inter,system-ui,Arial,sans-serif!important}
+/* standard top header, same on every page */
+.bs-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 20px 12px 100px;background:linear-gradient(90deg,#0a2a63,#184ca7);border-bottom:4px solid var(--bs-yellow);color:#fff}
+.bs-topbar b{font-size:15px;letter-spacing:.04em}.bs-topbar span{font-size:12px;color:#cfe0fb;font-weight:700}
+/* delivery notes: same header + flat hero like the other pages */
+.dn-topbar{background:linear-gradient(90deg,#0a2a63,#184ca7)!important;border-bottom:4px solid var(--bs-yellow)!important}
+.dn-hero{background:var(--bs-card)!important;color:var(--bs-text)!important;border:1px solid var(--bs-line)!important;border-left:6px solid var(--bs-blue)!important;box-shadow:var(--bs-shadow)}
+.dn-hero:after{display:none!important}
+.dn-hero p{color:var(--bs-blue)!important}.dn-hero h1,body .dn-hero h1{color:var(--bs-text)!important}.dn-hero span{color:var(--bs-muted)!important}
+.dn-stat-grid article{background:var(--bs-soft)!important;border-color:var(--bs-line)!important}.dn-stat-grid small{color:var(--bs-muted)!important}.dn-stat-grid b{color:var(--bs-text)!important}
+html[data-theme="dark"] .dn-panel,html[data-theme="dark"] .dn-record{background:var(--bs-card)!important;border-color:var(--bs-line)!important}
+html[data-theme="dark"] body{background:var(--bs-bg)}

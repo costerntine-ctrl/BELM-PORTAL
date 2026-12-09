@@ -96,3 +96,12 @@ test('V1007 machine card: Technician and Operator can request, HOD cannot', () =
   assert.match(b, /\['technician', 'operator'\]/);
   assert.match(fs.readFileSync('frontend/machine-requests/index.html', 'utf8'), /belm_operator_token/);
 });
+
+test('V1009 spare requests: View with Approved/Denied for HOD, alerts to technician and Store Keeper', () => {
+  const fs = require('fs'), assert = require('assert');
+  const js = fs.readFileSync('frontend/workshop-requests/app.js', 'utf8');
+  assert.match(js, /data-view/); assert.match(js, /wvApprove/); assert.match(js, /wvDeny/); assert.match(js, /action=decision/);
+  const php = fs.readFileSync('backend/api/workshop_material_requests.php', 'utf8');
+  assert.match(php, /action==='decision'/); assert.match(php, /wmr_notify/); assert.match(php, /'store_keeper'/);
+  assert.match(php, /Waiting for HOD approval/);
+});

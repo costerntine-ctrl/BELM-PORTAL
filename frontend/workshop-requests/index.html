@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta http-equiv="cache-control" content="no-store">
   <title>Workshop Material Requests — BELM Operations Portal</title>
-  <link rel="stylesheet" href="/workshop-requests/app.css?v=926-multi">
+  <link rel="stylesheet" href="/workshop-requests/app.css?v=1009-view">
   <link rel="stylesheet" href="/theme-global.css?v=917-unified">
   <script src="/theme-manager.js?v=917-unified"></script>
 <script src="/navigation-context-v763.js?v=992-back"></script><script defer src="/language-preferences.js?v=927-lang"></script>
@@ -52,15 +52,16 @@
       <div class="stat-row"><span>New submitted</span><strong id="newCount">0</strong></div>
       <div class="stat-row"><span>Pending action</span><strong id="pendingCount">0</strong></div>
       <div class="stat-row"><span>Current user</span><strong id="currentUser">—</strong></div>
-      <div class="legend"><span><i class="draft"></i>Draft</span><span><i class="submitted"></i>Submitted</span><span><i class="ack"></i>Acknowledged</span><span><i class="done"></i>Fulfilled</span></div>
+      <div class="legend"><span><i class="draft"></i>Draft</span><span><i class="submitted"></i>Submitted</span><span><i class="done"></i>Approved</span><span><i class="ack"></i>Acknowledged</span><span><i class="done"></i>Fulfilled</span></div>
     </aside>
   </section>
 
   <section class="panel" id="requestList">
-    <div class="section-head wrap"><div><h2>Request List</h2><p>All requests are synchronized and kept for monthly reporting.</p></div><div class="filters"><input id="monthFilter" type="month"><select id="typeFilter"><option value="">All Types</option><option value="OIL">Oil</option><option value="FUEL">Fuel</option><option value="SPARE">Spare Part</option></select><select id="statusFilter"><option value="">All Status</option><option>DRAFT</option><option>SUBMITTED</option><option>ACKNOWLEDGED</option><option>FULFILLED</option><option>REJECTED</option><option>CANCELLED</option></select><button class="btn ghost" id="monthlyPdfBtn" type="button">Download Monthly PDF</button></div></div>
+    <div class="section-head wrap"><div><h2>Request List</h2><p>All requests are synchronized and kept for monthly reporting.</p></div><div class="filters"><input id="monthFilter" type="month"><select id="typeFilter"><option value="">All Types</option><option value="OIL">Oil</option><option value="FUEL">Fuel</option><option value="SPARE">Spare Part</option></select><select id="statusFilter"><option value="">All Status</option><option>DRAFT</option><option>SUBMITTED</option><option>APPROVED</option><option>ACKNOWLEDGED</option><option>FULFILLED</option><option>REJECTED</option><option>CANCELLED</option></select><button class="btn ghost" id="monthlyPdfBtn" type="button">Download Monthly PDF</button></div></div>
     <div class="table-wrap"><table><thead><tr><th>Date</th><th>Request No.</th><th>Type</th><th>Item</th><th>Qty</th><th>Site / Machine</th><th>Requested By</th><th>Status</th><th>Actions</th></tr></thead><tbody id="rows"><tr><td colspan="9" class="empty">Loading requests…</td></tr></tbody></table></div>
   </section>
 </main>
-<script src="/workshop-requests/app.js?v=926-multi"></script>
+<div id="wvOvl" class="wv-ovl"><div id="wvBox" class="wv-box"></div></div>
+<script src="/workshop-requests/app.js?v=1009-view"></script>
 </body>
 </html>

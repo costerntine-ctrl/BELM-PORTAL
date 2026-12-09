@@ -18,6 +18,17 @@ function wmr_category(string $value): string {
     return $value;
 }
 function wmr_no(): string { return 'WR-' . date('Ym') . '-' . strtoupper(substr(str_replace('-', '', uuid()), 0, 6)); }
+function wmr_timeline(array $r): array {
+    $st = (string)$r['status']; $t = [];
+    $t[] = ['step'=>'Requested','at'=>$r['created_at'],'by'=>(string)$r['requested_by_name'],'note'=>(string)($r['purpose']??'')];
+    if (!empty($r['submitted_at'])) $t[] = ['step'=>'Submitted to HOD','at'=>$r['submitted_at'],'by'=>(string)$r['requested_by_name'],'note'=>''];
+    if (!empty($r['decided_at'])) $t[] = ['step'=>$st === 'REJECTED' && empty($r['acknowledged_at']) ? 'Denied by HOD' : 'Approved by HOD','at'=>$r['decided_at'],'by'=>(string)($r['decided_by_name']??''),'note'=>$st === 'REJECTED' ? (string)($r['status_note']??'') : ''];
+    if (!empty($r['acknowledged_at'])) $t[] = ['step'=>'Store Keeper acknowledged','at'=>$r['acknowledged_at'],'by'=>(string)($r['acknowledged_by_name']??''),'note'=>''];
+    if (!empty($r['fulfilled_at'])) $t[] = ['step'=>'Fulfilled / issued','at'=>$r['fulfilled_at'],'by'=>(string)($r['fulfilled_by_name']??''),'note'=>(string)($r['status_note']??'')];
+    if ($st === 'REJECTED' && empty($r['decided_at'])) $t[] = ['step'=>'Rejected','at'=>$r['updated_at'],'by'=>'','note'=>(string)($r['status_note']??'')];
+    if ($st === 'CANCELLED') $t[] = ['step'=>'Cancelled','at'=>$r['updated_at'],'by'=>'','note'=>(string)($r['status_note']??'')];
+    return $t;
+}
 function wmr_view(array $r): array {
     return [
         'id'=>(string)$r['id'],'requestNo'=>(string)$r['request_no'],'category'=>(string)$r['category'],
@@ -28,6 +39,8 @@ function wmr_view(array $r): array {
         'submittedAt'=>$r['submitted_at']??null,'acknowledgedAt'=>$r['acknowledged_at']??null,
         'acknowledgedByName'=>(string)($r['acknowledged_by_name']??''),'fulfilledAt'=>$r['fulfilled_at']??null,
         'fulfilledByName'=>(string)($r['fulfilled_by_name']??''),'statusNote'=>(string)($r['status_note']??''),
+        'decidedAt'=>$r['decided_at']??null,'decidedByName'=>(string)($r['decided_by_name']??''),
+        'timeline'=>wmr_timeline($r),
         'createdAt'=>$r['created_at'],'updatedAt'=>$r['updated_at']
     ];
 }
@@ -54,6 +67,32 @@ function wmr_ensure(PDO $pdo): void {
     )");
     $pdo->exec('CREATE INDEX IF NOT EXISTS idx_workshop_material_requests_status ON workshop_material_requests(status,updated_at DESC)');
     $pdo->exec('CREATE INDEX IF NOT EXISTS idx_workshop_material_requests_created ON workshop_material_requests(created_at DESC)');
+    // V1009: HOD decision (Approved / Denied) before the Store Keeper acts.
+    $pdo->exec('ALTER TABLE workshop_material_requests ADD COLUMN IF NOT EXISTS decided_at TIMESTAMPTZ');
+    $pdo->exec('ALTER TABLE workshop_material_requests ADD COLUMN IF NOT EXISTS decided_by_name VARCHAR(255)');
+    $def = (string)$pdo->query("SELECT COALESCE(string_agg(pg_get_constraintdef(oid),' '),'') FROM pg_constraint WHERE conrelid='workshop_material_requests'::regclass AND contype='c' AND pg_get_constraintdef(oid) ILIKE '%status%'")->fetchColumn();
+    if ($def !== '' && stripos($def, 'APPROVED') === false) {
+        $pdo->exec('ALTER TABLE workshop_material_requests DROP CONSTRAINT IF EXISTS workshop_material_requests_status_check');
+        $pdo->exec("ALTER TABLE workshop_material_requests ADD CONSTRAINT workshop_material_requests_status_check CHECK (status IN ('DRAFT','SUBMITTED','APPROVED','ACKNOWLEDGED','FULFILLED','REJECTED','CANCELLED'))");
+    }
+}
+function wmr_approver(array $user): bool { return belm_user_has_named_role($user, ['Super Admin','Workshop Manager']); }
+// V1009: alert the people who follow this request (messages show in their notices).
+function wmr_notify(array $user, array $r, array $roles, string $subject, string $message, string $priority = 'NORMAL'): void {
+    foreach (array_unique($roles) as $to) {
+        if ($to === '') continue;
+        belm_role_communication_insert(null, 'BELM', 'wmr:' . (string)($user['id'] ?? 'system'), (string)($user['name'] ?? 'BELM User'),
+            strtolower(str_replace(' ', '_', wmr_role($user))), 'BELM', $to, $subject, $message, $priority, 'MATERIAL_REQUEST', (string)$r['id'], null,
+            '/workshop-requests/?view=' . rawurlencode((string)$r['id']));
+    }
+}
+function wmr_requester_role(array $r): string {
+    $k = strtolower(str_replace(' ', '_', trim((string)($r['requested_by_role'] ?? ''))));
+    return in_array($k, ['technician','engineer','workshop_manager','store_keeper','storekeeper','procurement'], true) ? ($k === 'storekeeper' ? 'store_keeper' : $k) : 'technician';
+}
+function wmr_line(array $r): string {
+    return $r['request_no'] . ' - ' . rtrim(rtrim(number_format((float)$r['quantity'], 2, '.', ''), '0'), '.') . ' ' . $r['unit'] . ' ' . $r['item_name']
+        . (trim((string)($r['machine_ref'] ?? '')) !== '' ? ' (' . $r['machine_ref'] . ')' : '') . ' - requested by ' . $r['requested_by_name'];
 }
 if(!wmr_allowed($user)) json_error('Your role does not have access to Workshop Material Requests.',403);
 wmr_ensure($pdo);
@@ -79,7 +118,7 @@ if($method==='GET' && $action==='customers'){
 }
 if($method==='GET' && $action==='pending'){
     $new=(int)$pdo->query("SELECT COUNT(*) FROM workshop_material_requests WHERE status='SUBMITTED'")->fetchColumn();
-    $pending=(int)$pdo->query("SELECT COUNT(*) FROM workshop_material_requests WHERE status IN ('SUBMITTED','ACKNOWLEDGED')")->fetchColumn();
+    $pending=(int)$pdo->query("SELECT COUNT(*) FROM workshop_material_requests WHERE status IN ('SUBMITTED','APPROVED','ACKNOWLEDGED')")->fetchColumn();
     json_out(['ok'=>true,'blinkCount'=>$new,'pendingCount'=>$pending,'generatedAt'=>date(DATE_ATOM)]);
 }
 if($method==='GET' && $action==='pdf' && $id!==''){
@@ -92,7 +131,7 @@ if($method==='GET' && $action==='monthly-pdf'){
     $month=trim((string)($_GET['month']??date('Y-m')));if(!preg_match('/^\d{4}-\d{2}$/',$month))json_error('Invalid month.',422);
     $s=$pdo->prepare("SELECT * FROM workshop_material_requests WHERE TO_CHAR(created_at,'YYYY-MM')=? ORDER BY created_at");$s->execute([$month]);$items=$s->fetchAll()?:[];
     $rows=[];foreach($items as $r){$rows[]=[(string)$r['request_no'],display_date_billing((string)$r['created_at']),(string)$r['category'],(string)$r['item_name'],rtrim(rtrim(number_format((float)$r['quantity'],2,'.',''),'0'),'.').' '.$r['unit'],(string)($r['machine_ref']?:$r['customer_site']?:'—'),(string)$r['status'],(string)$r['requested_by_name']];}
-    $pending=count(array_filter($items,fn($r)=>in_array($r['status'],['SUBMITTED','ACKNOWLEDGED'],true)));
+    $pending=count(array_filter($items,fn($r)=>in_array($r['status'],['SUBMITTED','APPROVED','ACKNOWLEDGED'],true)));
     $done=count(array_filter($items,fn($r)=>$r['status']==='FULFILLED'));
     output_table_pdf('BELM-Workshop-Requests-'.$month.'.pdf','WORKSHOP MATERIAL REQUESTS - MONTHLY REPORT',['Month: '.$month,'Total: '.count($items),'Pending: '.$pending,'Fulfilled: '.$done],$rows);
 }
@@ -103,8 +142,8 @@ if($method==='GET'){
     $s=$pdo->prepare('SELECT * FROM workshop_material_requests WHERE '.implode(' AND ',$where).' ORDER BY created_at DESC LIMIT 500');$s->execute($params);
     $rows=array_map('wmr_view',$s->fetchAll()?:[]);
     $new=(int)$pdo->query("SELECT COUNT(*) FROM workshop_material_requests WHERE status='SUBMITTED'")->fetchColumn();
-    $pending=(int)$pdo->query("SELECT COUNT(*) FROM workshop_material_requests WHERE status IN ('SUBMITTED','ACKNOWLEDGED')")->fetchColumn();
-    json_out(['ok'=>true,'requests'=>$rows,'blinkCount'=>$new,'pendingCount'=>$pending,'canProcess'=>wmr_process($user),'currentUserId'=>$uid,'currentUserName'=>$name,'currentUserRole'=>$role,'generatedAt'=>date(DATE_ATOM)]);
+    $pending=(int)$pdo->query("SELECT COUNT(*) FROM workshop_material_requests WHERE status IN ('SUBMITTED','APPROVED','ACKNOWLEDGED')")->fetchColumn();
+    json_out(['ok'=>true,'requests'=>$rows,'blinkCount'=>$new,'pendingCount'=>$pending,'canProcess'=>wmr_process($user),'canDecide'=>wmr_approver($user),'currentUserId'=>$uid,'currentUserName'=>$name,'currentUserRole'=>$role,'generatedAt'=>date(DATE_ATOM)]);
 }
 if($method==='POST' && $action==='save'){
     $b=body();$rid=trim((string)($b['id']??''));$cat=wmr_category((string)($b['category']??''));$item=trim((string)($b['itemName']??''));$part=trim((string)($b['partNumber']??''));$qty=(float)($b['quantity']??0);$unit=trim((string)($b['unit']??''));$site=trim((string)($b['customerSite']??''));$machine=trim((string)($b['machineRef']??''));$purpose=trim((string)($b['purpose']??''));
@@ -121,14 +160,26 @@ if($method==='POST' && $action==='save'){
 }
 if($method==='POST' && $action==='submit'){
     $b=body();$rid=trim((string)($b['id']??''));if($rid==='')json_error('Save the request before submitting it.',422);$s=$pdo->prepare('SELECT * FROM workshop_material_requests WHERE id=?');$s->execute([$rid]);$r=$s->fetch();if(!$r)json_error('Request not found.',404);if($r['status']!=='DRAFT')json_error('This request has already been submitted.',409);if(!wmr_process($user)&&$uid!==''&&(string)($r['requested_by_id']??'')!==$uid)json_error('You can submit only your own Draft request.',403);
-    $pdo->prepare("UPDATE workshop_material_requests SET status='SUBMITTED',submitted_at=NOW(),updated_at=NOW() WHERE id=?")->execute([$rid]);wmr_log($user,'WORKSHOP_REQUEST_SUBMITTED',$rid,['requestNo'=>$r['request_no']]);json_out(['ok'=>true,'id'=>$rid,'status'=>'SUBMITTED']);
+    $pdo->prepare("UPDATE workshop_material_requests SET status='SUBMITTED',submitted_at=NOW(),updated_at=NOW() WHERE id=?")->execute([$rid]);wmr_log($user,'WORKSHOP_REQUEST_SUBMITTED',$rid,['requestNo'=>$r['request_no']]);wmr_notify($user,$r,['workshop_manager'],'MATERIAL REQUEST - HOD APPROVAL NEEDED',wmr_line($r).'. Open Spare Requests > View to Approve or Deny.','ATTENTION');json_out(['ok'=>true,'id'=>$rid,'status'=>'SUBMITTED']);
+}
+if(in_array($method,['POST','PUT','PATCH'],true)&&$action==='decision'&&$id!==''){
+    if(!wmr_approver($user))json_error('Only the HOD (Workshop Manager) can approve or deny a request.',403);
+    $b=body();$next=strtoupper(trim((string)($b['status']??'')));$note=trim((string)($b['note']??''));if(!in_array($next,['APPROVED','REJECTED'],true))json_error('Choose Approved or Denied.',422);
+    if($next==='REJECTED'&&$note==='')json_error('Write the reason for denying this request.',422);
+    $s=$pdo->prepare('SELECT * FROM workshop_material_requests WHERE id=?');$s->execute([$id]);$r=$s->fetch();if(!$r)json_error('Request not found.',404);
+    if($r['status']!=='SUBMITTED')json_error('Only a submitted request waiting for approval can be decided.',409);
+    $pdo->prepare('UPDATE workshop_material_requests SET status=?,decided_at=NOW(),decided_by_name=?,status_note=?,updated_at=NOW() WHERE id=?')->execute([$next,$name,$note?:null,$id]);
+    wmr_log($user,'WORKSHOP_REQUEST_'.$next,$id,['requestNo'=>$r['request_no'],'note'=>$note]);
+    $ok=$next==='APPROVED';
+    wmr_notify($user,$r,[wmr_requester_role($r),'store_keeper'],$ok?'MATERIAL REQUEST APPROVED':'MATERIAL REQUEST DENIED',wmr_line($r).($ok?'. Approved by '.$name.'. Store Keeper: please issue or arrange the item.':'. Denied by '.$name.'. Reason: '.$note),$ok?'ATTENTION':'URGENT');
+    json_out(['ok'=>true,'id'=>$id,'status'=>$next]);
 }
 if(in_array($method,['POST','PUT','PATCH'],true)&&$action==='status'&&$id!==''){
     if(!wmr_process($user))json_error('Store, Procurement or Workshop authorization is required.',403);$b=body();$next=strtoupper(trim((string)($b['status']??'')));$note=trim((string)($b['note']??''));if(!in_array($next,['ACKNOWLEDGED','FULFILLED','REJECTED','CANCELLED'],true))json_error('Invalid request status.',422);
-    $s=$pdo->prepare('SELECT * FROM workshop_material_requests WHERE id=?');$s->execute([$id]);$r=$s->fetch();if(!$r)json_error('Request not found.',404);if($r['status']==='DRAFT')json_error('Submit the request before processing it.',409);if(in_array($r['status'],['FULFILLED','REJECTED','CANCELLED'],true))json_error('This request is already closed.',409);
+    $s=$pdo->prepare('SELECT * FROM workshop_material_requests WHERE id=?');$s->execute([$id]);$r=$s->fetch();if(!$r)json_error('Request not found.',404);if($r['status']==='DRAFT')json_error('Submit the request before processing it.',409);if($r['status']==='SUBMITTED'&&in_array($next,['ACKNOWLEDGED','FULFILLED'],true)&&!wmr_approver($user))json_error('Waiting for HOD approval. The Store Keeper can act after the HOD approves.',409);if(in_array($r['status'],['FULFILLED','REJECTED','CANCELLED'],true))json_error('This request is already closed.',409);
     if($next==='ACKNOWLEDGED')$pdo->prepare("UPDATE workshop_material_requests SET status='ACKNOWLEDGED',acknowledged_at=NOW(),acknowledged_by_name=?,status_note=?,updated_at=NOW() WHERE id=?")->execute([$name,$note?:null,$id]);
     elseif($next==='FULFILLED')$pdo->prepare("UPDATE workshop_material_requests SET status='FULFILLED',fulfilled_at=NOW(),fulfilled_by_name=?,status_note=?,updated_at=NOW() WHERE id=?")->execute([$name,$note?:null,$id]);
     else $pdo->prepare('UPDATE workshop_material_requests SET status=?,status_note=?,updated_at=NOW() WHERE id=?')->execute([$next,$note?:null,$id]);
-    wmr_log($user,'WORKSHOP_REQUEST_'.$next,$id,['requestNo'=>$r['request_no'],'note'=>$note]);json_out(['ok'=>true,'id'=>$id,'status'=>$next]);
+    wmr_log($user,'WORKSHOP_REQUEST_'.$next,$id,['requestNo'=>$r['request_no'],'note'=>$note]);wmr_notify($user,$r,[wmr_requester_role($r),'store_keeper'],'MATERIAL REQUEST '.($next==='ACKNOWLEDGED'?'ACKNOWLEDGED':($next==='FULFILLED'?'FULFILLED':$next)),wmr_line($r).'. Status: '.$next.' by '.$name.($note!==''?'. Note: '.$note:''),$next==='REJECTED'?'URGENT':'NORMAL');json_out(['ok'=>true,'id'=>$id,'status'=>$next]);
 }
 json_error('Unsupported Workshop Material Request action.',404);

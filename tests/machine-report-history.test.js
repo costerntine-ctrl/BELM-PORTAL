@@ -16,9 +16,14 @@ test('V994 Checked Reports loads fast: parallel + summary-only list',()=>{
  const php=fs.readFileSync('backend/api/checklist_reports.php','utf8');
  assert.match(php,/\$summaryOnly = \(string\)\(\$_GET\['summary'\]/);
 });
-test('V995 machine Check Up tab: no master checklist table, Check-up Report button reveals history',()=>{
+test('V996 buttons in one top bar; V995 machine Check Up tab: no master checklist table, Check-up Report button reveals history',()=>{
  const mp=fs.readFileSync('frontend/machine-profile/index.html','utf8');
  assert.doesNotMatch(mp,/id="tplRows"/);assert.match(mp,/id="chkRep"/);
  assert.match(mp,/id="chkHist"[^>]*>|class="card hid" id="chkHist"/);
  assert.match(mp,/machine-report-history\/\?machineId=/);
+});
+test('V996 action buttons sit in one top bar visible on every tab',()=>{
+ const mp=fs.readFileSync('frontend/machine-profile/index.html','utf8');
+ const bar=mp.indexOf('class="actbar"');assert.ok(bar>0&&bar<mp.indexOf('id="p-details"'));
+ assert.match(mp,/\.actbar\{display:flex;flex-wrap:nowrap/);
 });

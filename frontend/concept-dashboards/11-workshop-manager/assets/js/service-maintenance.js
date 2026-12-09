@@ -64,7 +64,7 @@
   }
   function renderPetty(data){
     customers=data.customers||customers; machines=data.machines||[]; pettyEntries=data.entries||[]; fillCustomers(); fillMachines();
-    pettyBalance.textContent=money(data.balance); pettySummary.textContent=`Funded ${money(data.totalFunded)} · Used ${money(data.totalUsed)}`;
+    pettyBalance.textContent=money(data.balance);window.dispatchEvent(new CustomEvent('belm-petty-data',{detail:data})); pettySummary.textContent=`Funded ${money(data.totalFunded)} · Used ${money(data.totalUsed)}`;
     pettyTable.innerHTML=pettyEntries.length?`<table class="sm-table"><thead><tr><th>Date</th><th>Type</th><th>Reference</th><th>Customer / Machine</th><th>Category</th><th>Description</th><th>Amount</th><th>Receipt</th><th>Handled By</th></tr></thead><tbody>${pettyEntries.map(e=>`<tr data-entry="${esc(e.id)}"><td>${esc(e.transactionDate||String(e.createdAt||'').slice(0,10))}</td><td>${esc(e.type)}</td><td>${esc(e.reference||'—')}</td><td>${esc(e.customer||'BELM / General')}<br>${esc(e.machine||'')}</td><td>${esc(e.category||'—')}</td><td>${esc(e.description||'—')}</td><td>${money(e.amount)}</td><td>${e.hasReceipt?`<button type="button" data-receipt="${esc(e.id)}" data-receipt-name="${esc(e.receiptName||'receipt')}">View Receipt</button>`:'—'}</td><td>${esc(e.createdBy||'—')}</td></tr>`).join('')}</tbody></table>`:'<div style="padding:18px">No Petty Cash transactions yet.</div>';
   }
   async function loadPetty(){
@@ -188,5 +188,6 @@
   });
   entryCustomer.addEventListener('change',fillMachines);$('closeEntry').addEventListener('click',()=>entryDialog.close());$('cancelEntry').addEventListener('click',()=>entryDialog.close());
 
+  window.belmPettyReload=loadPetty;
   loadPetty();
 })();

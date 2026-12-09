@@ -26,6 +26,27 @@ html[data-theme='dark'] .sm-card,html[data-theme='dark'] .sm-filter,html[data-th
 <link rel="stylesheet" href="/dashboard-preferences.css?v=931-prefs">
 <script defer src="/dashboard-preferences.js?v=931-prefs"></script>
 <link rel="stylesheet" href="/belm-logo-palette.css?v=925-brand">
+<style>
+.pcx-split{display:grid;grid-template-columns:minmax(320px,400px) minmax(0,1fr);gap:18px;align-items:start}
+.pcx-right{display:grid;gap:18px;min-width:0;grid-template-columns:minmax(0,1fr)}.pcx-right>*{min-width:0;max-width:100%;box-sizing:border-box}.pcx-split{max-width:100%}
+.pcx-form{background:linear-gradient(160deg,#102a47,#0b2342);border:1px solid rgba(60,145,236,.35);border-radius:16px;padding:18px;color:#fff;display:grid;gap:12px;position:sticky;top:12px}
+.pcx-form h3{margin:0;font-size:18px;color:#fff!important}.pcx-form label,.pcx-form label *:not(input):not(select){color:#bcd3f2!important}.pcx-item .hd,.pcx-item .hd span{color:#8fc0ff!important}.pcx-item .lt,.pcx-item .lt span{color:#7dffb0!important}.pcx-right .pc-card{grid-template-columns:1fr}.pcx-right .pc-actions{display:flex;flex-wrap:wrap;gap:8px}.pcx-right .table-wrap{overflow-x:auto}.pcx-sub{margin:0;font-size:12px;color:#bcd3f2!important}
+.pcx-form label{display:grid;gap:5px;font-size:12px;font-weight:700;color:#bcd3f2}
+.pcx-form input,.pcx-form select{width:100%;box-sizing:border-box;background:#0a1f38;border:1.5px solid #2c4f7c;color:#fff;border-radius:10px;padding:10px;font-size:14px}
+.pcx-row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pcx-item{background:#0c2744;border:1px solid #2c4f7c;border-left:4px solid #3c91ec;border-radius:12px;padding:12px;display:grid;gap:8px}
+.pcx-item .hd{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;color:#8fc0ff}
+.pcx-item .rm{background:none;border:0;color:#ff8f84;font-size:18px;cursor:pointer}
+.pcx-item .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.pcx-item .lt{text-align:right;font-weight:800;color:#7dffb0;font-size:13px}
+.pcx-add{background:transparent;border:2px dashed #3c91ec;color:#8fc0ff;border-radius:12px;padding:11px;font-weight:800;cursor:pointer}
+.pcx-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:#0a1f38;border-radius:12px;padding:10px}
+.pcx-sum span{display:block;font-size:10px;opacity:.7;text-transform:uppercase}.pcx-sum strong{font-size:14px}
+.pcx-sum #pcxAfter.neg{color:#ff8f84}
+.pcx-msg{font-size:13px;font-weight:700;color:#ff8f84;min-height:0}.pcx-msg.ok{color:#7dffb0}
+.pcx-save{background:#f5a623;border:0;color:#2a1a00;font-weight:900;font-size:15px;border-radius:12px;padding:14px;cursor:pointer}.pcx-save[disabled]{opacity:.5}
+@media(max-width:1100px){.pcx-split{grid-template-columns:1fr}.pcx-form{position:static}}
+</style>
 </head>
 <body>
 <div class="shell">
@@ -65,14 +86,28 @@ html[data-theme='dark'] .sm-card,html[data-theme='dark'] .sm-filter,html[data-th
 
 
 
+<div class="pcx-split">
+<aside class="pcx-form" id="pcxForm">
+<h3>Record Expense</h3><p class="pcx-sub">Fill what was bought. The total is taken from the Petty Cash account.</p>
+<div class="pcx-row2"><label>Date<input id="pcxDate" type="date"></label><label>Reference<input id="pcxRef" placeholder="Auto (dd-mm-yy-01-VR)"></label></div>
+<label>Customer<select id="pcxCustomer"><option value="">BELM / General</option></select></label>
+<label>Machine<select id="pcxMachine"><option value="">General / no machine</option></select></label>
+<div class="pcx-items" id="pcxItems"></div>
+<button type="button" class="pcx-add" id="pcxAdd">+ Add item</button>
+<label>Note (optional)<input id="pcxNote" maxlength="200" placeholder="e.g. bought at Kariakoo for urgent repair"></label>
+<label>Receipt<input id="pcxReceipt" type="file" accept="application/pdf,image/jpeg,image/png,image/webp"></label>
+<div class="pcx-sum"><div><span>Total</span><strong id="pcxTotal">TZS 0</strong></div><div><span>Petty Cash now</span><strong id="pcxNow">TZS 0</strong></div><div><span>Balance after</span><strong id="pcxAfter">TZS 0</strong></div></div>
+<div class="pcx-msg" id="pcxMsg"></div>
+<button type="button" class="pcx-save" id="pcxSave">Save Expense</button>
+</aside>
+<div class="pcx-right">
 <section class="pc-card">
 <div class="pc-balance"><span>BELM Workshop Petty Cash Account</span><strong id="pettyBalance">TZS 0</strong><small id="pettySummary">Funded TZS 0 · Used TZS 0</small></div>
 <div class="pc-actions"><button type="button" class="deposit" id="depositButton">Deposit</button><button type="button" class="expense" id="expenseButton">Save Expense</button><button type="button" class="edit" id="editButton">Edit</button><button type="button" class="ghost" id="pcPdf">PDF</button><button type="button" class="ghost" id="pcCsv">CSV</button></div>
 </section>
-
-
-
 <section class="panel"><div class="section-head"><div><h3>Petty Cash Transactions</h3><p>Record workshop expenses, attach receipts and keep an audit-ready transaction history. Click a row, then Edit, to amend it.</p></div></div><div id="pettyTable" class="table-wrap"></div></section>
+</div>
+</div>
 </main>
 </div>
 </div>
@@ -95,7 +130,8 @@ html[data-theme='dark'] .sm-card,html[data-theme='dark'] .sm-filter,html[data-th
 </form>
 </dialog>
 
-<script src="assets/js/service-maintenance.js?v=973-machinery-cost"></script>
+<script src="assets/js/service-maintenance.js?v=985-petty-items"></script>
+<script src="assets/js/petty-expense-form.js?v=985-petty-items"></script>
 <script src="assets/js/belm-workshop-manager.js?v=58-route-pages"></script>
 </body>
 </html>

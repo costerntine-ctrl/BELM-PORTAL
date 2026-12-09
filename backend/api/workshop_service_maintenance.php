@@ -341,6 +341,7 @@ function wsm_ensure_petty_cash(PDO $pdo): void {
     $pdo->exec("ALTER TABLE belm_workshop_petty_cash_entries ADD COLUMN IF NOT EXISTS receipt_photo_mime VARCHAR(60) NULL");
     $pdo->exec("ALTER TABLE belm_workshop_petty_cash_entries ADD COLUMN IF NOT EXISTS receipt_photo_name VARCHAR(255) NULL");
     $pdo->exec("ALTER TABLE belm_workshop_petty_cash_entries ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP NULL");
+    $pdo->exec("ALTER TABLE belm_workshop_petty_cash_entries ADD COLUMN IF NOT EXISTS items_json TEXT NULL");
     $pdo->exec("CREATE INDEX IF NOT EXISTS idx_belm_workshop_petty_cash_transaction_date ON belm_workshop_petty_cash_entries(transaction_date DESC)");
 }
 
@@ -370,9 +371,30 @@ function wsm_validate_customer_machine(PDO $pdo, string $customerId, string $mac
     if ($customerId !== '' && (string)$owner !== $customerId) json_error('Selected machine does not belong to the selected customer.', 422);
 }
 
+
+// V985: itemised workshop expense (Spares / Oil / Fuel / Grease ... with description, part number, qty, unit price).
+function wsm_petty_items(array $raw): array {
+    $allowed=['Spares','Oil','Fuel','Grease','Coolant','Filters','Tools','Transport','Other'];
+    $items=[];
+    foreach ($raw as $i=>$it) {
+        if (!is_array($it)) continue;
+        $cat=trim((string)($it['category'] ?? '')); $desc=trim((string)($it['description'] ?? '')); $pn=trim((string)($it['partNumber'] ?? ''));
+        $qty=(float)($it['qty'] ?? 0); $price=(float)($it['unitPrice'] ?? 0);
+        if ($cat==='' && $desc==='' && $qty==0 && $price==0) continue;
+        $n=count($items)+1;
+        if (!in_array($cat,$allowed,true)) json_error("Item $n: choose a category.",422);
+        if ($desc==='') json_error("Item $n: description is required.",422);
+        if (!($qty>0) || $qty>1000000) json_error("Item $n: quantity must be greater than zero.",422);
+        if ($price<0 || $price>1000000000) json_error("Item $n: price is not valid.",422);
+        if (mb_strlen($desc)>150 || mb_strlen($pn)>60) json_error("Item $n is too long.",422);
+        $items[]=['category'=>$cat,'description'=>$desc,'partNumber'=>$pn,'qty'=>$qty,'unitPrice'=>round($price,2),'total'=>round($qty*$price,2)];
+    }
+    return $items;
+}
+
 function wsm_petty_entries(PDO $pdo): array {
     $rows = $pdo->query("SELECT p.id,p.entry_type,p.amount,p.category,p.description,p.reference,p.transaction_date,p.customer_id,p.machine_id,
-                                p.receipt_photo_mime,p.receipt_photo_name,p.created_by_name,p.created_at,p.updated_at,
+                                p.receipt_photo_mime,p.receipt_photo_name,p.created_by_name,p.created_at,p.updated_at,p.items_json,
                                 c.name AS customer_name,m.brand,m.model,m.machine_type,m.fleet_number
                          FROM belm_workshop_petty_cash_entries p
                          LEFT JOIN customers c ON c.id=p.customer_id
@@ -384,6 +406,7 @@ function wsm_petty_entries(PDO $pdo): array {
             'transactionDate'=>$r['transaction_date'] ?? null,'customerId'=>(string)($r['customer_id'] ?? ''),'customer'=>(string)($r['customer_name'] ?? ''),'machineId'=>(string)($r['machine_id'] ?? ''),
             'machine'=>isset($r['model']) ? wsm_machine_label($r) : '','fleetNumber'=>(string)($r['fleet_number'] ?? ''),'hasReceipt'=>!empty($r['receipt_photo_mime']),'receiptName'=>(string)($r['receipt_photo_name'] ?? ''),
             'createdBy'=>(string)($r['created_by_name'] ?? ''),'createdAt'=>$r['created_at'] ?? null,'updatedAt'=>$r['updated_at'] ?? null,
+            'items'=>(json_decode((string)($r['items_json'] ?? ''),true) ?: []),
         ];
     }, $rows);
 }
@@ -541,6 +564,18 @@ if ($section === 'petty-cash') {
         if ($editing && $id === '') json_error('Entry id is required.',422);
         $type = strtoupper(trim((string)($b['type'] ?? 'EXPENSE')));
         if (!in_array($type,['FUND','EXPENSE'],true)) json_error('Entry type must be FUND or EXPENSE.',422);
+        $items = [];
+        if ($type==='EXPENSE' && is_array($b['items'] ?? null) && $b['items']) {
+            $items = wsm_petty_items($b['items']);
+            if ($items) {
+                $b['amount'] = round(array_sum(array_column($items,'total')),2);
+                $cats = array_values(array_unique(array_column($items,'category')));
+                $b['category'] = count($cats)===1 ? $cats[0] : 'Mixed';
+                if (trim((string)($b['description'] ?? ''))==='') {
+                    $b['description'] = mb_substr(implode('; ', array_map(static fn($x)=>$x['category'].': '.$x['description'].($x['partNumber']!==''?' (P/N '.$x['partNumber'].')':'').' x'.rtrim(rtrim(number_format($x['qty'],2,'.',''),'0'),'.'),$items)),0,255);
+                }
+            }
+        }
         $amount = round((float)($b['amount'] ?? 0),2);
         if ($amount <= 0) json_error('Amount must be greater than zero.',422);
         $description = trim((string)($b['description'] ?? ''));
@@ -579,13 +614,13 @@ if ($section === 'petty-cash') {
         if ($type==='FUND' && $reference==='') $reference='PCF-'.date('Ymd-His');
 
         if ($editing) {
-            $stmt=$pdo->prepare('UPDATE belm_workshop_petty_cash_entries SET entry_type=?,amount=?,category=?,description=?,reference=?,transaction_date=?,customer_id=?,machine_id=?,receipt_photo_data=?,receipt_photo_mime=?,receipt_photo_name=?,updated_at=NOW() WHERE id=?');
-            $stmt->execute([$type,$amount,$category?:null,$description,$reference?:null,$transactionDate,$customerId?:null,$machineId?:null,$receiptData,$receiptMime,$receiptName,$id]);
+            $stmt=$pdo->prepare('UPDATE belm_workshop_petty_cash_entries SET entry_type=?,amount=?,category=?,description=?,reference=?,transaction_date=?,customer_id=?,machine_id=?,receipt_photo_data=?,receipt_photo_mime=?,receipt_photo_name=?,items_json=?,updated_at=NOW() WHERE id=?');
+            $stmt->execute([$type,$amount,$category?:null,$description,$reference?:null,$transactionDate,$customerId?:null,$machineId?:null,$receiptData,$receiptMime,$receiptName,$items?json_encode($items):null,$id]);
             log_activity($user,'belm-workshop-petty-cash-edit','belmWorkshopPettyCash',$id,['amount'=>$amount,'type'=>$type,'customerId'=>$customerId,'machineId'=>$machineId]);
         } else {
             $id=uuid();
-            $stmt=$pdo->prepare('INSERT INTO belm_workshop_petty_cash_entries(id,entry_type,amount,category,description,reference,transaction_date,customer_id,machine_id,receipt_photo_data,receipt_photo_mime,receipt_photo_name,created_by,created_by_name,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW())');
-            $stmt->execute([$id,$type,$amount,$category?:null,$description,$reference?:null,$transactionDate,$customerId?:null,$machineId?:null,$receiptData,$receiptMime,$receiptName,$user['id']??null,$user['name']??'BELM Workshop']);
+            $stmt=$pdo->prepare('INSERT INTO belm_workshop_petty_cash_entries(id,entry_type,amount,category,description,reference,transaction_date,customer_id,machine_id,receipt_photo_data,receipt_photo_mime,receipt_photo_name,created_by,created_by_name,items_json,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW())');
+            $stmt->execute([$id,$type,$amount,$category?:null,$description,$reference?:null,$transactionDate,$customerId?:null,$machineId?:null,$receiptData,$receiptMime,$receiptName,$user['id']??null,$user['name']??'BELM Workshop',$items?json_encode($items):null]);
             log_activity($user,'belm-workshop-petty-cash-'.strtolower($type),'belmWorkshopPettyCash',$id,['amount'=>$amount,'type'=>$type,'customerId'=>$customerId,'machineId'=>$machineId]);
         }
         json_out(['ok'=>true,'id'=>$id,'reference'=>$reference,'message'=>$editing?'Petty Cash entry updated.':($type==='FUND'?'Petty Cash deposit saved.':'Workshop expense saved.'),'totals'=>wsm_petty_totals($pdo)],$editing?200:201);

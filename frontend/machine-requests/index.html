@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Machine Requests - BELM Portal</title>
+<script src="/navigation-context-v763.js?v=936-session"></script>
+<link rel="stylesheet" href="/theme-global.css?v=917-unified">
+<script defer src="/theme-manager.js?v=917-unified"></script>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#07111f;color:#f4f7fb;font:15px/1.5 Inter,Arial,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:64px 16px 70px}h1{margin:0;font-size:26px}.muted{color:#9eb0c7}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}.tab{border:1px solid #29415f;background:#0e1c30;color:#fff;border-radius:999px;padding:9px 16px;font-weight:800;font-size:13px;cursor:pointer}.tab.on{background:#ffe400;color:#111;border-color:#ffe400}.tab b{margin-left:6px;background:#ff5a4d;color:#fff;border-radius:999px;padding:1px 7px;font-size:11px}
+.card{border:1px solid #29415f;border-radius:14px;background:#0e1c30;padding:14px 16px;margin-bottom:14px}
+.head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start}.head b{font-size:16px}.head small{display:block;color:#9eb0c7}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap}
+.p-STORE_CHECK{background:#4a3e0a;color:#ffe400}.p-STORE_CHECKED{background:#14305a;color:#8fc0ff}.p-HOD_APPROVAL{background:#4a2a0a;color:#ffb35c}.p-PROCUREMENT{background:#3a1a4a;color:#d9a3ff}.p-APPROVED{background:#0d3b1d;color:#6ff09a}.p-COMPLETED{background:#0d3b1d;color:#6ff09a}
+.s-IN_STOCK{background:#0d3b1d;color:#6ff09a}.s-LOW{background:#4a3e0a;color:#ffe400}.s-OUT{background:#4a1d1a;color:#ff9a90}.s-PENDING,.s-UNKNOWN{background:#1d3350;color:#9eb0c7}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}th,td{padding:8px 6px;border-bottom:1px solid #1d3350;text-align:left;vertical-align:middle}th{color:#9eb0c7;font-size:11px;text-transform:uppercase}
+input,select,textarea{padding:9px;border:1px solid #29415f;border-radius:9px;background:#0a1728;color:#fff;font:inherit;max-width:100%}td input,td select{width:100%;min-width:70px}
+button.act{border:0;border-radius:10px;padding:10px 16px;font-weight:800;cursor:pointer;background:#ffe400;color:#111}button.sec,a.sec{display:inline-block;text-decoration:none;color:#fff;border:1px solid #29415f;background:transparent;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer;font:inherit}
+button:disabled{opacity:.5;cursor:default}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.msg{min-height:22px;margin:8px 0;font-weight:700}.bad{color:#ff8a80}.ok{color:#4be08a}
+.empty{padding:36px;text-align:center;color:#9eb0c7;border:1px dashed #29415f;border-radius:14px}
+.tl{margin:10px 0 0;padding:0;list-style:none}.tl li{border-left:3px solid #2f7cf5;padding:3px 10px;margin:5px 0;background:#0a1728;font-size:13px}.tl li small{color:#9eb0c7}
+.tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0}.tot div{background:#0a1728;border:1px solid #1d3350;border-radius:12px;padding:10px 12px}.tot small{display:block;color:#9eb0c7;font-size:11px;text-transform:uppercase}.tot b{font-size:18px}
+</style></head><body><main>
+<h1>Machine Requests</h1>
+<p class="muted">Spare, oil and fuel for a machine: Technician asks, Store Keeper checks stock, HOD approves (or sends to Procurement), Store Keeper issues. Costs go to the machine report.</p>
+<div class="tabs" id="tabs"></div>
+<div class="msg" id="msg"></div>
+<div id="view"><div class="empty">Loading...</div></div>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i)}
+var QP=new URLSearchParams(location.search);
+var token='';try{token=(QP.get('actor')==='tech'?localStorage.getItem('belm_tech_token'):'')||localStorage.getItem('belm_admin_token')||localStorage.getItem('belm_tech_token')||''}catch(e){}
+if(!token){location.replace('/login');return}
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]})}
+function num(v){return Number(v||0).toLocaleString('en-TZ',{maximumFractionDigits:2})}
+function fmt(v){if(!v)return'';var d=new Date(v);return isNaN(d)?'':d.toLocaleString([],{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}
+function msg(t,bad){$('msg').textContent=t||'';$('msg').className='msg '+(bad?'bad':'ok')}
+function api(q,opt){opt=opt||{};opt.headers=Object.assign({Authorization:'Bearer '+token,'Content-Type':'application/json'},opt.headers||{});opt.cache='no-store';
+ return fetch('/api/machine-requisitions?'+q,opt).then(function(r){return r.json().catch(function(){return{}}).then(function(d){if(!r.ok)throw new Error(d.error||'Request failed ('+r.status+')');return d})})}
+function post(q,body){return api(q,{method:'POST',body:JSON.stringify(body||{})})}
+var STATUS={STORE_CHECK:'Waiting Store Keeper',STORE_CHECKED:'Stock checked - choose items',HOD_APPROVAL:'Waiting HOD approval',PROCUREMENT:'Procurement buying',APPROVED:'Approved - Store to issue',COMPLETED:'Completed'};
+var SS={IN_STOCK:'IN STOCK',LOW:'LOW STOCK',OUT:'NOT IN STOCK',PENDING:'NOT CHECKED',UNKNOWN:'NOT CHECKED'};
+var KIND={SPARE:'Spare',OIL:'Oil',FUEL:'Fuel'};
+var roles={},tab='mine',cache={},machineId=QP.get('machine')||'',machineLabel=QP.get('label')||'';
+function stockBadge(i){var st=i.liveStatus||'UNKNOWN';return '<span class="pill s-'+st+'">'+SS[st]+'</span>'+(i.liveBalance!=null?' <small class="muted">balance '+num(i.liveBalance)+' '+esc(i.unit)+'</small>':'')}
+function head(r){return '<div class="head"><div><b>'+esc(r.refNo)+' &middot; '+esc(r.machine)+(r.fleetNumber?' &middot; '+esc(r.fleetNumber):'')+'</b><small>'+esc(r.customerName)+' &middot; requested by '+esc(r.requestedByName)+' &middot; '+esc(fmt(r.createdAt))+'</small>'+(r.note?'<small>'+esc(r.note)+'</small>':'')+'</div><span class="pill p-'+r.status+'">'+esc(STATUS[r.status]||r.status)+'</span></div>'}
+function itemName(i){return '<b>'+esc(i.description)+'</b><br><small class="muted">'+KIND[i.kind]+(i.partNumber?' &middot; '+esc(i.partNumber):'')+' &middot; '+num(i.quantity)+' '+esc(i.unit)+'</small>'}
+function timeline(r){return '<ul class="tl">'+(r.events||[]).map(function(e){return '<li><b>'+esc(e.action.replace(/_/g,' '))+'</b> &middot; '+esc(e.note||'')+'<br><small>'+esc(e.actorName)+(e.actorRole?' ('+esc(e.actorRole)+')':'')+' &middot; '+esc(fmt(e.createdAt))+'</small></li>'}).join('')+'</ul>'}
+
+/* ---------- tabs ---------- */
+function tabs(counts){var t=[['mine','My requests']];if(machineId)t.unshift(['new','+ New request']);
+ if(roles.store)t.push(['store','Store Keeper']);if(roles.hod)t.push(['hod','HOD approval']);if(roles.procurement)t.push(['procurement','Procurement']);t.push(['report','Report']);
+ $('tabs').innerHTML=t.map(function(x){var c=counts&&counts[x[0]];return '<button type="button" class="tab '+(tab===x[0]?'on':'')+'" data-t="'+x[0]+'">'+x[1]+(c?'<b>'+c+'</b>':'')+'</button>'}).join('')}
+$('tabs').addEventListener('click',function(e){var b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;show()}});
+
+/* ---------- new request ---------- */
+function rowHtml(kind){
+ if(kind==='SPARE')return '<tr data-k="SPARE"><td>Spare<br><small class="muted">fill part number + description</small></td><td><input class="pn" placeholder="Part number"><div class="stk"></div></td><td><input class="ds" placeholder="Description"></td><td><input class="qt" type="number" min="1" step="1" value="1"></td><td>pcs<input class="un" type="hidden" value="pcs"></td><td><button type="button" class="sec rm">x</button></td></tr>';
+ if(kind==='OIL')return '<tr data-k="OIL"><td>Oil / coolant</td><td><select class="ty"><option>Engine oil</option><option>Hydraulic oil</option><option>Coolant</option><option>Gear oil</option><option>Grease</option></select></td><td><input class="ds" placeholder="Grade e.g. 15W-40, ISO 68"></td><td><input class="qt" type="number" min="1" step="0.5" value="20"></td><td>L<input class="un" type="hidden" value="L"></td><td><button type="button" class="sec rm">x</button></td></tr>';
+ return '<tr data-k="FUEL"><td>Fuel</td><td><select class="ty"><option>Diesel</option><option>Petrol</option></select></td><td><input class="ds" placeholder="Note (optional)"></td><td><input class="qt" type="number" min="1" step="1" value="50"></td><td>L<input class="un" type="hidden" value="L"></td><td><button type="button" class="sec rm">x</button></td></tr>'}
+function viewNew(){
+ $('view').innerHTML='<div class="card"><b>New request for '+esc(machineLabel||'this machine')+'</b><table><thead><tr><th>Type</th><th>Part no. / kind</th><th>Description</th><th>Qty</th><th>Unit</th><th></th></tr></thead><tbody id="rows"></tbody></table>'+
+ '<div class="row"><button type="button" class="sec" data-add="SPARE">+ Spare</button><button type="button" class="sec" data-add="OIL">+ Oil / coolant</button><button type="button" class="sec" data-add="FUEL">+ Fuel</button></div>'+
+ '<div class="row"><input id="rnote" style="flex:1" placeholder="Reason / note for Store Keeper and HOD (optional)"></div><div class="row"><button type="button" class="act" id="send">Send to Store Keeper</button></div></div>';
+ $('rows').insertAdjacentHTML('beforeend',rowHtml('SPARE'))}
+document.addEventListener('click',function(e){
+ var a=e.target.closest('[data-add]');if(a&&$('rows')){$('rows').insertAdjacentHTML('beforeend',rowHtml(a.dataset.add));return}
+ if(e.target.classList&&e.target.classList.contains('rm')){var tr=e.target.closest('tr');if(tr)tr.remove();return}
+ if(e.target.id==='send')sendNew(e.target)});
+document.addEventListener('change',function(e){var t=e.target;if(!t.classList||!t.classList.contains('pn'))return;var tr=t.closest('tr'),v=t.value.trim();if(!v)return;
+ api('action=stock&partNumber='+encodeURIComponent(v)).then(function(d){var s=tr.querySelector('.stk');if(d.found){s.innerHTML='<small class="ok">In store: '+num(d.balance)+' pcs</small>';if(!tr.querySelector('.ds').value)tr.querySelector('.ds').value=d.description}else s.innerHTML='<small class="muted">Not in store list</small>'}).catch(function(){})});
+function sendNew(btn){
+ var items=[];var bad='';
+ document.querySelectorAll('#rows tr').forEach(function(tr){var k=tr.dataset.k,ds=tr.querySelector('.ds').value.trim(),qt=Number(tr.querySelector('.qt').value),un=tr.querySelector('.un').value;
+  if(k==='SPARE'){var pn=tr.querySelector('.pn').value.trim();if(!pn&&!ds)bad='Spare: fill the part number and description.';items.push({kind:k,partNumber:pn,description:ds,quantity:qt,unit:un})}
+  else{var ty=tr.querySelector('.ty').value;items.push({kind:k,description:(ty+' '+ds).trim(),quantity:qt,unit:un})}});
+ if(!items.length)bad='Add at least one item.';if(bad){msg(bad,1);return}
+ btn.disabled=true;msg('Sending...');
+ post('action=create',{machineId:machineId,note:$('rnote').value,items:items}).then(function(d){tab='mine';return show().then(function(){msg('Request '+d.refNo+' sent to the Store Keeper.')})}).catch(function(e){msg(e.message,1);btn.disabled=false})}
+
+/* ---------- lists ---------- */
+function load(scope){return api('action=list&scope='+scope+(machineId&&scope==='mine'?'&machineId='+encodeURIComponent(machineId):'')).then(function(d){roles=d.roles||roles;return d.requisitions||[]})}
+function viewMine(list){
+ $('view').innerHTML=list.length?list.map(function(r){
+  var chk=r.status==='STORE_CHECKED'&&!r.approvalRequestedAt;
+  return '<div class="card" data-r="'+r.id+'">'+head(r)+'<table><thead><tr>'+(chk?'<th></th>':'')+'<th>Item</th><th>Store stock</th><th>HOD</th><th>Issued</th></tr></thead><tbody>'+r.items.map(function(i){
+   return '<tr>'+(chk?'<td><input type="checkbox" class="sel" value="'+i.id+'" checked></td>':'')+'<td>'+itemName(i)+'</td><td>'+stockBadge(i)+(i.storeNote?'<br><small class="muted">'+esc(i.storeNote)+'</small>':'')+'</td><td>'+(i.hodDecision?esc(i.hodDecision.replace('PROCUREMENT','to Procurement').toLowerCase()):(r.approvalRequestedAt&&Number(i.selected)!==1?'<small class="muted">not requested</small>':'-'))+(i.procurementStatus==='PURCHASED'?'<br><small class="muted">bought</small>':'')+'</td><td>'+(i.issuedAt?num(i.issuedQty)+' '+esc(i.unit)+'<br><small class="muted">TZS '+num(i.issuedCost)+'</small>':'-')+'</td></tr>'}).join('')+'</tbody></table>'+
+   (chk?'<div class="row"><input class="anote" style="flex:1" placeholder="Note to HOD (optional)"><button type="button" class="act" data-reqapp="'+r.id+'">Request approval from HOD</button></div>':'')+
+   '<details><summary class="muted">Process</summary>'+timeline(r)+'</details></div>'}).join(''):'<div class="empty">No requests yet.'+(machineId?'':' Open a machine card and press "Request Spare / Oil / Fuel".')+'</div>'}
+function viewStore(list){
+ $('view').innerHTML=list.length?list.map(function(r){
+  var check=r.items.some(function(i){return i.storeStatus==='PENDING'});
+  var issue=r.items.some(function(i){return !i.issuedAt&&(i.hodDecision==='APPROVE'||(i.hodDecision==='PROCUREMENT'&&i.procurementStatus==='PURCHASED'))});
+  return '<div class="card" data-r="'+r.id+'">'+head(r)+'<table><thead><tr><th>Item</th><th>Live stock</th><th>'+(check?'Balance (oil / fuel)':'Decision')+'</th><th>'+(issue?'Issue qty':'')+'</th></tr></thead><tbody>'+r.items.map(function(i){
+   var can=!i.issuedAt&&(i.hodDecision==='APPROVE'||(i.hodDecision==='PROCUREMENT'&&i.procurementStatus==='PURCHASED'));
+   return '<tr data-i="'+i.id+'"><td>'+itemName(i)+'</td><td>'+stockBadge(i)+'</td><td>'+(check&&i.storeStatus==='PENDING'&&i.kind!=='SPARE'?'<input class="bal" type="number" min="0" step="0.5" placeholder="balance in store">':(i.hodDecision?esc(i.hodDecision.toLowerCase()):(i.selected?'-':'')))+'</td><td>'+(can?'<input class="iq" type="number" min="0.01" step="0.01" value="'+i.quantity+'">':(i.issuedAt?'<small class="muted">issued '+num(i.issuedQty)+'</small>':''))+'</td></tr>'}).join('')+'</tbody></table><div class="row">'+
+   (check?'<button type="button" class="act" data-check="'+r.id+'">Confirm stock check</button>':'')+(issue?'<button type="button" class="act" data-issue="'+r.id+'">Issue approved items</button>':'')+'</div><details><summary class="muted">Process</summary>'+timeline(r)+'</details></div>'}).join(''):'<div class="empty">Nothing waiting for the Store Keeper.</div>'}
+function viewHod(list){
+ $('view').innerHTML=list.length?list.map(function(r){
+  var open=r.items.filter(function(i){return Number(i.selected)===1&&!i.hodDecision});
+  return '<div class="card" data-r="'+r.id+'">'+head(r)+(open.length?'<table><thead><tr><th>Item</th><th>Live stock</th><th>Decision</th><th>Note</th></tr></thead><tbody>'+open.map(function(i){var ok=i.liveStatus==='IN_STOCK';
+   return '<tr data-i="'+i.id+'"><td>'+itemName(i)+'</td><td>'+stockBadge(i)+'</td><td><select class="dec"><option value="APPROVE"'+(ok?' selected':'')+'>Approve (take from store)</option><option value="PROCUREMENT"'+(ok?'':' selected')+'>Send to Procurement</option><option value="REJECT">Reject</option></select></td><td><input class="dn" placeholder="Note"></td></tr>'}).join('')+'</tbody></table><div class="row"><button type="button" class="act" data-decide="'+r.id+'">Submit decisions</button></div>':'<div class="muted" style="margin-top:8px">All items decided.</div>')+'<details><summary class="muted">Process</summary>'+timeline(r)+'</details></div>'}).join(''):'<div class="empty">Nothing waiting for HOD approval.</div>'}
+function viewProc(list){
+ $('view').innerHTML=list.length?list.map(function(r){
+  var rows=r.items.filter(function(i){return !i.issuedAt&&((i.hodDecision==='PROCUREMENT'&&i.procurementStatus!=='PURCHASED')||(i.hodDecision==='APPROVE'&&!(Number(i.unitCost)>0)&&i.kind!=='SPARE'))});
+  return '<div class="card" data-r="'+r.id+'">'+head(r)+(rows.length?'<table><thead><tr><th>Item</th><th>Purpose</th><th>Supplier</th><th>Qty bought</th><th>Total cost (TZS)</th></tr></thead><tbody>'+rows.map(function(i){var buy=i.hodDecision==='PROCUREMENT';
+   return '<tr data-i="'+i.id+'"><td>'+itemName(i)+'</td><td>'+(buy?'<b>Purchase</b>':'<small class="muted">Price of store stock (litres vs purchase cost)</small>')+'</td><td><input class="su" placeholder="Supplier"></td><td><input class="pq" type="number" min="0.01" step="0.01" value="'+i.quantity+'"></td><td><input class="pt" type="number" min="1" step="1" placeholder="total"></td></tr>'}).join('')+'</tbody></table><div class="row"><button type="button" class="act" data-buy="'+r.id+'">Save purchase / price</button><small class="muted">Cost per litre = total cost / litres bought. It is used for the machine cost report.</small></div>':'<div class="muted" style="margin-top:8px">Nothing to buy or price.</div>')+'<details><summary class="muted">Process</summary>'+timeline(r)+'</details></div>'}).join(''):'<div class="empty">Nothing waiting for Procurement.</div>'}
+
+/* ---------- report ---------- */
+function repQ(fmtName){var q='action=report'+(machineId?'&machineId='+encodeURIComponent(machineId):'');var f=$('rf')&&$('rf').value,t=$('rt')&&$('rt').value;if(f)q+='&from='+f;if(t)q+='&to='+t;return fmtName?q+'&format='+fmtName:q}
+function dl(fmtName,print){return fetch('/api/machine-requisitions?'+repQ(fmtName),{headers:{Authorization:'Bearer '+token}}).then(function(r){if(!r.ok)throw new Error('Download failed');return r.blob()}).then(function(b){var u=URL.createObjectURL(b);if(print){window.open(u,'_blank')}else{var a=document.createElement('a');a.href=u;a.download='BELM-machine-requests-report.'+fmtName;document.body.appendChild(a);a.click();a.remove()}setTimeout(function(){URL.revokeObjectURL(u)},60000)}).catch(function(e){msg(e.message,1)})}
+function viewReport(){
+ $('view').innerHTML='<div class="row"><label class="muted">From <input id="rf" type="date"></label><label class="muted">To <input id="rt" type="date"></label><button type="button" class="act" id="rgo">Apply</button><button type="button" class="sec" id="rpdf">Download PDF</button><button type="button" class="sec" id="rcsv">Download CSV</button><button type="button" class="sec" id="rprint">Print</button></div><div id="rbody"><div class="empty">Loading...</div></div>';
+ $('rgo').onclick=loadReport;$('rpdf').onclick=function(){dl('pdf')};$('rcsv').onclick=function(){dl('csv')};$('rprint').onclick=function(){dl('pdf',true)};loadReport()}
+function loadReport(){api(repQ()).then(function(d){var t=d.totals,L=d.requisitions||[];
+ $('rbody').innerHTML='<div class="tot"><div><small>Spares</small><b>TZS '+num(t.spare)+'</b></div><div><small>Oil ('+num(t.oilLitres)+' L)</small><b>TZS '+num(t.oil)+'</b></div><div><small>Fuel ('+num(t.fuelLitres)+' L)</small><b>TZS '+num(t.fuel)+'</b></div><div><small>Total</small><b>TZS '+num(t.all)+'</b></div></div>'+
+  (L.length?L.map(function(r){return '<div class="card">'+head(r)+'<table><thead><tr><th>Item</th><th>Issued</th><th>Cost / unit</th><th>Cost</th><th>Cost source</th></tr></thead><tbody>'+r.items.map(function(i){var u=i.issuedAt&&Number(i.issuedQty)?Number(i.issuedCost)/Number(i.issuedQty):0;
+   return '<tr><td>'+itemName(i)+'</td><td>'+(i.issuedAt?num(i.issuedQty)+' '+esc(i.unit):'-')+'</td><td>'+(i.issuedAt?num(u):'-')+'</td><td>'+(i.issuedAt?'TZS '+num(i.issuedCost):'-')+'</td><td><small class="muted">'+(i.costSource==='PROCUREMENT'?'Procurement ('+(i.supplier?esc(i.supplier)+', ':'')+'TZS '+num(i.purchaseTotal)+' / '+num(i.purchaseQty)+' '+esc(i.unit)+')':i.costSource==='STORE_PRICE'?'Store price':i.costSource==='UNKNOWN'?'<span class="bad">no price recorded</span>':'')+'</small></td></tr>'}).join('')+'</tbody></table><b style="display:block;margin-top:8px">Request total: TZS '+num(r.totalCost)+'</b>'+timeline(r)+'</div>'}).join(''):'<div class="empty">No requests in this period.</div>')}).catch(function(e){$('rbody').innerHTML='<div class="empty bad">'+esc(e.message)+'</div>'})}
+
+/* ---------- actions ---------- */
+function act(btn,p,label){btn.disabled=true;msg('Saving...');return p.then(function(){return show()}).then(function(){msg(label||'Saved.')}).catch(function(e){msg(e.message,1);btn.disabled=false})}
+document.addEventListener('click',function(e){
+ var b;
+ if((b=e.target.closest('[data-reqapp]'))){var card=b.closest('.card'),ids=[].map.call(card.querySelectorAll('.sel:checked'),function(x){return x.value});act(b,post('action=request-approval&id='+b.dataset.reqapp,{itemIds:ids,note:card.querySelector('.anote').value}),'Sent to HOD for approval.')}
+ else if((b=e.target.closest('[data-check]'))){var items=[].map.call(b.closest('.card').querySelectorAll('tbody tr'),function(tr){var bal=tr.querySelector('.bal');var o={id:tr.dataset.i};if(bal)o.storeBalance=bal.value;return o});act(b,post('action=store-check&id='+b.dataset.check,{items:items}),'Stock check saved - Technician can now ask HOD.')}
+ else if((b=e.target.closest('[data-issue]'))){var its=[].map.call(b.closest('.card').querySelectorAll('tbody tr'),function(tr){var q=tr.querySelector('.iq');return q?{itemId:tr.dataset.i,quantity:q.value}:null}).filter(Boolean);act(b,post('action=issue&id='+b.dataset.issue,{items:its}),'Issued and recorded in the machine cost.')}
+ else if((b=e.target.closest('[data-decide]'))){var ds=[].map.call(b.closest('.card').querySelectorAll('tbody tr'),function(tr){return{itemId:tr.dataset.i,decision:tr.querySelector('.dec').value,note:tr.querySelector('.dn').value}});act(b,post('action=decide&id='+b.dataset.decide,{decisions:ds}),'Decisions saved.')}
+ else if((b=e.target.closest('[data-buy]'))){var bs=[].map.call(b.closest('.card').querySelectorAll('tbody tr'),function(tr){var t=tr.querySelector('.pt').value;return t?{itemId:tr.dataset.i,supplier:tr.querySelector('.su').value,quantity:tr.querySelector('.pq').value,totalCost:t}:null}).filter(Boolean);if(!bs.length){msg('Enter the total cost.',1);return}act(b,post('action=purchase&id='+b.dataset.buy,{items:bs}),'Purchase / price saved.')}});
+
+/* ---------- router ---------- */
+function show(){
+ msg('');
+ var counts={};
+ var p=tab==='new'?Promise.resolve([]):tab==='report'?Promise.resolve([]):load(tab==='mine'?'mine':tab);
+ return p.then(function(list){tabs(counts);
+  if(tab==='new')return viewNew();if(tab==='report')return viewReport();
+  if(tab==='mine')viewMine(list);else if(tab==='store')viewStore(list);else if(tab==='hod')viewHod(list);else viewProc(list)})
+ .catch(function(e){tabs();$('view').innerHTML='<div class="empty bad">'+esc(e.message)+'</div>'})}
+tab=QP.get('new')==='1'&&machineId?'new':(QP.get('tab')||'mine');
+load('mine').then(function(){show()}).catch(function(){show()});
+})();
+</script></body></html>

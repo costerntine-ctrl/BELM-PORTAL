@@ -46,7 +46,7 @@
     reportTitle.textContent=labels[reportType]||'Service & Maintenance Report';
     reportStatus.textContent=`${data.total||0} record(s) · ${data.customerType==='ALL'?'All customer types':String(data.customerType||'').replaceAll('_',' ')} · ${data.generatedAt?new Date(data.generatedAt).toLocaleString():''}`;
     const rows=data.rows||[];
-    reportTable.innerHTML=rows.length?`<table class="sm-table"><thead><tr><th>Date</th><th>Customer</th><th>Type</th><th>Machine</th><th>Fleet</th><th>Details</th><th>Status</th><th>Recorded By</th><th>Cost</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.date||'—')}</td><td><strong>${esc(r.customer||'—')}</strong><br><span class="pill ${r.customerType==='PERMANENT'?'permanent':'non'}">${r.customerType==='PERMANENT'?'Permanent':'Non-Permanent'}</span></td><td>${esc(r.serviceType||'—')}</td><td>${esc(r.machine||'—')}</td><td>${esc(r.fleetNumber||'—')}</td><td>${esc(r.details||'—')}</td><td><span class="pill ${String(r.status||'').toUpperCase()==='COMPLETED'?'done':'open'}">${esc(r.status||'—')}</span></td><td>${esc(r.recordedBy||'—')}</td><td>${r.cost!=null?money(r.cost):'—'}</td></tr>`).join('')}</tbody></table>`:'<div style="padding:18px">No records found for this filter.</div>';
+    reportTable.innerHTML=rows.length?`<table class="sm-table"><thead><tr><th>Date</th><th>Customer</th><th>Type</th><th>Machine</th><th>Fleet</th><th>Details</th><th>Status</th><th>Recorded By</th><th>Cost</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.date||'—')}</td><td><strong>${esc(r.customer||'—')}</strong><br><span class="pill ${r.customerType==='PERMANENT'?'permanent':'non'}">${r.customerType==='PERMANENT'?'Permanent':'Non-Permanent'}</span></td><td>${esc(r.serviceType||'—')}</td><td>${esc(r.machine||'—')}</td><td>${esc(r.fleetNumber||'—')}</td><td>${reportType==='maintenance'?`<button type="button" class="vr-btn" data-vr="${esc(r.id||'')}" data-vr-machine="${esc(r.machineId||'')}" data-vr-date="${esc(r.date||'')}">View Report</button>${r.details?`<div class="vr-sub">${esc(r.details)}</div>`:''}`:esc(r.details||'—')}</td><td><span class="pill ${String(r.status||'').toUpperCase()==='COMPLETED'?'done':'open'}">${esc(r.status||'—')}</span></td><td>${esc(r.recordedBy||'—')}</td><td>${r.cost!=null?money(r.cost):'—'}</td></tr>`).join('')}</tbody></table>`:'<div style="padding:18px">No records found for this filter.</div>';
   }
   async function loadReport(){
     reportStatus.textContent='Loading…';
@@ -77,6 +77,46 @@
   function openEntry(type,entry=null){
     entryForm.reset();entryId.value=entry?.id||'';entryType.value=type;entryDate.value=entry?.transactionDate||new Date().toISOString().slice(0,10);entryAmount.value=entry?.amount||'';entryCategory.value=entry?.category||'';entryDescription.value=entry?.description||'';entryReference.value=entry?.reference||'';entryCustomer.value=entry?.customerId||'';fillMachines();entryMachine.value=entry?.machineId||'';entryTitle.textContent=entry?'Edit Petty Cash Entry':(type==='FUND'?'Deposit Petty Cash':'Save Workshop Expense');entryDialog.showModal();
   }
+
+  // ---- V969: View Report (full maintenance process + PDF / CSV / Print) ----
+  (function(){
+    if(!reportPage)return;
+    const st=document.createElement('style');
+    st.textContent='.vr-btn{background:#2f6fd6;color:#fff;border:0;border-radius:8px;padding:7px 12px;font-weight:700;cursor:pointer;white-space:nowrap}.vr-sub{font-size:12px;opacity:.8;margin-top:4px}'+
+    '#vrOverlay{position:fixed;inset:0;background:rgba(3,10,30,.72);z-index:9999;display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px}#vrOverlay.on{display:flex}'+
+    '.vr-box{background:#0f2350;color:#fff;border:1px solid #2f6fd6;border-radius:14px;max-width:900px;width:100%;padding:18px 20px}.vr-top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}.vr-top h3{margin:0;font-size:20px}'+
+    '.vr-act button{background:transparent;color:#fff;border:1px solid #5d8ee8;border-radius:8px;padding:7px 12px;font-weight:700;cursor:pointer;margin-left:6px}.vr-act button.x{background:#c0392b;border-color:#c0392b}'+
+    '.vr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:14px 0}.vr-grid div{background:rgba(255,255,255,.07);border-radius:8px;padding:8px 10px}.vr-grid small{display:block;opacity:.7;font-size:11px;text-transform:uppercase}'+
+    '.vr-h{margin:16px 0 6px;font-size:15px;color:#ffc933}.vr-tbl{width:100%;border-collapse:collapse;font-size:13px}.vr-tbl td,.vr-tbl th{border-bottom:1px solid rgba(255,255,255,.14);padding:6px 8px;text-align:left;vertical-align:top}'+
+    '.vr-step{border-left:3px solid #2ecc71;padding:4px 10px;margin:6px 0;background:rgba(255,255,255,.05)}.vr-step.e{border-color:#566}.vr-step b{display:block}.vr-step small{opacity:.7}.vr-lv-RED{color:#ff6b6b}.vr-lv-YELLOW{color:#ffd166}';
+    document.head.appendChild(st);
+    const ov=document.createElement('div');ov.id='vrOverlay';document.body.appendChild(ov);
+    let cur=null;
+    const qs=()=>query('report-detail',{id:cur.id,machineId:cur.machineId,date:cur.date});
+    const close=()=>{ov.classList.remove('on');ov.innerHTML=''};
+    ov.addEventListener('click',e=>{if(e.target===ov)close()});
+    function render(d){
+      const g=[['Date',String(d.date||'').slice(0,10)],['Customer',d.customer],['Machine',(d.machine||'')+(d.fleetNumber?' · '+d.fleetNumber:'')],['Service type',d.serviceType],['Hour meter',d.hourMeter!=null?d.hourMeter+' h':''],['Technician / recorded by',d.recordedBy],['Status',d.overallStatus]].filter(x=>x[1]);
+      let h='<div class="vr-box"><div class="vr-top"><h3>Maintenance Report</h3><div class="vr-act"><button data-a="pdf">Download PDF</button><button data-a="csv">Download CSV</button><button data-a="print">Print</button><button class="x" data-a="close">Close</button></div></div>';
+      h+='<div class="vr-grid">'+g.map(x=>`<div><small>${esc(x[0])}</small>${esc(x[1])}</div>`).join('')+'</div>';
+      if(d.requirementsDone)h+=`<div class="vr-h">Requirements done</div><div>${esc(d.requirementsDone)}</div>`;
+      const cl=d.checklist||[];
+      h+='<div class="vr-h">Checklist done by the technician</div>'+(cl.length?'<table class="vr-tbl"><thead><tr><th>Item</th><th>Result</th><th>Note</th></tr></thead><tbody>'+cl.map(a=>`<tr><td>${esc(a.item)}</td><td class="vr-lv-${esc(a.level)}">${esc(a.result)}${a.level?' ['+esc(a.level)+']':''}</td><td>${esc(a.note||'')}</td></tr>`).join('')+'</tbody></table>':'<div class="vr-sub">No checklist answers are saved for this record.</div>');
+      const jc=d.jobCards||[];
+      h+='<div class="vr-h">Job Card process (same machine, same day)</div>'+(jc.length?jc.map(j=>`<div style="margin-bottom:10px"><b>${esc(j.jobCardNo)}</b> · ${esc(j.status)} · Technician: ${esc(j.technician||'—')}<div class="vr-sub">${esc(j.title||'')}</div>${(j.spares||[]).length?`<div class="vr-sub">Spares used: ${esc(j.spares.join('; '))}</div>`:''}`+(j.process||[]).map(p=>`<div class="vr-step ${p.text||p.at?'':'e'}"><b>${esc(p.step)}</b>${p.text?esc(p.text):'<span class="vr-sub">Not recorded</span>'}<br><small>${esc([p.by,p.at].filter(Boolean).join(' · '))}</small></div>`).join('')+'</div>').join(''):'<div class="vr-sub">No Job Card was opened for this machine on this day.</div>');
+      ov.innerHTML=h+'</div>';ov.classList.add('on');
+      ov.querySelector('[data-a=close]').onclick=close;
+      ov.querySelector('[data-a=pdf]').onclick=()=>downloadAuthenticated(qs()+'&action=export&format=pdf',`BELM-maintenance-report-${String(d.date||'').slice(0,10)}.pdf`).catch(e=>alert(e.message));
+      ov.querySelector('[data-a=csv]').onclick=()=>downloadAuthenticated(qs()+'&action=export&format=csv',`BELM-maintenance-report-${String(d.date||'').slice(0,10)}.csv`).catch(e=>alert(e.message));
+      ov.querySelector('[data-a=print]').onclick=()=>window.BelmRecordFiles.download('/api/workshop-service-maintenance'+qs()+'&action=export&format=pdf',token,'BELM-maintenance-report.pdf',true).catch(e=>alert(e.message));
+    }
+    reportTable.addEventListener('click',async e=>{
+      const b=e.target.closest('[data-vr]');if(!b)return;
+      cur={id:b.dataset.vr,machineId:b.dataset.vrMachine,date:b.dataset.vrDate};
+      b.disabled=true;
+      try{const d=await request(qs());render(d.report||d)}catch(err){alert(err.message)}finally{b.disabled=false}
+    });
+  })();
 
   if(reportPage){
     const labels={maintenance:'Maintenance Report',breakdown:'Breakdown Case Report',lube:'Lube Use Report'};

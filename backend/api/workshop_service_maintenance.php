@@ -308,6 +308,110 @@ function wsm_petty_entries(PDO $pdo): array {
     }, $rows);
 }
 
+
+// ---- V969: full Maintenance Report (checklist done by the technician + job card process) ----
+function wsm_fmt_dt($v): string { if (!$v) return ''; $t = strtotime((string)$v); return $t ? date('Y-m-d H:i', $t) : (string)$v; }
+function wsm_job_bundle(PDO $pdo, array $j): array {
+            $sq = $pdo->prepare("SELECT step_key,note,actor_name,updated_at FROM job_card_progress_steps WHERE job_card_id=? AND is_draft=0");
+            $sq->execute([$j['id']]); $st = [];
+            foreach ($sq->fetchAll() as $x) $st[$x['step_key']] = $x;
+            $note = static fn(string $k, $fallback = '') => trim((string)($st[$k]['note'] ?? '')) ?: trim((string)$fallback);
+            $at = static fn(string $k, $fallback = null) => wsm_fmt_dt($st[$k]['updated_at'] ?? $fallback);
+            $out = [
+                'jobCardNo'=>(string)$j['job_card_no'],'title'=>(string)($j['title'] ?? ''),'status'=>(string)$j['status'],'priority'=>(string)($j['priority'] ?? ''),
+                'technician'=>(string)($j['technician_name'] ?? ''),
+                'process'=>[
+                    ['step'=>'1. Active Job Card','at'=>wsm_fmt_dt($j['issued_at'] ?? $j['created_at']),'by'=>(string)($j['issued_by_name'] ?? ''),'text'=>(string)($j['title'] ?? '')],
+                    ['step'=>'2. Diagnosis / Inspection','at'=>$at('INITIAL_INSPECTION', $j['started_at'] ?? null),'by'=>(string)($st['INITIAL_INSPECTION']['actor_name'] ?? $j['technician_name'] ?? ''),'text'=>$note('INITIAL_INSPECTION')],
+                    ['step'=>'3. Diagnosis / Inspection Report','at'=>$at('FINDINGS_REPORT', $j['diagnosis_at'] ?? null),'by'=>(string)($st['FINDINGS_REPORT']['actor_name'] ?? $j['technician_name'] ?? ''),'text'=>$note('FINDINGS_REPORT', $j['diagnosis'] ?? '')],
+                    ['step'=>'4. Maintenance','at'=>$at('SOLUTION', $j['maintenance_at'] ?? null),'by'=>(string)($st['SOLUTION']['actor_name'] ?? $j['technician_name'] ?? ''),'text'=>$note('SOLUTION', $j['work_done'] ?? '')],
+                    ['step'=>'5. Test','at'=>$at('TEST', $j['testing_at'] ?? null),'by'=>(string)($st['TEST']['actor_name'] ?? $j['technician_name'] ?? ''),'text'=>$note('TEST', $j['test_result'] ?? '')],
+                    ['step'=>'6. Complete Maintenance','at'=>$at('SOLVED', $j['completed_at'] ?? null),'by'=>(string)($st['SOLVED']['actor_name'] ?? $j['technician_name'] ?? ''),'text'=>$note('SOLVED', $j['completion_note'] ?? '')],
+                ],
+            ];
+    $spq = $pdo->prepare("SELECT spare_name,part_number,quantity,unit,status FROM breakdown_spare_requests WHERE job_card_id=? ORDER BY requested_at");
+    try { $spq->execute([$j['id']]); $out['spares'] = array_map(static fn($x)=>trim($x['spare_name'].($x['part_number']?' ['.$x['part_number'].']':'').' x'.rtrim(rtrim((string)$x['quantity'],'0'),'.').($x['unit']?' '.$x['unit']:'').' ('.$x['status'].')'), $spq->fetchAll()); } catch (Throwable $e) { $out['spares'] = []; }
+    return $out;
+}
+function wsm_report_detail(PDO $pdo, string $id, string $machineId, string $date): array {
+    $cr = null;
+    if (strpos($id, 'JC-MNT-') === 0) {
+        $jq = $pdo->prepare('SELECT j.*, m.brand, m.model, m.machine_type, m.fleet_number, m.serial_number, c.name AS customer_name FROM digital_job_cards j JOIN machines m ON m.id=j.machine_id JOIN customers c ON c.id=j.customer_id WHERE j.id=?');
+        $jq->execute([substr($id, 7)]); $j = $jq->fetch();
+        if (!$j) json_error('Report not found.', 404);
+        return ['id'=>$id,'date'=>substr((string)($j['completed_at'] ?: $j['updated_at']), 0, 10),'customer'=>(string)$j['customer_name'],'machine'=>wsm_machine_label($j),'fleetNumber'=>(string)($j['fleet_number'] ?? ''),'serialNumber'=>(string)($j['serial_number'] ?? ''),'serviceType'=>'Job Card Maintenance','hourMeter'=>null,'recordedBy'=>trim((string)($j['technician_name'] ?? '')) ?: 'Technician','overallStatus'=>'COMPLETED','requirementsDone'=>'','checklist'=>[],'jobCards'=>[wsm_job_bundle($pdo, $j)]];
+    }
+    if ($id !== '') {
+        $q = $pdo->prepare('SELECT * FROM checklist_reports WHERE id=?'); $q->execute([$id]); $cr = $q->fetch() ?: null;
+        if ($cr) $machineId = (string)$cr['machine_id'];
+    }
+    if ($machineId === '') json_error('Report not found.', 404);
+    $mq = $pdo->prepare('SELECT m.*, c.name AS customer_name FROM machines m JOIN customers c ON c.id=m.customer_id WHERE m.id=?');
+    $mq->execute([$machineId]); $m = $mq->fetch();
+    if (!$m) json_error('Machine not found.', 404);
+    $entry = [];
+    $hist = !empty($m['service_history']) ? json_decode((string)$m['service_history'], true) : [];
+    foreach (is_array($hist) ? $hist : [] as $e) {
+        if (!is_array($e)) continue;
+        $eid = trim((string)($e['reportId'] ?? '')) ?: 'MNT-' . substr(sha1($machineId.'|'.trim((string)($e['date'] ?? '')).'|'.(string)($e['serviceType'] ?? '')), 0, 14);
+        if ($eid === $id || ($id === '' && trim((string)($e['date'] ?? '')) === $date)) { $entry = $e; break; }
+    }
+    if (!$cr && !$entry) json_error('Report not found.', 404);
+    $reqs = $entry['requirementsDone'] ?? [];
+    if (is_array($reqs)) $reqs = implode(', ', array_map('strval', $reqs));
+    $reportDate = $date !== '' ? $date : trim((string)($entry['date'] ?? ($cr['created_at'] ?? '')));
+    $answers = [];
+    if ($cr) {
+        $aq = $pdo->prepare('SELECT label,value,note,safety_level FROM checklist_answers WHERE report_id=?'); $aq->execute([$cr['id']]);
+        foreach ($aq->fetchAll() as $a) $answers[] = ['item'=>(string)$a['label'],'result'=>(string)$a['value'],'level'=>(string)($a['safety_level'] ?? ''),'note'=>(string)($a['note'] ?? '')];
+    }
+    $jobs = [];
+    $day = substr((string)$reportDate, 0, 10);
+    if ($day !== '' && wsm_table_exists($pdo, 'digital_job_cards')) {
+        $jq = $pdo->prepare("SELECT * FROM digital_job_cards WHERE machine_id=? AND (created_at::date=?::date OR completed_at::date=?::date) ORDER BY created_at");
+        try { $jq->execute([$machineId, $day, $day]); $jrows = $jq->fetchAll(); } catch (Throwable $e) { $jrows = []; }
+        foreach ($jrows as $j) {
+            $jobs[] = wsm_job_bundle($pdo, $j);
+        }
+    }
+    return [
+        'id'=>$id,'date'=>$reportDate,'customer'=>(string)$m['customer_name'],'machine'=>wsm_machine_label($m),'fleetNumber'=>(string)($m['fleet_number'] ?? ''),
+        'serialNumber'=>(string)($m['serial_number'] ?? ''),
+        'serviceType'=>(string)($entry['serviceType'] ?? 'Service / Maintenance'),
+        'hourMeter'=>isset($entry['hourMeterReading']) ? (float)$entry['hourMeterReading'] : ($cr ? (float)$cr['hour_meter_reading'] : null),
+        'recordedBy'=>(string)($entry['recordedBy'] ?? ($cr['filled_by'] ?? 'Not recorded')),
+        'overallStatus'=>$cr ? (string)$cr['overall_status'] : 'COMPLETED','requirementsDone'=>trim((string)$reqs),
+        'checklist'=>$answers,'jobCards'=>$jobs,
+    ];
+}
+function wsm_report_detail_rows(array $d): array {
+    $r = [['SECTION','ITEM','RESULT / WORK DONE','BY / DATE']];
+    foreach ([['Date',$d['date']],['Customer',$d['customer']],['Machine',trim($d['machine'].' '.$d['fleetNumber'])],['Service type',$d['serviceType']],['Hour meter',$d['hourMeter']!==null?(string)$d['hourMeter']:''],['Technician / recorded by',$d['recordedBy']],['Status',$d['overallStatus']],['Requirements done',$d['requirementsDone']]] as $x) if ((string)$x[1] !== '') $r[] = ['REPORT',$x[0],(string)$x[1],''];
+    foreach ($d['checklist'] as $a) $r[] = ['CHECKLIST',$a['item'],trim($a['result'].($a['level']!==''?' ['.$a['level'].']':'').($a['note']!==''?' - '.$a['note']:'')),$d['recordedBy']];
+    foreach ($d['jobCards'] as $j) {
+        $r[] = ['JOB CARD',$j['jobCardNo'],trim($j['title'].' ('.$j['status'].')'),$j['technician']];
+        if (!empty($j['spares'])) $r[] = ['  SPARES','Spares used',implode('; ', $j['spares']),''];
+        foreach ($j['process'] as $p) if ($p['text'] !== '' || $p['at'] !== '') $r[] = ['  PROCESS',$p['step'],$p['text'],trim($p['by'].' '.$p['at'])];
+    }
+    return $r;
+}
+if ($section === 'report-detail') {
+    $d = wsm_report_detail($pdo, trim((string)($_GET['id'] ?? '')), trim((string)($_GET['machineId'] ?? '')), trim((string)($_GET['date'] ?? '')));
+    $format = strtolower(trim((string)($_GET['format'] ?? '')));
+    if ($action === 'export' && in_array($format, ['pdf','csv'], true)) {
+        $rows = wsm_report_detail_rows($d);
+        $base = 'BELM-Maintenance-Report-' . preg_replace('/[^A-Za-z0-9._-]+/', '-', trim($d['fleetNumber'] . '-' . substr((string)$d['date'], 0, 10), '-'));
+        if ($format === 'csv') {
+            header('Content-Type: text/csv; charset=utf-8');
+            header('Content-Disposition: attachment; filename="' . $base . '.csv"');
+            foreach ($rows as $row) echo implode(',', array_map('wsm_csv_cell', $row)) . "\r\n";
+            exit;
+        }
+        output_table_pdf($base . '.pdf', 'Maintenance Report', ['Generated: ' . date('Y-m-d H:i')], $rows);
+    }
+    json_out(['report'=>$d]);
+}
+
 if ($section === 'reports') {
     $data = wsm_report_payload($pdo);
     if ($action === 'export') {

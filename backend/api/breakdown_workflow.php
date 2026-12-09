@@ -1719,6 +1719,96 @@ if ($method === 'PUT' && $action === 'spare-status' && $id !== '') {
 
 
 // V_COORDINATOR_ROLE_FLOW: Technician receives an assigned Job Card; Technician never assigns it.
+// V1006 - Overdue Job Cards: HOD / Admin can remind the Technician, ask why the job stopped, or re-assign it.
+if ($method === 'GET' && $action === 'follow-up-technicians') {
+    if (($ctx['kind'] ?? '') !== 'belm' || !empty($ctx['isTechnician']) || empty($ctx['canApproveJob'])) json_error('Only the Workshop Manager or Admin can re-assign Job Cards.', 403);
+    $rows = db()->query(
+        "SELECT u.id,u.name,u.email FROM users u JOIN roles r ON r.id=u.role_id
+         WHERE u.is_active=1 AND u.deleted_at IS NULL AND u.is_customer_managed=0
+           AND (r.name='Technician' OR EXISTS (SELECT 1 FROM user_roles ur JOIN roles rr ON rr.id=ur.role_id WHERE ur.user_id=u.id AND rr.name='Technician' AND rr.deleted_at IS NULL))
+         ORDER BY u.name"
+    )->fetchAll();
+    json_out(bw_technician_workload($rows));
+}
+if ($method === 'PUT' && $action === 'job-follow-up' && $id !== '') {
+    if (($ctx['kind'] ?? '') !== 'belm' || !empty($ctx['isTechnician']) || empty($ctx['canApproveJob'])) json_error('Only the Workshop Manager or Admin can follow up or re-assign Job Cards.', 403);
+    $b = body();
+    $type = strtoupper(trim((string)($b['type'] ?? '')));
+    if (!in_array($type, ['REMIND', 'ASK_REASON', 'REASSIGN'], true)) json_error('Choose Remind, Ask Reason or Re-assign.', 422);
+    $note = trim((string)($b['note'] ?? ''));
+    if (mb_strlen($note) > 1000) json_error('The note is too long (max 1000 characters).', 422);
+    $jobStmt = db()->prepare('SELECT * FROM digital_job_cards WHERE id=? LIMIT 1');
+    $jobStmt->execute([$id]);
+    $job = $jobStmt->fetch();
+    if (!$job) json_error('Job Card not found.', 404);
+    $case = bw_case_access($ctx, (string)$job['case_id']);
+    if (!empty($case['is_machinery_admin']) && strtoupper((string)($case['source_type'] ?? '')) !== 'SERVICE_REQUEST') json_error('This customer uses its own maintenance team. BELM cannot follow up this Job Card.', 403);
+    $status = strtoupper(trim((string)($job['status'] ?? '')));
+    if (in_array($status, ['COMPLETED', 'CANCELLED'], true)) json_error('This Job Card is already closed.', 409);
+    $jobNo = (string)($job['job_card_no'] ?? 'Job Card');
+    $caseId = (string)$job['case_id'];
+    $oldId = trim((string)($job['technician_id'] ?? ''));
+    $oldName = trim((string)($job['technician_name'] ?? ''));
+    $machineLabel = trim((string)($case['brand'] ?? '') . ' ' . (string)($case['model'] ?? ''));
+    $by = (string)($ctx['actorName'] ?? 'Workshop Manager');
+    $mailTo = static function (string $techId) {
+        if ($techId === '') return '';
+        $q = db()->prepare('SELECT email FROM users WHERE id=? AND is_active=1 AND deleted_at IS NULL LIMIT 1');
+        $q->execute([$techId]);
+        $e = trim((string)$q->fetchColumn());
+        return filter_var($e, FILTER_VALIDATE_EMAIL) ? $e : '';
+    };
+
+    if ($type === 'REASSIGN') {
+        $newId = trim((string)($b['technicianId'] ?? ''));
+        if ($newId === '') json_error('Select the new Technician.', 422);
+        if ($note === '') json_error('Enter the reason for re-assigning this Job Card.', 422);
+        if (in_array($status, ['PENDING_APPROVAL'], true)) json_error('This Job Card is waiting for approval and cannot be re-assigned.', 409);
+        if ($newId === $oldId) json_error('Select a different Technician.', 422);
+        $t = db()->prepare("SELECT u.id,u.name FROM users u JOIN roles r ON r.id=u.role_id
+            WHERE u.id=? AND u.is_active=1 AND u.deleted_at IS NULL AND u.is_customer_managed=0
+              AND (r.name='Technician' OR EXISTS (SELECT 1 FROM user_roles ur JOIN roles rr ON rr.id=ur.role_id WHERE ur.user_id=u.id AND rr.name='Technician' AND rr.deleted_at IS NULL))");
+        $t->execute([$newId]);
+        $tech = $t->fetch();
+        if (!$tech) json_error('Selected Technician is not available. Select a BELM Technician.', 403);
+        $load = db()->prepare("SELECT COUNT(*) FROM digital_job_cards WHERE technician_id=? AND status NOT IN ('COMPLETED','CANCELLED') AND id<>?");
+        $load->execute([$newId, $id]);
+        $active = (int)$load->fetchColumn();
+        if ($active >= 5) json_error((string)$tech['name'] . ' is FULL with ' . $active . ' active jobs. Select another Technician.', 409);
+        $keep = in_array($status, ['IN_PROGRESS', 'WAITING_FOR_PARTS'], true) ? $status : 'ASSIGNED';
+        db()->prepare("UPDATE digital_job_cards SET technician_id=?,technician_name=?,status=?,received_at=NULL,started_at=NULL,updated_at=NOW() WHERE id=?")
+            ->execute([$newId, (string)$tech['name'], $keep, $id]);
+        $action2 = 'Job Card ' . $jobNo . ' re-assigned to ' . $tech['name'];
+        bw_log($caseId, (string)($case['current_stage'] ?: 'JOB_CARD_ASSIGNED'), 'Workshop', 'JOB_CARD_REASSIGNED', $action2 . '. From ' . ($oldName ?: 'unassigned') . '. Reason: ' . $note, $ctx);
+        try {
+            bw_role_message($ctx, $case, 'BELM', 'technician', 'JOB CARD RE-ASSIGNED - ' . $jobNo,
+                $jobNo . ' (' . $machineLabel . ') moved from ' . ($oldName ?: 'unassigned') . ' to ' . $tech['name'] . '. Reason: ' . $note, 'HIGH', 'JOB_CARD', $id);
+        } catch (Throwable $e) { error_log('Re-assign notice failed: ' . $e->getMessage()); }
+        try {
+            $to = $mailTo($newId);
+            if ($to !== '') send_email($to, 'JOB CARD ' . $jobNo . ' - ASSIGNED TO YOU', "Job Card $jobNo ($machineLabel) was re-assigned to you by $by.\nPrevious Technician: " . ($oldName ?: 'none') . "\nReason: $note\nOpen Technician > My Job Cards.");
+            $to = $mailTo($oldId);
+            if ($to !== '') send_email($to, 'JOB CARD ' . $jobNo . ' - RE-ASSIGNED', "You are no longer assigned to Job Card $jobNo. New Technician: " . $tech['name'] . "\nReason: $note");
+        } catch (Throwable $e) { /* email outage never rolls back a valid re-assignment */ }
+        json_out(['ok' => true, 'type' => $type, 'jobCardNo' => $jobNo, 'technicianName' => (string)$tech['name'], 'status' => $keep]);
+    }
+
+    if ($oldId === '') json_error('This Job Card has no Technician yet. Re-assign it to a Technician first.', 409);
+    if ($type === 'REMIND') {
+        $subject = 'REMINDER - Job Card ' . $jobNo . ' is overdue';
+        $msg = ($oldName ?: 'Technician') . ': Job Card ' . $jobNo . ' (' . $machineLabel . ') is overdue. Please update its progress now.' . ($note !== '' ? ' Note from ' . $by . ': ' . $note : '');
+        $event = 'JOB_CARD_REMINDER';
+    } else {
+        $subject = 'PLEASE EXPLAIN - why is Job Card ' . $jobNo . ' stalled?';
+        $msg = ($oldName ?: 'Technician') . ': Job Card ' . $jobNo . ' (' . $machineLabel . ') has stopped / is overdue. Please state the reason (waiting spare, access, customer, tool, other) in the Job Card or in Operational Communication.' . ($note !== '' ? ' Note from ' . $by . ': ' . $note : '');
+        $event = 'JOB_CARD_REASON_REQUESTED';
+    }
+    bw_log($caseId, (string)($case['current_stage'] ?: 'JOB_CARD_ASSIGNED'), 'Workshop', $event, $msg, $ctx);
+    try { bw_role_message($ctx, $case, 'BELM', 'technician', $subject, $msg, 'HIGH', 'JOB_CARD', $id); } catch (Throwable $e) { error_log('Follow-up notice failed: ' . $e->getMessage()); }
+    try { $to = $mailTo($oldId); if ($to !== '') send_email($to, $subject, $msg . "\nOpen Technician > My Job Cards."); } catch (Throwable $e) {}
+    json_out(['ok' => true, 'type' => $type, 'jobCardNo' => $jobNo, 'technicianName' => $oldName]);
+}
+
 if ($method === 'PUT' && $action === 'job-receive' && $id !== '') {
     belm_heal_job_card_received($id);
     $stmt=db()->prepare('SELECT jc.*,bc.current_stage,bc.status AS case_status FROM digital_job_cards jc JOIN breakdown_cases bc ON bc.id=jc.case_id WHERE jc.id=?');

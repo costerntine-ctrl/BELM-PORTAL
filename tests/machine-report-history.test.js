@@ -68,3 +68,11 @@ test('V1005 active sidebar item is yellow and Job Card Process highlights Job Ca
  assert.match(css,/a\[aria-current=page\][^}]*#ffe400/);
  assert.match(js,/job-card-process\\\.html\$\/,'\/11-workshop-manager\/job-cards\.html'/);
 });
+test('V1006 overdue Job Cards: Remind / Why stopped / Re-assign buttons and API',()=>{
+ const html=fs.readFileSync('frontend/belm-workshop/job-card-status/index.html','utf8'),php=fs.readFileSync('backend/api/breakdown_workflow.php','utf8');
+ for(const k of ['REMIND','ASK_REASON','REASSIGN'])assert.ok(html.includes('data-fu="'+k+'"'),k);
+ assert.match(html,/job-follow-up\//);
+ assert.match(php,/\$action === 'job-follow-up'/);assert.match(php,/\$action === 'follow-up-technicians'/);
+ assert.match(php,/Enter the reason for re-assigning/);assert.match(php,/is FULL with/);
+ assert.match(fs.readFileSync('backend/api/workshop_dashboard_metrics.php','utf8'),/'technicianId'=>/);
+});

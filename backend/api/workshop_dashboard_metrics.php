@@ -24,7 +24,7 @@ $listMode = strtolower(trim((string)($_GET['list'] ?? '')));
 if ($listMode !== '') {
     if (!isset($rules[$listMode])) json_error('Unknown list', 400);
     $rows = $pdo->query(
-        "SELECT dj.id,dj.case_id,dj.job_card_no,dj.title,dj.fault_description,dj.status,dj.priority,dj.technician_name,dj.due_date,
+        "SELECT dj.id,dj.case_id,dj.job_card_no,dj.title,dj.fault_description,dj.status,dj.priority,dj.technician_id,dj.technician_name,dj.due_date,
                 dj.created_at,dj.updated_at,dj.completed_at,c.name AS customer_name,m.brand,m.model,m.machine_type,m.fleet_number
          $base AND ({$rules[$listMode]}) ORDER BY dj.updated_at DESC,dj.created_at DESC LIMIT 500"
     )->fetchAll();
@@ -34,7 +34,7 @@ if ($listMode !== '') {
         return [
             'id'=>(string)($r['case_id'] ?: $r['id']),'jobCardId'=>(string)$r['id'],'jobCardNo'=>(string)$r['job_card_no'],
             'customerName'=>(string)$r['customer_name'],'machineLabel'=>$machine,'fleetNumber'=>(string)($r['fleet_number'] ?? ''),
-            'technicianName'=>(string)($r['technician_name'] ?? ''),'description'=>(string)($r['fault_description'] ?: $r['title']),
+            'technicianId'=>(string)($r['technician_id'] ?? ''),'technicianName'=>(string)($r['technician_name'] ?? ''),'description'=>(string)($r['fault_description'] ?: $r['title']),
             'priority'=>(string)($r['priority'] ?: 'NORMAL'),'jobStatus'=>(string)$r['status'],'dueDate'=>$r['due_date'],
             'createdAt'=>$r['created_at'],'updatedAt'=>$r['updated_at'],'completedAt'=>$r['completed_at'],
         ];

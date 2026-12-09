@@ -12,7 +12,8 @@ require_once __DIR__ . '/../config/helpers.php';
 //   GET  ?action=jobs&state=       assigned|in_progress|pending|completed|history|all (+ counts)
 //   GET  ?action=machines          machines this actor may see (Technician: assigned only)
 //   POST ?action=assign / unassign { machineId, technicianId }  Workshop Manager (assignment history is kept)
-// Steps: INITIAL_INSPECTION, FINDINGS_REPORT, SOLUTION, PENDING (note = why), SOLVED.
+// Steps: INITIAL_INSPECTION (Diagnosis / Inspection), FINDINGS_REPORT (Diagnosis / Inspection Report),
+// SOLUTION (Maintenance), TEST, SOLVED (Complete Maintenance), plus optional PENDING (note = why).
 // SOLVED closes the Job Card (it then shows in Completed Maintenance Reports)
 // and the report leaves the alert list.
 $method = $_SERVER['REQUEST_METHOD'];
@@ -20,7 +21,7 @@ $action = trim((string)($_GET['action'] ?? ''));
 $payload = current_token_payload();
 if (!$payload) json_error('Not authenticated', 401);
 
-const MF_STEPS = ['INITIAL_INSPECTION','FINDINGS_REPORT','SOLUTION','PENDING','SOLVED'];
+const MF_STEPS = ['INITIAL_INSPECTION','FINDINGS_REPORT','SOLUTION','TEST','PENDING','SOLVED'];
 
 function mf_actor(array $payload): array {
     $type = (string)($payload['type'] ?? '');
@@ -519,11 +520,12 @@ if ($method === 'POST' && $action === 'step') {
     $have = [];
     $hs = db()->prepare('SELECT step_key,note FROM job_card_progress_steps WHERE job_card_id=? AND is_draft=0 AND resolved_at IS NULL'); $hs->execute([$job['id']]);
     foreach ($hs->fetchAll() as $x) $have[$x['step_key']] = (string)$x['note'];
-    $order = ['INITIAL_INSPECTION','FINDINGS_REPORT','SOLUTION'];
+    $order = ['INITIAL_INSPECTION','FINDINGS_REPORT','SOLUTION','TEST'];
     $idx = array_search($step, $order, true);
     if ($idx !== false && $idx > 0 && !isset($have[$order[$idx - 1]])) json_error('Finish the previous step first.', 409);
-    if (in_array($step, ['FINDINGS_REPORT','SOLUTION','PENDING','SOLVED'], true) && $note === '') json_error('Write a note for this step.', 422);
+    if (in_array($step, ['FINDINGS_REPORT','SOLUTION','TEST','PENDING','SOLVED'], true) && $note === '') json_error('Write a note for this step.', 422);
     if (in_array($step, ['PENDING','SOLVED'], true) && !isset($have['SOLUTION']) && !isset($have['FINDINGS_REPORT'])) json_error('Record the findings first.', 409);
+    if ($step === 'SOLVED' && !isset($have['TEST'])) json_error('Record the Test result before Complete Maintenance.', 409);
 
     $pdo = db();
     $pdo->beginTransaction();
@@ -537,14 +539,14 @@ if ($method === 'POST' && $action === 'step') {
             $pdo->prepare("UPDATE job_card_progress_steps SET resolved_at=NOW() WHERE job_card_id=? AND step_key='PENDING' AND resolved_at IS NULL")->execute([$job['id']]);
             unset($have['PENDING']);
         }
-        $labels = ['INITIAL_INSPECTION'=>'Initial inspection done','FINDINGS_REPORT'=>'Findings report done','SOLUTION'=>'Solution done','PENDING'=>'Pending','SOLVED'=>'Solved'];
+        $labels = ['INITIAL_INSPECTION'=>'Diagnosis / Inspection done','FINDINGS_REPORT'=>'Diagnosis / Inspection Report done','SOLUTION'=>'Maintenance done','TEST'=>'Test done','PENDING'=>'Pending','SOLVED'=>'Solved'];
         mf_log((string)$r['case_id'], $step === 'SOLVED' ? 'COMPLETED' : 'REPAIR', 'Technician', $labels[$step] . ' - ' . $job['job_card_no'], $note !== '' ? $note : null, $a);
         $diag = ['DIAGNOSIS / INSPECTION' => $have['INITIAL_INSPECTION'] ?? '', 'FINDINGS' => $have['FINDINGS_REPORT'] ?? '', 'SOLUTION' => $have['SOLUTION'] ?? ''];
         $text = '';
         foreach ($diag as $k => $v) if (trim((string)$v) !== '') $text .= $k . ":\n" . trim((string)$v) . "\n\n";
         $status = $step === 'PENDING' ? 'WAITING_FOR_PARTS' : 'IN_PROGRESS';
         if ($step === 'SOLVED') {
-            $test = "TEST DURATION: 0 MIN\nTEST STARTED: " . date('c') . "\nFINAL RESULT: OK\nTEST NOTES: " . $note;
+            $test = "TEST DURATION: 0 MIN\nTEST STARTED: " . date('c') . "\nFINAL RESULT: OK\nTEST NOTES: " . ($have['TEST'] ?? '') . ($note !== '' ? "\nCOMPLETION NOTE: " . $note : '');
             $pdo->prepare("UPDATE digital_job_cards SET diagnosis=?,work_done=?,test_result=?,status='COMPLETED',completion_note=?,started_at=COALESCE(started_at,NOW()),received_at=COALESCE(received_at,NOW()),completed_at=NOW(),updated_at=NOW() WHERE id=?")
                 ->execute([rtrim($text), $note, $test, 'FINAL RESULT OK - solved by ' . $a['actorName'], $job['id']]);
             $pdo->prepare("UPDATE breakdown_cases SET current_stage='COMPLETED',current_department='Completed',blocker_reason=NULL,status='COMPLETED',closed_at=NOW(),updated_at=NOW() WHERE id=?")->execute([$r['case_id']]);

@@ -1888,7 +1888,7 @@ CREATE INDEX IF NOT EXISTS idx_malfunction_reports_customer ON machine_malfuncti
 
 CREATE TABLE IF NOT EXISTS job_card_progress_steps (
   job_card_id VARCHAR(36) NOT NULL REFERENCES digital_job_cards(id) ON DELETE CASCADE,
-  step_key VARCHAR(30) NOT NULL CHECK (step_key IN ('INITIAL_INSPECTION','FINDINGS_REPORT','SOLUTION','PENDING','SOLVED')),
+  step_key VARCHAR(30) NOT NULL CHECK (step_key IN ('INITIAL_INSPECTION','FINDINGS_REPORT','SOLUTION','TEST','PENDING','SOLVED')),
   note TEXT NULL,
   actor_name VARCHAR(255) NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -1898,6 +1898,9 @@ CREATE TABLE IF NOT EXISTS job_card_progress_steps (
 -- kept (never deleted) and marked resolved once later work continues.
 ALTER TABLE job_card_progress_steps ADD COLUMN IF NOT EXISTS is_draft SMALLINT NOT NULL DEFAULT 0;
 ALTER TABLE job_card_progress_steps ADD COLUMN IF NOT EXISTS resolved_at TIMESTAMPTZ NULL;
+-- V968: the Job Progress process now has a Test step before Complete Maintenance.
+ALTER TABLE job_card_progress_steps DROP CONSTRAINT IF EXISTS job_card_progress_steps_step_key_check;
+ALTER TABLE job_card_progress_steps ADD CONSTRAINT job_card_progress_steps_step_key_check CHECK (step_key IN ('INITIAL_INSPECTION','FINDINGS_REPORT','SOLUTION','TEST','PENDING','SOLVED'));
 
 -- Which machines a Technician is assigned to. Technicians see only these
 -- machines (plus machines with an open Job Card for them). Assignments are

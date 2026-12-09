@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>My Store — BELM</title>
 <link rel="stylesheet" href="/theme-global.css?v=917-unified">
-<link rel="stylesheet" href="/belm-standard-theme.css?v=990-store">
+<link rel="stylesheet" href="/belm-standard-theme.css?v=991-calm">
 <script src="/theme-manager.js?v=917-unified"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;font:14px/1.45 Inter,system-ui,Arial,sans-serif}
@@ -13,7 +13,7 @@
 .ms-wrap{max-width:1250px;margin:0 auto;padding:18px 16px 60px}
 .ms-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
 .ms-card{background:var(--bs-card);border:1px solid var(--bs-line);border-left:5px solid #184ca7;border-radius:14px;padding:12px 14px;box-shadow:var(--bs-shadow);cursor:pointer}
-.ms-card.low{border-left-color:#e9a61a}.ms-card.out{border-left-color:#d64545}.ms-card.ok{border-left-color:#12a150}
+
 .ms-card small{display:block;color:var(--bs-muted);font-weight:800;font-size:10px;letter-spacing:.06em;text-transform:uppercase}.ms-card b{font-size:26px}
 .ms-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .ms-tab{border:1px solid var(--bs-line);background:var(--bs-card);color:var(--bs-text);border-radius:999px;padding:8px 16px;font-weight:800;cursor:pointer}.ms-tab.on{background:#184ca7;color:#fff;border-color:#184ca7}
@@ -29,7 +29,7 @@ tr.LOW td{background:rgba(245,166,35,.08)}tr.OUT td{background:rgba(214,47,34,.0
 .ms-note{margin-top:10px;color:var(--bs-muted);font-size:12px}
 @media print{.ms-top .ms-btn,.ms-bar{display:none}}
 </style></head><body>
-<header class="ms-top"><div><b>MY STORE</b><small id="msSide">Spares &amp; lubricants · read only</small></div><span class="ms-sp"></span>
+<header class="ms-top"><div><b>BELM OPERATIONS PORTAL</b><small id="msSide">My Store</small></div><span class="ms-sp"></span>
 <button class="ms-btn" id="msRefresh" type="button">↻ Refresh</button><button class="ms-btn" id="msCsv" type="button">CSV</button><button class="ms-btn" id="msPrint" type="button">Print / PDF</button>
 <a class="ms-btn y" id="msKeeper" href="/concept-dashboards/06-storekeeper/?inventory=1" target="_blank" rel="noopener">Open Store Keeper ↗</a></header>
 <main class="ms-wrap">
@@ -49,7 +49,7 @@ function esc(v){return String(v==null?'':v).replace(/[&<>"]/g,function(c){return
 function n(v){v=Number(v||0);return Number.isInteger(v)?String(v):v.toFixed(2).replace(/0+$/,'').replace(/\.$/,'')}
 function load(){fetch('/api/store-overview',{cache:'no-store',headers:{Authorization:'Bearer '+token}}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Request failed');return j})}).then(function(d){
  items=d.items||[];var m=d.summary||{};
- if(d.side==='CUSTOMER'){$('msSide').textContent='Company store · spares & lubricants · read only';$('msKeeper').href='/customer-store-dashboard/'}
+ if(d.side==='CUSTOMER'){$('msSide').textContent='My Store';$('msKeeper').href='/customer-store-dashboard/'}
  $('msCards').innerHTML='<div class="ms-card" data-c=""><small>All items</small><b>'+m.items+'</b></div><div class="ms-card ok" data-c="SPARES"><small>Spares</small><b>'+m.spares+'</b></div><div class="ms-card ok" data-c="LUBES"><small>Lubes &amp; fluids</small><b>'+m.lubes+'</b></div><div class="ms-card low" data-cs="LOW"><small>Low stock</small><b>'+m.low+'</b></div><div class="ms-card out" data-cs="OUT"><small>Out of stock</small><b>'+m.out+'</b></div>';
  render()}).catch(function(e){if(/401|authenticated/i.test(e.message)){location.replace('/login');return}$('msBody').innerHTML='<tr><td colspan="8" class="empty">'+esc(e.message)+'</td></tr>'})}
 function view(){var q=$('msQ').value.trim().toLowerCase();return items.filter(function(i){return(!g||i.group===g)&&(!s||i.status===s)&&(!q||[i.partNumber,i.name,i.category,i.size].join(' ').toLowerCase().indexOf(q)>=0)})}

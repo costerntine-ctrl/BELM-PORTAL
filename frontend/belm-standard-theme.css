@@ -17,3 +17,8 @@ h1,h2,h3,h4,.dn-hero h1,.dn-panel-head h2,.dn-record h3{font-family:Inter,system
 .dn-stat-grid article{background:var(--bs-soft)!important;border-color:var(--bs-line)!important}.dn-stat-grid small{color:var(--bs-muted)!important}.dn-stat-grid b{color:var(--bs-text)!important}
 html[data-theme="dark"] .dn-panel,html[data-theme="dark"] .dn-record{background:var(--bs-card)!important;border-color:var(--bs-line)!important}
 html[data-theme="dark"] body{background:var(--bs-bg)}
+
+/* V991: one calm accent. Colour is kept only for real status (in stock / low / out, signed / draft). */
+.dn-stat-grid article,.dn-stat-grid article.ok,.dn-stat-grid article.draft,.dn-stat-grid article.month{border-left:4px solid var(--bs-blue)!important}
+.dn-brand>span{background:#fff!important;color:var(--bs-navy)!important}
+.dn-top-actions button.primary,.dn-form-actions button.primary{background:var(--bs-yellow)!important;color:var(--bs-navy)!important}

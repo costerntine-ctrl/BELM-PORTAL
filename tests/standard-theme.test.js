@@ -11,3 +11,8 @@ test('V987 workshop pages share the standard theme',()=>{
     assert.doesNotMatch(h,/color-scheme:dark/,p);assert.match(h,/var\(--bs-card\)/,p);
   }
 });
+test('V991 same header name on workshop pages',()=>{
+  for(const p of ['my-store','machine-requests','workshop-schedule','workshop-requests','delivery-notes']){
+    assert.match(fs.readFileSync(`frontend/${p}/index.html`,'utf8'),/BELM OPERATIONS PORTAL/,p);
+  }
+});

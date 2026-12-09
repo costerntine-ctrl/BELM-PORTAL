@@ -16,3 +16,9 @@ test('V994 Checked Reports loads fast: parallel + summary-only list',()=>{
  const php=fs.readFileSync('backend/api/checklist_reports.php','utf8');
  assert.match(php,/\$summaryOnly = \(string\)\(\$_GET\['summary'\]/);
 });
+test('V995 machine Check Up tab: no master checklist table, Check-up Report button reveals history',()=>{
+ const mp=fs.readFileSync('frontend/machine-profile/index.html','utf8');
+ assert.doesNotMatch(mp,/id="tplRows"/);assert.match(mp,/id="chkRep"/);
+ assert.match(mp,/id="chkHist"[^>]*>|class="card hid" id="chkHist"/);
+ assert.match(mp,/machine-report-history\/\?machineId=/);
+});

@@ -50,3 +50,8 @@ test('V1001 HOD has no Machine Requests (approve) button on machine details',()=
  const mp=fs.readFileSync('frontend/machine-profile/index.html','utf8');
  assert.doesNotMatch(mp,/Machine Requests \(approve\)/);assert.match(mp,/rq\.style\.display='none'/);
 });
+test('V1002 extract report is readable and uses Normal / Attention / Don\'t operate',()=>{
+ const s=fs.readFileSync('frontend/machine-report-history/index.html','utf8');
+ assert.match(s,/\.xr-doc,\.xr-doc \*\{color:#111!important/);
+ assert.match(s,/RED:"Don't operate"/);assert.match(s,/YELLOW:'Attention'/);assert.match(s,/GREEN:'Normal'/);
+});

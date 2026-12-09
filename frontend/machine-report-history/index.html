@@ -42,6 +42,23 @@ td.nw{white-space:nowrap}
 .xr-sum{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0;font-size:13px}.xr-sum b{font-size:16px}
 .xr-rep{page-break-inside:avoid;margin-top:16px}.xr-rep+.xr-rep{page-break-before:auto}
 .xr-doc tr.RED td{background:#fde8e8}.xr-doc tr.YELLOW td{background:#fff6d6}
+
+.xr-doc,.xr-doc *{color:#111!important;text-shadow:none!important}
+.xr-doc h1,.xr-doc h2{color:#0a2a63!important}.xr-doc small{color:#555!important}
+.xr-doc table{background:#fff!important;border-collapse:collapse;width:100%}
+.xr-doc th{background:#e4ecf8!important;color:#0a2a63!important;font-weight:800}
+.xr-doc td{background:#fff!important}
+.xr-doc tr.RED td{background:#fde0e0!important}.xr-doc tr.YELLOW td{background:#fff3c4!important}
+.xr-doc td.lv{font-weight:900;white-space:nowrap}.xr-doc td.lv.GREEN{color:#0d6b37!important}.xr-doc td.lv.YELLOW{color:#8a5b00!important}.xr-doc td.lv.RED{color:#a42424!important}
+html[data-theme] #xr .xr-doc,html[data-theme] #xr .xr-doc *{color:#111!important}
+html[data-theme] #xr .xr-doc h1,html[data-theme] #xr .xr-doc h2{color:#0a2a63!important}
+html[data-theme] #xr .xr-doc small{color:#555!important}
+html[data-theme] #xr .xr-doc table{background:#fff!important;color:#111!important}
+html[data-theme] #xr .xr-doc th{background:#e4ecf8!important;color:#0a2a63!important}
+html[data-theme] #xr .xr-doc td{background:#fff!important;color:#111!important}
+html[data-theme] #xr .xr-doc tr.RED td{background:#fde0e0!important}html[data-theme] #xr .xr-doc tr.YELLOW td{background:#fff3c4!important}
+html[data-theme] #xr .xr-doc td.lv.GREEN{color:#0d6b37!important}html[data-theme] #xr .xr-doc td.lv.YELLOW{color:#8a5b00!important}html[data-theme] #xr .xr-doc td.lv.RED{color:#a42424!important}
+html[data-theme] #xr .xr-doc{background:#fff!important}
 @media(max-width:700px){.mh-wrap{padding:12px 8px 60px}.xr-doc{padding:14px}}
 @media print{
  body>*:not(#xr){display:none!important}
@@ -58,7 +75,7 @@ td.nw{white-space:nowrap}
  <section class="mh-hero"><p>Report history · day one to last day</p><h1 id="mhTitle">Loading…</h1><span id="mhSub"></span></section>
  <section class="mh-cards" id="mhCards"></section>
  <section class="mh-bar"><input type="date" id="mhFrom" aria-label="From"><input type="date" id="mhTo" aria-label="To">
-  <select id="mhStatus"><option value="">All status</option><option>GREEN</option><option>YELLOW</option><option>RED</option></select>
+  <select id="mhStatus"><option value="">All status</option><option value="GREEN">Normal</option><option value="YELLOW">Attention</option><option value="RED">Don't operate</option></select>
   <select id="mhOrder"><option value="asc">Oldest first (day one → last)</option><option value="desc">Newest first</option></select>
   <button id="mhClear" type="button">Reset</button><span id="mhCount" style="color:var(--bs-muted)"></span></section>
  <section class="mh-tw"><table><thead><tr><th>#</th><th>Date</th><th>Checklist No.</th><th>Technician</th><th>Hour meter</th><th>Status</th><th>Findings</th><th>Actions</th></tr></thead><tbody id="mhRows"></tbody></table><div class="mh-empty" id="mhEmpty" style="display:none">No reports for this selection.</div></section>
@@ -77,6 +94,7 @@ const TZ='Africa/Dar_es_Salaam';
 const dt=v=>{const d=new Date(v);return isNaN(d)?String(v||'-'):d.toLocaleString('en-GB',{timeZone:TZ,hour12:false})};
 const dOnly=v=>{const d=new Date(v);if(isNaN(d))return String(v||'').slice(0,10);const p=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d),g=t=>p.find(x=>x.type===t).value;return g('year')+'-'+g('month')+'-'+g('day')};
 const st=r=>String(r.overallStatus||'GREEN').toUpperCase();
+const LBL={GREEN:'Normal',YELLOW:'Attention',RED:"Don't operate"};const lb=v=>LBL[String(v||'GREEN').toUpperCase()]||String(v||'');
 const hm=r=>{const n=Number(r.hourMeterReading);return Number.isFinite(n)?n:null};
 let all=[],view=[],machine={};
 if(machineId&&(q.get('back')==='workshop'))$('mhBack').href='/concept-dashboards/11-workshop-manager/checklist-monitoring.html';
@@ -91,7 +109,7 @@ function stats(rows){
 }
 function cards(){
  const s=stats(all);
- const items=[['Total reports',s.n],['First report',s.first?dOnly(s.first.createdAt):'-'],['Last report',s.last?dOnly(s.last.createdAt):'-'],['Latest hour meter',s.hLast==null?'-':s.hLast],['Hours covered',(s.hFirst!=null&&s.hLast!=null)?Math.max(0,s.hLast-s.hFirst).toFixed(0):'-'],['Green',s.c.GREEN],['Yellow',s.c.YELLOW],['Red',s.c.RED]];
+ const items=[['Total reports',s.n],['First report',s.first?dOnly(s.first.createdAt):'-'],['Last report',s.last?dOnly(s.last.createdAt):'-'],['Latest hour meter',s.hLast==null?'-':s.hLast],['Hours covered',(s.hFirst!=null&&s.hLast!=null)?Math.max(0,s.hLast-s.hFirst).toFixed(0):'-'],['Normal',s.c.GREEN],['Attention',s.c.YELLOW],["Don't operate",s.c.RED]];
  $('mhCards').innerHTML=items.map(x=>'<div class="mh-card"><small>'+esc(x[0])+'</small><b>'+esc(x[1])+'</b></div>').join('');
 }
 function apply(){
@@ -102,8 +120,8 @@ function apply(){
  $('mhEmpty').style.display=view.length?'none':'block';
  $('mhRows').innerHTML=view.map((r,i)=>{
   const fl=flagged(r);
-  const fh=fl.length?fl.slice(0,3).map(a=>'<span class="fl"><i class="'+esc(String(a.safetyLevel).toUpperCase())+'">'+esc(String(a.safetyLevel).toUpperCase())+'</i> '+esc(a.label)+(a.value?': '+esc(a.value):'')+'</span>').join('')+(fl.length>3?'<span class="fl">+'+(fl.length-3)+' more</span>':''):'<span class="fl">All OK</span>';
-  return '<tr id="r-'+esc(r.id)+'"><td>'+(i+1)+'</td><td class="nw">'+esc(dt(r.createdAt))+'</td><td class="nw"><b>'+esc(r.checklistNo||'-')+'</b><span class="fl">'+esc(r.templateName||'')+'</span></td><td>'+esc(r.filledBy||'Not recorded')+'</td><td>'+esc(hm(r)==null?'-':hm(r))+'</td><td><span class="pill '+st(r)+'">'+st(r)+'</span></td><td>'+fh+'</td><td class="nw"><button class="rb" data-v="'+esc(r.id)+'">View</button><button class="rb p" data-x="'+esc(r.id)+'">Extract</button></td></tr>';
+  const fh=fl.length?fl.slice(0,3).map(a=>'<span class="fl"><i class="'+esc(String(a.safetyLevel).toUpperCase())+'">'+esc(lb(a.safetyLevel))+'</i> '+esc(a.label)+(a.value?': '+esc(a.value):'')+'</span>').join('')+(fl.length>3?'<span class="fl">+'+(fl.length-3)+' more</span>':''):'<span class="fl">All OK</span>';
+  return '<tr id="r-'+esc(r.id)+'"><td>'+(i+1)+'</td><td class="nw">'+esc(dt(r.createdAt))+'</td><td class="nw"><b>'+esc(r.checklistNo||'-')+'</b><span class="fl">'+esc(r.templateName||'')+'</span></td><td>'+esc(r.filledBy||'Not recorded')+'</td><td>'+esc(hm(r)==null?'-':hm(r))+'</td><td><span class="pill '+st(r)+'">'+esc(lb(st(r)))+'</span></td><td>'+fh+'</td><td class="nw"><button class="rb" data-v="'+esc(r.id)+'">View</button><button class="rb p" data-x="'+esc(r.id)+'">Extract</button></td></tr>';
  }).join('');
  if(focusId){const el=$('r-'+focusId);if(el){el.style.outline='3px solid #ffe400';}}
 }
@@ -112,16 +130,16 @@ function docHtml(rows,title){
  const m=machine,label=m.label||'Machine';
  let h='<div class="xr-head"><div><h1>'+esc(title)+'</h1><small>BELM General Tech Service Limited · BELM Operations Portal</small></div><div style="text-align:right"><small>Generated<br>'+esc(dt(new Date()))+'</small></div></div>';
  h+='<table><tr><th>Customer</th><td>'+esc(m.customer||'-')+'</td><th>Machine</th><td>'+esc(label)+'</td></tr><tr><th>Serial / Reg.</th><td>'+esc(m.serial||'-')+'</td><th>Period</th><td>'+(s.first?esc(dOnly(s.first.createdAt)+' → '+dOnly(s.last.createdAt)):'-')+'</td></tr></table>';
- h+='<div class="xr-sum"><span>Reports<br><b>'+s.n+'</b></span><span>Green<br><b>'+s.c.GREEN+'</b></span><span>Yellow<br><b>'+s.c.YELLOW+'</b></span><span>Red<br><b>'+s.c.RED+'</b></span><span>Hour meter<br><b>'+esc(s.hFirst==null?'-':s.hFirst)+' → '+esc(s.hLast==null?'-':s.hLast)+'</b></span></div>';
- h+='<h2>Report register</h2><table><tr><th>#</th><th>Date</th><th>Checklist No.</th><th>Technician</th><th>Hours</th><th>Status</th><th>Findings</th></tr>'+asc.map((r,i)=>'<tr class="'+(st(r)==='GREEN'?'':st(r))+'"><td>'+(i+1)+'</td><td>'+esc(dt(r.createdAt))+'</td><td>'+esc(r.checklistNo||'')+'</td><td>'+esc(r.filledBy||'')+'</td><td>'+esc(hm(r)==null?'-':hm(r))+'</td><td>'+st(r)+'</td><td>'+flagged(r).length+'</td></tr>').join('')+'</table>';
- h+=asc.map((r,i)=>{const ans=r.answers||[];return '<div class="xr-rep'+(i===0?' first':'')+'"><h2>'+esc(r.checklistNo||'Report')+' — '+esc(dt(r.createdAt))+' — '+st(r)+'</h2><div style="font-size:12px;margin-bottom:4px">Technician: <b>'+esc(r.filledBy||'-')+'</b> · Hour meter: <b>'+esc(hm(r)==null?'-':hm(r))+'</b> · Checklist: '+esc(r.templateName||'-')+'</div>'+(ans.length?'<table><tr><th style="width:42%">Item</th><th>Result</th><th style="width:90px">Level</th></tr>'+ans.map(a=>{const lv=String(a.safetyLevel||'GREEN').toUpperCase();return '<tr class="'+(lv==='GREEN'?'':lv)+'"><td>'+esc(a.label)+'</td><td>'+esc(a.value||'-')+(a.photoUrl?' 📷':'')+'</td><td>'+lv+'</td></tr>'}).join('')+'</table>':'<div style="font-size:12px;color:#666">No item details saved.</div>')+'</div>'}).join('');
+ h+='<div class="xr-sum"><span>Reports<br><b>'+s.n+'</b></span><span>Normal<br><b>'+s.c.GREEN+'</b></span><span>Attention<br><b>'+s.c.YELLOW+'</b></span><span>Don\'t operate<br><b>'+s.c.RED+'</b></span><span>Hour meter<br><b>'+esc(s.hFirst==null?'-':s.hFirst)+' → '+esc(s.hLast==null?'-':s.hLast)+'</b></span></div>';
+ h+='<h2>Report register</h2><table><tr><th>#</th><th>Date</th><th>Checklist No.</th><th>Technician</th><th>Hours</th><th>Status</th><th>Findings</th></tr>'+asc.map((r,i)=>'<tr class="'+(st(r)==='GREEN'?'':st(r))+'"><td>'+(i+1)+'</td><td>'+esc(dt(r.createdAt))+'</td><td>'+esc(r.checklistNo||'')+'</td><td>'+esc(r.filledBy||'')+'</td><td>'+esc(hm(r)==null?'-':hm(r))+'</td><td class="lv '+st(r)+'">'+esc(lb(st(r)))+'</td><td>'+flagged(r).length+'</td></tr>').join('')+'</table>';
+ h+=asc.map((r,i)=>{const ans=r.answers||[];return '<div class="xr-rep'+(i===0?' first':'')+'"><h2>'+esc(r.checklistNo||'Report')+' — '+esc(dt(r.createdAt))+' — '+esc(lb(st(r)))+'</h2><div style="font-size:12px;margin-bottom:4px">Technician: <b>'+esc(r.filledBy||'-')+'</b> · Hour meter: <b>'+esc(hm(r)==null?'-':hm(r))+'</b> · Checklist: '+esc(r.templateName||'-')+'</div>'+(ans.length?'<table><tr><th style="width:42%">Item</th><th>Result</th><th style="width:120px">Condition</th></tr>'+ans.map(a=>{const lv=String(a.safetyLevel||'GREEN').toUpperCase();return '<tr class="'+(lv==='GREEN'?'':lv)+'"><td>'+esc(a.label)+'</td><td>'+esc(a.value||'-')+(a.photoUrl?' 📷':'')+'</td><td class="lv '+lv+'">'+esc(lb(lv))+'</td></tr>'}).join('')+'</table>':'<div style="font-size:12px;color:#666">No item details saved.</div>')+'</div>'}).join('');
  return h;
 }
 let xrRows=[],xrName='';
 function openExtract(rows,title,name){xrRows=rows;xrName=name;$('xrTitle').textContent=title;$('xrDoc').innerHTML=docHtml(rows,title);$('xr').classList.add('on');$('xr').scrollTop=0}
 function csvDownload(rows,name){
  const out=[['Checklist No','Date','Technician','Hour meter','Overall status','Item','Result','Level']];
- rows.slice().sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt))).forEach(r=>{const ans=r.answers&&r.answers.length?r.answers:[{}];ans.forEach(a=>out.push([r.checklistNo||'',dt(r.createdAt),r.filledBy||'',hm(r)==null?'':hm(r),st(r),a.label||'',a.value||'',a.label?String(a.safetyLevel||'GREEN').toUpperCase():'']))});
+ rows.slice().sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt))).forEach(r=>{const ans=r.answers&&r.answers.length?r.answers:[{}];ans.forEach(a=>out.push([r.checklistNo||'',dt(r.createdAt),r.filledBy||'',hm(r)==null?'':hm(r),lb(st(r)),a.label||'',a.value||'',a.label?lb(a.safetyLevel):'']))});
  const cell=v=>{let t=String(v);if(/^[\s]*[=+\-@]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
  const b=new Blob(['﻿'+out.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);

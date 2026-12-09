@@ -26,7 +26,7 @@ function render(){if(!root)return;const unread=rows.filter(r=>!seen.has(r.id));c
   const foot=make('div');foot.className='a-foot';if(r.state){const st=make('small',String(r.state).replaceAll('_',' '));st.className='state';foot.append(st)}
   const acts=make('div');acts.className='acts';
   if(r.url){try{const u=new URL(r.url,location.origin);if(u.origin===location.origin){const a=make('a','Open workspace →');a.className='primary';a.href=u.pathname+u.search;a.onclick=()=>{seen.add(r.id);save()};acts.append(a)}}catch(e){}}
-  for(const x of (r.actions||[])){try{const u=new URL(x.url,location.origin);if(u.origin!==location.origin)continue;const a=make('a',x.label);a.className=x.kind==='assign'?'primary':'ghost';a.href=u.pathname+u.search+u.hash;a.onclick=()=>{seen.add(r.id);save()};acts.append(a)}catch(e){}}
+  for(const x of (r.actions||[])){try{const u=new URL(x.url,location.origin);if(u.origin!==location.origin)continue;const a=make('a',x.label);a.className=x.kind==='job'?'primary':'ghost';a.href=u.pathname+u.search+u.hash;a.onclick=()=>{seen.add(r.id);save()};acts.append(a)}catch(e){}}
   const btn=make('button',isNew?'Mark viewed':'Viewed ✓');btn.type='button';btn.disabled=!isNew;btn.className='ghost';btn.onclick=()=>{seen.add(r.id);save();render()};acts.append(btn);
   foot.append(acts);item.append(foot);list.append(item)}}
 function mount(){root=make('details');root.id='belmMaintenanceAlerts';const summary=make('summary','🔔 Alerts');const panel=make('section');

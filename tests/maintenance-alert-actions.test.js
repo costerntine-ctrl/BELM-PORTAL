@@ -2,7 +2,7 @@ const test=require('node:test');const assert=require('node:assert');const fs=req
 const php=fs.readFileSync('backend/api/maintenance_alerts.php','utf8'),js=fs.readFileSync('frontend/maintenance-alerts.js','utf8'),dp=fs.readFileSync('frontend/dashboard-preferences.js','utf8');
 test('V978: every alert carries work stage, age, overdue flag and action links',()=>{
   for(const k of ['stage','stageText','assignee','jobCardNo','ageMinutes','unassigned','overdue','actions','machineId'])assert.ok(php.includes("'"+k+"'"),k);
-  assert.match(php,/Assign technician/);assert.match(php,/Open machine/);assert.match(php,/workshop-schedule\/\?/);
+  assert.match(php,/Plan in schedule/);assert.match(php,/Open machine/);assert.match(php,/workshop-schedule\/\?/);
   assert.match(php,/\$priority==='critical'\?120/);assert.match(php,/1440/);      // critical 2 h, warning 24 h
   assert.match(php,/'summary'=>\['unassigned'/);
 });
@@ -12,5 +12,15 @@ test('V978: assign button only for people who may assign (HOD/admin), never for 
 });
 test('V978: panel shows Unassigned/Overdue filters, age, work status, action buttons',()=>{
   for(const t of ["'unassigned','Unassigned'","'overdue','Overdue'","Work status: ","OVERDUE","r.actions"])assert.ok(js.includes(t),t);
-  assert.match(js,/u\.origin!==location\.origin/);assert.match(dp,/maintenance-alerts\.js\?v=978-alert-actions/);
+  assert.match(js,/u\.origin!==location\.origin/);assert.match(dp,/maintenance-alerts\.js\?v=979-alert-jobcard/);
+});
+
+test('V979: alert opens Create Job Card (machine + fault prefilled) for HOD / Admin on both sides',()=>{
+  const mf=fs.readFileSync('frontend/malfunction-reports/app.js','utf8');
+  assert.match(php,/'Create Job Card'/);assert.match(php,/'Open Job Card'/);assert.match(php,/'view'=>'create'/);
+  assert.match(php,/\$canJob=in_array\(\$role,\['super admin','workshop manager','engineer'\],true\)&&\$belm/);   // BELM
+  assert.match(php,/\$canJob=in_array\(\$role,\['owner','admin','workshop_manager'\],true\)/);                  // customer
+  assert.match(php,/\$mf=\$belm\?'admin':'customer'/);
+  assert.match(mf,/q\.get\('machine'\)/);assert.match(mf,/q\.get\('desc'\)/);
+  assert.match(js,/x\.kind==='job'\?'primary'/);
 });

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/theme-global.css?v=917-unified">
-  <link rel="stylesheet" href="/delivery-notes/app.css?v=501-proforma-colors">
+  <link rel="stylesheet" href="/delivery-notes/app.css?v=987-sign">
   <link rel="stylesheet" href="/delivery-notes/belm-v950.css?v=950-dn">
   <link rel="stylesheet" href="/belm-standard-theme.css?v=987-standard">
   <script src="/theme-manager.js?v=917-unified"></script>
@@ -81,8 +81,9 @@
         <div class="dn-signature-card">
           <div class="dn-signature-head"><div><span>CUSTOMER ACKNOWLEDGEMENT</span><small>Customer signs after inspecting the delivered items.</small></div><button type="button" id="clearSignature">Clear signature</button></div>
           <label>Customer signatory name<input id="recipientName" placeholder="Full name"></label>
-          <canvas id="signaturePad" aria-label="Customer signature pad"></canvas>
+          <div class="dn-pad-wrap"><canvas id="signaturePad" aria-label="Customer signature pad"></canvas><span id="signHint" class="dn-pad-hint">✍ Sign here with finger, stylus or mouse</span></div>
           <p>By signing, the receiver confirms the goods received and any damage or missing items recorded above.</p>
+          <p class="dn-hand-note">Prefer a paper signature? Press <b>Save Draft</b>, open the record and use <b>Print / Save PDF</b>. The printed copy has signature lines at the bottom for signing by hand.</p>
         </div>
 
         <div class="dn-form-actions">
@@ -101,6 +102,6 @@
   <dialog id="recordDialog" class="dn-record-dialog"><div id="recordDialogBody"></div></dialog>
 
   <script src="/delete-confirm.js?v=917-unified"></script>
-  <script src="/delivery-notes/app.js?v=950-dn"></script>
+  <script src="/delivery-notes/app.js?v=987-sign"></script>
 </body>
 </html>

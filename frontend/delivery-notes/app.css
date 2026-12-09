@@ -32,3 +32,17 @@ body{margin:0;background:var(--dn-bg);color:var(--dn-ink);font-family:Inter,syst
   *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
   body{background:#fff}.dn-topbar,.dn-shell{display:none!important}.dn-record-dialog{position:static!important;width:100%!important;max-height:none!important;box-shadow:none!important}.dn-detail-actions{display:none!important}.dn-detail{padding:16mm 12mm}.dn-detail-head{margin:-16mm -12mm 7mm;padding:10mm 12mm 7mm}
 }
+
+/* V988: signature at the bottom, touch friendly pad, hand-sign blocks on the printed copy */
+.dn-pad-wrap{position:relative}.dn-pad-hint{position:absolute;inset:0;display:grid;place-items:center;color:#9bb3a6;font-weight:800;font-size:15px;pointer-events:none;text-align:center;padding:10px}
+#signaturePad{height:240px!important;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.dn-hand-note{background:#fff8dd;border:1px solid #f2d46b;border-radius:9px;padding:8px 10px;color:#6b5200!important;font-size:11px!important}
+.dn-form-actions{position:sticky;bottom:0;z-index:5;background:linear-gradient(to top,var(--bs-bg,#fff) 70%,transparent);padding:12px 0 8px}
+.dn-detail{display:flex;flex-direction:column}.dn-detail-sign{display:grid!important;grid-template-columns:1.1fr 1.3fr .8fr!important;gap:18px!important;align-items:stretch!important;margin-top:auto!important;padding-top:28px;break-inside:avoid;page-break-inside:avoid}
+.dn-sign-col h4{margin:0 0 8px;font-size:10px;letter-spacing:.08em;color:#075f36}.dn-sign-col p{margin:6px 0;font-size:11px;color:#1f2937}.dn-sign-col small{display:block;color:#64748b;margin-top:6px;font-size:10px}
+.dn-sign-line{height:78px;border-bottom:1.5px solid #1f2937;display:flex;align-items:flex-end;margin-bottom:8px}.dn-sign-line.has-img img{max-height:74px;max-width:100%;border:0!important}
+.dn-sign-blank span{color:#c4ccd6;font-size:10px;padding-bottom:3px}
+.dn-stamp-box{height:110px;border:1.5px dashed #9aa6b5;border-radius:10px}
+@media(max-width:760px){.dn-detail-sign{grid-template-columns:1fr!important}#signaturePad{height:260px!important}}
+@media print{.dn-detail{min-height:255mm}.dn-detail-sign{margin-top:auto!important}.dn-hand-note,.dn-pad-hint{display:none!important}}
+@media print{#belmContextBackV763,.belm-context-back-v763,#belmMobileSidebarPullV773,#belmPersistentNav,#belmPersistentMenu,.belm-global-theme-toggle{display:none!important}}

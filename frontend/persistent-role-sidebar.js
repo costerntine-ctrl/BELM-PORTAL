@@ -107,7 +107,7 @@
   const matches=[...nav.querySelectorAll('[aria-current]')];if(!matches.length&&/^\/(?:general-report|completed-maintenance-reports|store-audit-report|role-reports)(?:\/|$)/.test(location.pathname)){const reportsLink=[...nav.querySelectorAll('a')].find(a=>a.getAttribute('href')===report);reportsLink?.setAttribute('aria-current','page');}matches.sort((a,b)=>b.href.length-a.href.length).slice(1).forEach(a=>a.removeAttribute('aria-current'));
  }
  function boot(){
-  const css=document.createElement('link');css.rel='stylesheet';css.href='/persistent-role-sidebar.css?v=96-dashboard-colors';document.head.appendChild(css);
+  const css=document.createElement('link');css.rel='stylesheet';css.href='/persistent-role-sidebar.css?v=992-back';document.head.appendChild(css);
   const aside=document.createElement('aside');aside.id='belmPersistentNav';aside.setAttribute('aria-label','Role menu');
   const brand=document.createElement('strong');brand.className='belm-persistent-brand';brand.textContent=settingsModule?'System Settings':(customer?'Customer':'BELM')+' · '+({admin:'Admin',workshop:'HOD - WORKSHOP',technician:'Technician',operator:'Machine Operator',procurement:'Procurement',store:'Store Keeper',finance:'Finance / Accounts',bank:'Bank Controller',registration:'Registration & Sales',system:'System Coordinator'}[role]);
   const nav=document.createElement('nav');nav.setAttribute('aria-label','Main menu');

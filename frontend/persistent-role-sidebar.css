@@ -3,7 +3,7 @@ body.belm-persistent-ready{--belm-rail-width:248px;padding-left:var(--belm-rail-
 body.belm-persistent-ready .belm-replaced-sidebar{display:none!important}
 body.belm-persistent-ready .belm-single-content{grid-template-columns:minmax(0,1fr)!important;padding-left:0!important;margin-left:0!important;min-width:0!important}
 body.belm-persistent-ready .belm-single-content>main,body.belm-persistent-ready .belm-single-content>.belm-main,body.belm-persistent-ready .belm-single-content>.main{margin-left:0!important;min-width:0!important;width:auto!important}
-body.belm-persistent-ready #belmContextBackV763{left:calc(var(--belm-rail-width) + 12px)}
+body.belm-persistent-ready #belmContextBackV763{left:calc(var(--belm-rail-width) + 16px);top:auto;bottom:16px}
 #belmPersistentNav{position:fixed!important;inset:0 auto 0 0!important;width:var(--belm-rail-width)!important;height:100dvh!important;max-height:100dvh!important;box-sizing:border-box!important;display:flex!important;flex-direction:column;gap:16px;padding:20px 12px;background:#0d2742;color:#edf5ff;border-right:1px solid #365471;z-index:2147483000;overflow-y:auto;overscroll-behavior:contain;font:500 14px/1.4 system-ui,sans-serif}
 #belmPersistentNav .belm-persistent-brand{padding:8px 10px;color:#ffdb39;line-height:1.5}
 #belmPersistentNav nav{display:flex;flex-direction:column;gap:5px;flex:1}
@@ -18,7 +18,7 @@ html[data-theme=light] #belmPersistentNav .belm-persistent-brand{color:#194b78}
 html[data-theme=light] #belmPersistentNav .belm-persistent-logout{color:#9c253d}
 @media(max-width:767px){
  body.belm-persistent-ready{padding-left:0!important;padding-top:54px!important}
- body.belm-persistent-ready #belmContextBackV763{left:110px;top:8px}
+ body.belm-persistent-ready #belmContextBackV763{left:10px;top:auto;bottom:10px}
  #belmPersistentNav{width:min(280px,85vw)!important;transform:translateX(-105%);padding-top:64px;visibility:hidden}
  body.belm-persistent-open #belmPersistentNav{transform:none;visibility:visible}
  body.belm-persistent-open{overflow:hidden!important}

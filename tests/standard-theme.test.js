@@ -16,3 +16,8 @@ test('V991 same header name on workshop pages',()=>{
     assert.match(fs.readFileSync(`frontend/${p}/index.html`,'utf8'),/BELM OPERATIONS PORTAL/,p);
   }
 });
+test('V992 Back button has one fixed place (bottom-left)',()=>{
+  const js=fs.readFileSync('frontend/navigation-context-v763.js','utf8');
+  assert.match(js,/\.belm-context-back-v763\{position:fixed;left:16px;bottom:16px/);
+  assert.match(fs.readFileSync('frontend/persistent-role-sidebar.css','utf8'),/#belmContextBackV763\{left:calc\(var\(--belm-rail-width\) \+ 16px\);top:auto;bottom:16px/);
+});

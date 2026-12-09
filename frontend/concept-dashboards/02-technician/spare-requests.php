@@ -7,7 +7,7 @@ header('Cache-Control: no-store, no-cache, must-revalidate');
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>BELM Technician Spare Request</title>
-<script src="/navigation-context-v763.js?v=936-session"></script>
+<script src="/navigation-context-v763.js?v=992-back"></script>
 <link rel="stylesheet" href="/theme-global.css?v=54">
 <script defer src="/theme-manager.js?v=54"></script>
 <script defer src="/language-preferences.js?v=54"></script>

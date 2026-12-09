@@ -108,7 +108,7 @@ header('Cache-Control: no-store, no-cache, must-revalidate');
     @media(max-width:760px){.customer-code-form{grid-template-columns:1fr}.customer-code-form button{min-height:46px}.technician-customer-card{margin-top:12px!important}.technician-customer-summary-v824{grid-template-columns:1fr!important;grid-template-areas:"head" "feed" "actions" "note"!important}.technician-customer-head{display:block!important;padding:24px 18px 14px!important}.technician-customer-contact{grid-template-columns:1fr!important}.technician-customer-controls{margin-top:14px!important}.technician-customer-feed{margin:0 18px 14px!important}.technician-customer-actions-v823{grid-template-columns:1fr!important;padding:0 18px 14px}.technician-customer-note{margin:0 18px 14px!important}.customer-machine-view-v824{padding:16px}.assigned-machine-grid,.tmr-grid{grid-template-columns:1fr!important}.machine-board-head{align-items:stretch;flex-direction:column}.machine-actions{grid-template-columns:1fr!important}.tmr-actions{grid-template-columns:1fr}.tmr-period{grid-template-columns:1fr 1fr}}
     @media(prefers-reduced-motion:reduce){.belm-nav__item.job-card-alert-blink{animation:none;background:#f6c51e;color:#14243a;box-shadow:0 0 0 2px rgba(246,197,30,.3)}}
   </style>
-<script src="/navigation-context-v763.js?v=936-session"></script>
+<script src="/navigation-context-v763.js?v=992-back"></script>
 <script src="/machine-card-photo-v760.js?v=81-machine-photo-upload" defer></script>
 <link rel="stylesheet" href="/theme-global.css?v=54">
 <script defer src="/theme-manager.js?v=54"></script>

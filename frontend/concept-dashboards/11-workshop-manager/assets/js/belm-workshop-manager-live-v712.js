@@ -32,7 +32,7 @@
     'job-cards.html':'/concept-dashboards/11-workshop-manager/job-cards.html',
     'machines.html':'/concept-dashboards/11-workshop-manager/machines.html',
     'technicians.html':'/concept-dashboards/11-workshop-manager/technicians.html',
-    'workshop-schedule.html':'/concept-dashboards/11-workshop-manager/#workshop-schedule',
+    'workshop-schedule.html':'/workshop-schedule/',
     // These two pages are now first-class Workshop Manager modules. Do not
     // redirect them back into the old generic Inventory/Reports destinations.
     'spare-requests.html':'/concept-dashboards/11-workshop-manager/spare-requests.html',

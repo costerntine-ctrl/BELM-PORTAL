@@ -223,6 +223,11 @@ if ($ctx['scope'] === 'CUSTOMER') {
     $isProc = mr_is($role, ['procurement', 'super admin']);
 }
 
+// The Technician asks; the HOD (Workshop Manager) approves. Only the Technician - and the Admin who can act in every step -
+// may start a request or send it for approval. A HOD never requests from the Store Keeper himself.
+$isAdminBypass = $ctx['scope'] === 'CUSTOMER' ? !empty($ctx['admin']) : $role === 'super admin';
+$canRequest = $isTech || $isAdminBypass;
+
 // ---------------------------------------------------------------- stock lookup
 if ($method === 'GET' && $action === 'stock') {
     $s = mr_stock_lookup($pdo, (string)($_GET['partNumber'] ?? ''), (string)($_GET['description'] ?? ''), $ctx['scope'], $ctx['customerId']);
@@ -251,13 +256,13 @@ if ($method === 'GET' && $action === 'list') {
     elseif ($scope === 'procurement') { if (!$isProc && !$isManager) json_error('Procurement only.', 403); $where[] = "r.status IN ('PROCUREMENT','APPROVED')"; }
     elseif ($scope === 'all') { if (!$isManager && !$isStore && !$isProc) $where[] = 'r.requested_by_id=' . $pdo->quote((string)$ctx['uid']); }
     $rows = mr_load($pdo, $where, $args);
-    $role_flags = ['technician' => $isTech, 'store' => $isStore, 'hod' => $isManager, 'procurement' => $isProc];
+    $role_flags = ['technician' => $isTech, 'store' => $isStore, 'hod' => $isManager, 'procurement' => $isProc, 'canRequest' => $canRequest];
     json_out(['requisitions' => $rows, 'roles' => $role_flags, 'side' => $ctx['scope'], 'bypass' => ['store' => $ctx['bypassStore'], 'procurement' => $ctx['bypassProcurement']]]);
 }
 
 // ---------------------------------------------------------------- create
 if ($method === 'POST' && $action === 'create') {
-    if (!$isTech && !$isManager) json_error('Only a Technician or the HOD can request spares, oil or fuel.', 403);
+    if (!$canRequest) json_error('Only the Technician requests spares, oil or fuel. The HOD approves the request.', 403);
     $b = body(); $machineId = trim((string)($b['machineId'] ?? ''));
     $m = mr_machine_access($pdo, $user, $role, $machineId);
     $items = is_array($b['items'] ?? null) ? $b['items'] : [];
@@ -337,7 +342,7 @@ if ($method === 'POST' && $action === 'store-check') {
 // ---------------------------------------------------------------- technician asks HOD
 if ($method === 'POST' && $action === 'request-approval') {
     $r = mr_get($pdo, $id);
-    if (!$isManager && !($isTech && (string)$r['requested_by_id'] === (string)$ctx['uid'])) json_error('Only the requesting Technician can ask for approval.', 403);
+    if (!$isAdminBypass && !($isTech && (string)$r['requested_by_id'] === (string)$ctx['uid'])) json_error('Only the requesting Technician can ask the HOD for approval.', 403);
     if (!in_array($r['status'], ['STORE_CHECKED', 'HOD_APPROVAL'], true) || empty($r['store_checked_at'])) json_error('The Store Keeper must check stock first.', 409);
     if (!empty($r['approval_requested_at'])) json_error('Approval was already requested.', 409);
     $b = body(); $sel = array_map('strval', (array)($b['itemIds'] ?? []));

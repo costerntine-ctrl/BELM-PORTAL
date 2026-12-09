@@ -22,3 +22,13 @@ test('V977: customer pages, sidebar entries and HOD - WORKSHOP name on both side
   assert.doesNotMatch(sb,/customer\?'Workshop Manager'/);assert.match(cm,/'label' => 'HOD - WORKSHOP'/);
   assert.match(cm,/'sparePartSelling' => false/);assert.match(cm,/'bankController' => false/);
 });
+
+test('V981: the HOD approves, he never requests - only Technician (and Admin) start a request',()=>{
+  const mp=fs.readFileSync('frontend/machine-profile/index.html','utf8');
+  assert.match(php,/\$canRequest = \$isTech \|\| \$isAdminBypass/);
+  assert.match(php,/if \(!\$canRequest\) json_error\('Only the Technician requests/);
+  assert.match(php,/if \(!\$isAdminBypass && !\(\$isTech/);                 // asking for approval: requesting Technician or Admin only
+  assert.match(php,/'canRequest' => \$canRequest/);
+  assert.match(ui,/if\(roles\.canRequest\)t\.unshift\(\['new'/);assert.match(ui,/tab=roles\.hod\?'hod':'mine'/);
+  assert.match(mp,/Machine Requests \(approve\)/);assert.match(mp,/workshop manager\|engineer/);
+});

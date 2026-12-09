@@ -56,7 +56,9 @@ document.querySelectorAll('.tab[data-t]').forEach(function(b){b.onclick=function
 document.getElementById('back').onclick=function(){var r=q.get('returnTo');if(r&&r.charAt(0)==='/'&&r.charAt(1)!=='/')location.href=r;else if(history.length>1)history.back();else location.href='/'};
 var checkHref=kind==='customer'?'/customer-checkup/':kind==='operator'?'/operator/':'/concept-dashboards/08-daily-checklist/?actor='+(kind==='admin'?'admin':'technician')+'&machine='+encodeURIComponent(id);
 document.getElementById('doCheck').href=checkHref;
-if(kind==='admin'||kind==='tech'){var rq=document.getElementById('reqSpare');rq.style.display='';rq.href='/machine-requests/?new=1&actor='+(kind==='tech'?'tech':'admin')+'&machine='+encodeURIComponent(id)+'&label='+encodeURIComponent(q.get('label')||'');}
+if(kind==='admin'||kind==='tech'){var rq=document.getElementById('reqSpare');rq.style.display='';rq.href='/machine-requests/?new=1&actor='+(kind==='tech'?'tech':'admin')+'&machine='+encodeURIComponent(id)+'&label='+encodeURIComponent(q.get('label')||'');
+  // The HOD does not request - he approves what the Technician asked for.
+  try{var au=JSON.parse(localStorage.getItem('belm_admin_user')||'null');if(kind==='admin'&&au&&/^(workshop manager|engineer)$/i.test(String(au.role||au.roleName||''))){rq.textContent='Machine Requests (approve)';rq.href='/machine-requests/?tab=hod&actor=admin&machine='+encodeURIComponent(id)}}catch(e){}}
 async function load(){
   if(!id){document.getElementById('title').textContent='No machine selected';return}
   var r=await fetch('/api/machine-profile?id='+encodeURIComponent(id),{cache:'no-store',headers:{Authorization:'Bearer '+token}});

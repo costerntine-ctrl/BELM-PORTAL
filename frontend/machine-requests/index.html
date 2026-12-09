@@ -51,7 +51,7 @@ function itemName(i){return '<b>'+esc(i.description)+'</b><br><small class="mute
 function timeline(r){return '<ul class="tl">'+(r.events||[]).map(function(e){return '<li><b>'+esc(e.action.replace(/_/g,' '))+'</b> &middot; '+esc(e.note||'')+'<br><small>'+esc(e.actorName)+(e.actorRole?' ('+esc(e.actorRole)+')':'')+' &middot; '+esc(fmt(e.createdAt))+'</small></li>'}).join('')+'</ul>'}
 
 /* ---------- tabs ---------- */
-function tabs(counts){var t=[['mine','My requests']];if(machineId||roles.technician||roles.hod)t.unshift(['new','+ New request']);
+function tabs(counts){var t=[['mine','My requests']];if(roles.canRequest)t.unshift(['new','+ New request']);
  if(roles.store)t.push(['store','Store Keeper']);if(roles.hod)t.push(['hod','HOD approval']);if(roles.procurement)t.push(['procurement','Procurement']);t.push(['report','Report']);
  $('tabs').innerHTML=t.map(function(x){var c=counts&&counts[x[0]];return '<button type="button" class="tab '+(tab===x[0]?'on':'')+'" data-t="'+x[0]+'">'+x[1]+(c?'<b>'+c+'</b>':'')+'</button>'}).join('')}
 $('tabs').addEventListener('click',function(e){var b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;show()}});
@@ -142,6 +142,6 @@ function show(){
   if(tab==='mine')viewMine(list);else if(tab==='store')viewStore(list);else if(tab==='hod')viewHod(list);else viewProc(list)})
  .catch(function(e){tabs();$('view').innerHTML='<div class="empty bad">'+esc(e.message)+'</div>'})}
 tab=QP.get('new')==='1'&&machineId?'new':(QP.get('tab')||'mine');
-load('mine').then(function(){show()}).catch(function(){show()});
+load('mine').then(function(){if(!roles.canRequest&&tab==='new')tab=roles.hod?'hod':'mine';if(!QP.get('tab')&&!roles.canRequest&&roles.hod)tab='hod';show()}).catch(function(){show()});
 })();
 </script></body></html>

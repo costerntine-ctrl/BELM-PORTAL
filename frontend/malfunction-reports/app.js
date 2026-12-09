@@ -38,7 +38,7 @@ function menu(){
   const ext=(label,href)=>'<a href="'+esc(href)+'">'+esc(label)+'</a>';
   const comm='/role-communications/?actor='+A,rep='/role-reports/?actor='+A,ana='/role-analysis/?actor='+A,prof='/my-profile/?actor='+A;
   const jobCtx=['jobs','job'].includes(view)||view==='create';
-  out.push('<div class="mf-brand">BELM PORTAL<small>'+(m?'Workshop Manager':'Technician')+'</small></div>');
+  out.push('<div class="mf-brand">BELM PORTAL<small>'+(m?'HOD - WORKSHOP':'Technician')+'</small></div>');
   out.push('<a class="mf-backlink" href="'+(view==='dashboard'?home:url('dashboard'))+'">← '+(view==='dashboard'?'Back':'Back to Dashboard')+'</a>');
   if(view==='create'&&m){
     out.push(link('Create Job Card',url('create'),'create'),link('Job Cards',url('jobs',{state:'all'}),'jobs-all'),
@@ -73,7 +73,7 @@ function portalSwitch(){const hasB=!!(g('belm_admin_token')||g('belm_tech_token'
 function alertCard(r){return '<div class="mf-card" style="border-color:var(--bad)"><b style="color:var(--bad)">⚠ Alert to Workshop Manager</b><div>Machine: <b>'+esc(r.fleetNumber||r.machineLabel)+'</b> · '+esc(r.machineLabel)+'</div><div>From: '+esc(r.reporterName)+'</div><div>Issue: '+esc(r.description)+(r.duplicateCount>1?' <span class="mf-pill">Reported '+r.duplicateCount+' times</span>':'')+'</div><div class="mf-mute">Time: '+esc(fmt(r.createdAt))+'</div>'+(me.manager?'<a class="mf-btn" href="'+url('create',{report:r.id})+'">Action Required: Create a Job Card</a>':'')+'</div>'}
 function workflowCard(){return '<section class="mf-card"><div class="mf-ph">Workflow – Job Card &amp; Maintenance Process</div><ol class="mf-steps">'+WORKFLOW.map(([a,b],i)=>'<li class="mf-step"><h3>'+(i+1)+'. '+esc(a)+'</h3><div class="mf-mute">'+esc(b)+'</div></li>').join('')+'</ol></section>'}
 function machineGrid(list){const f=$('flt')?$('flt').value:'';return list.filter(m=>!f||m.status===f).map(machineCard).join('')||'<p class="mf-mute">No machines for this filter.</p>'}
-V.dashboard=async()=>{title(me.manager?'Workshop Manager Dashboard':'Technician Dashboard');
+V.dashboard=async()=>{title(me.manager?'HOD - WORKSHOP Dashboard':'Technician Dashboard');
   const [d,tl]=await Promise.all([api('dashboard'),me.manager?api('technicians'):Promise.resolve({technicians:[]})]);
   const c=d.counts,st=(l,v)=>'<div class="mf-stat"><span>'+l+'</span><b>'+v+'</b></div>';
   const machinesCard='<section class="mf-card"><div class="mf-ph mf-row"><span>Machine Cards ('+d.machines.length+' Machines)</span><select id="flt" aria-label="Status filter" style="width:auto;min-height:36px"><option value="">All Status</option><option>Operational</option><option>Under Repair</option><option>In Maintenance</option></select></div><div class="mf-grid" id="mgrid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">'+(d.machines.length?machineGrid(d.machines):'<p class="mf-mute">No machine is assigned to you yet. Ask the Workshop Manager.</p>')+'</div></section>';
@@ -157,7 +157,7 @@ async function boot(){
     me={manager:!!jd.canManage,tech:!!jd.isTechnician};counts={};
     try{const c=await api('jobs?state=all');counts=c.counts||{}}catch(_){}
     counts.alerts=(jd.counts&&jd.counts.alerts)||0;
-    $('who').textContent=me.manager?'Workshop Manager':'Technician';
+    $('who').textContent=me.manager?'HOD - WORKSHOP':'Technician';
     menu();
     const fn=V[view]||V.dashboard;
     if(me.tech&&['create','technicians','assignments','machine-reports'].includes(view)){throw new Error('This page is for the Workshop Manager.')}

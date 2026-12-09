@@ -114,7 +114,7 @@
       process: ["Register & approve","Assign role","Run operations","Review reports","Audit & control"]
     },
     "workshop-manager": {
-      title: "Workshop Manager Dashboard", initials: "WM", eyebrow: "TECHNICAL DEPARTMENT", description: "Receive Job Cards, assign technicians and manage workshop inspection, repair, service and completion.", primary: "/concept-dashboards/11-workshop-manager/",
+      title: "HOD - WORKSHOP Dashboard", initials: "WM", eyebrow: "TECHNICAL DEPARTMENT", description: "Receive Job Cards, assign technicians and manage workshop inspection, repair, service and completion.", primary: "/concept-dashboards/11-workshop-manager/",
       menu: [item("Dashboard","home","#dashboard"),item("Job Cards","job","/concept-dashboards/11-workshop-manager/job-cards.html"),item("Machines","machine","/concept-dashboards/11-workshop-manager/machines.html"),item("Technicians","user","/concept-dashboards/11-workshop-manager/technicians.html"),item("Workshop Schedule","report","/workshop-schedule/"),item("Spare Requests","stock","/concept-dashboards/11-workshop-manager/spare-requests.html"),item("Service & Maintenance","tool","/concept-dashboards/11-workshop-manager/service-maintenance.html"),item("My Reports","report","/role-reports/"),item("Communication","message","/role-communications/")],
       process: ["Job opened","Inspection","Diagnosis","Repair","Testing & close"]
     },

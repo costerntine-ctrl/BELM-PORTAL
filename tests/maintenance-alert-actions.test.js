@@ -12,7 +12,7 @@ test('V978: assign button only for people who may assign (HOD/admin), never for 
 });
 test('V978: panel shows Unassigned/Overdue filters, age, work status, action buttons',()=>{
   for(const t of ["'unassigned','Unassigned'","'overdue','Overdue'","Work status: ","OVERDUE","r.actions"])assert.ok(js.includes(t),t);
-  assert.match(js,/u\.origin!==location\.origin/);assert.match(dp,/maintenance-alerts\.js\?v=979-alert-jobcard/);
+  assert.match(js,/u\.origin!==location\.origin/);assert.match(dp,/maintenance-alerts\.js\?v=980-alert-readonly/);
 });
 
 test('V979: alert opens Create Job Card (machine + fault prefilled) for HOD / Admin on both sides',()=>{
@@ -23,4 +23,13 @@ test('V979: alert opens Create Job Card (machine + fault prefilled) for HOD / Ad
   assert.match(php,/\$mf=\$belm\?'admin':'customer'/);
   assert.match(mf,/q\.get\('machine'\)/);assert.match(mf,/q\.get\('desc'\)/);
   assert.match(js,/x\.kind==='job'\?'primary'/);
+});
+
+test('V980: Technician and Machine Operator see alerts (information only) and can never assign / create Job Cards from them',()=>{
+  assert.match(php,/\$p\['type'\]==='operator'/);assert.match(php,/machine_operators o JOIN machines m/);          // own machine, validated like login
+  assert.match(php,/'machine operator','operator'\]/);assert.match(php,/'workshop_manager','technician','operator'\]/);
+  assert.match(php,/if\(\$operator\)\{\$act=\[\];\$url=null;\}/);                                                    // no buttons, no workspace link
+  assert.match(php,/'readOnly'=>!\$canAssign&&!\$canJob/);
+  assert.doesNotMatch(php,/\$canJob=in_array\(\$role,\[[^\]]*'technician'/);assert.doesNotMatch(php,/\$canAssign=in_array\(\$role,\[[^\]]*'(technician|operator)'/);
+  assert.match(js,/viewer\.readOnly/);assert.match(js,/Information only/);
 });

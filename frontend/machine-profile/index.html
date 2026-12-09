@@ -57,7 +57,7 @@ document.querySelectorAll('.tab[data-t]').forEach(function(b){b.onclick=function
 document.getElementById('back').onclick=function(){var r=q.get('returnTo');if(r&&r.charAt(0)==='/'&&r.charAt(1)!=='/')location.href=r;else if(history.length>1)history.back();else location.href='/'};
 var checkHref=kind==='customer'?'/customer-checkup/':kind==='operator'?'/operator/':'/concept-dashboards/08-daily-checklist/?actor='+(kind==='admin'?'admin':'technician')+'&machine='+encodeURIComponent(id);
 document.getElementById('doCheck').href=checkHref;
-document.getElementById('chkRep').onclick=function(){if(tab!=='checkup')show('checkup');var c=document.getElementById('chkHist'),open=c.classList.toggle('hid');this.textContent=open?'Check-up Report':'Hide Check-up Report';if(!open)c.scrollIntoView({behavior:'smooth',block:'start'})};
+document.getElementById('chkRep').onclick=function(){if(kind==='admin'||kind==='tech'){location.href='/machine-report-history/?machineId='+encodeURIComponent(id);return}if(tab!=='checkup')show('checkup');var c=document.getElementById('chkHist'),open=c.classList.toggle('hid');this.textContent=open?'Check-up Report':'Hide Check-up Report';if(!open)c.scrollIntoView({behavior:'smooth',block:'start'})};
 if(kind==='admin'||kind==='tech'){document.getElementById('chkFull').classList.remove('hid');document.getElementById('chkFullLink').href='/machine-report-history/?machineId='+encodeURIComponent(id)}
 if(kind==='admin'||kind==='tech'){var rq=document.getElementById('reqSpare');rq.style.display='';rq.href='/machine-requests/?new=1&actor='+(kind==='tech'?'tech':'admin')+'&machine='+encodeURIComponent(id)+'&label='+encodeURIComponent(q.get('label')||'');
   // The HOD does not request - he approves what the Technician asked for.

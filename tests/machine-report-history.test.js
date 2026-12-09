@@ -27,3 +27,7 @@ test('V996 action buttons sit in one top bar visible on every tab',()=>{
  const bar=mp.indexOf('class="actbar"');assert.ok(bar>0&&bar<mp.indexOf('id="p-details"'));
  assert.match(mp,/\.actbar\{display:flex;flex-wrap:nowrap/);
 });
+test('V997 Check-up Report opens full history directly for staff',()=>{
+ const mp=fs.readFileSync('frontend/machine-profile/index.html','utf8');
+ assert.match(mp,/chkRep'\)\.onclick=function\(\)\{if\(kind==='admin'\|\|kind==='tech'\)\{location\.href='\/machine-report-history/);
+});

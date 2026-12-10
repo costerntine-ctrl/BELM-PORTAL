@@ -1289,7 +1289,7 @@ if ($method === 'GET' && $action === 'pdf') {
 
     $lines = [
         strtoupper($machine['customer_name'] ?? 'BELM CUSTOMER') . ' - CHECKLIST REPORT',
-        'Service provided by: BELM General Tech Service Limited',
+        'Service by: BELM General Tech Service Ltd',
         'Template: ' . ($view['templateName'] ?: 'Checklist'),
         'Checklist No: ' . ($view['checklistNo'] ?? checklist_report_number($report)),
         'Machine: ' . trim(($machine['brand'] ?? '') . ' ' . ($machine['model'] ?? '')),
@@ -1331,9 +1331,9 @@ if ($method === 'GET' && $action === 'pdf') {
         $finding = $isAbnormal ? rtrim(trim((string)$answer['label']), ':?.') . ' ' . $plainValue : '';
         $head = sprintf('%d. %s', $itemNumber, trim((string)$answer['label']));
         $body = 'Result: ' . $resultText . ($statusText !== '' ? '   |   Status: ' . $statusText : '') . ($photo ? ' (see photo page below)' : '');
-        foreach (explode("\n", wordwrap($head . ' -  ' . $body, 92, "\n   ", true)) as $wrappedLine) $lines[] = $wrappedLine;
+        foreach (explode("\n", wordwrap($head . ' -  ' . $body, 78, "\n   ", true)) as $wrappedLine) $lines[] = $wrappedLine;
         if ($cleanNote !== '') {
-            foreach (explode("\n", wordwrap('      Issue: ' . $cleanNote, 92, "\n         ", true)) as $wrappedLine) $lines[] = $wrappedLine;
+            foreach (explode("\n", wordwrap('      Issue: ' . $cleanNote, 78, "\n         ", true)) as $wrappedLine) $lines[] = $wrappedLine;
         }
         if ($finding !== '') $lines[] = '      FINDING: ' . $finding;
     }

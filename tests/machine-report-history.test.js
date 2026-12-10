@@ -160,7 +160,7 @@ test('V1018 full checklist PDF shows Result and Status in words with the technic
 
 test('V1019 checklist PDF keeps the display photo as a small thumbnail on page 1', () => {
   const h = require('fs').readFileSync('backend/api/checklist_reports_helpers.php', 'utf8');
-  require('assert').match(h, /small readable thumbnail/); require('assert').match(h, /\/Th Do/); require('assert').match(h, /array_chunk\(\$lines, 54\)/);
+  require('assert').match(h, /small readable thumbnail/); require('assert').match(h, /\/Th Do/); require('assert').match(h, /array_chunk\(\$lines, \$perPage\)/);
 });
 
 test('V1020 View Report dialog is readable and card-based on phones', () => {
@@ -168,4 +168,9 @@ test('V1020 View Report dialog is readable and card-based on phones', () => {
   const js = fs.readFileSync('frontend/customers-manager/manager.js', 'utf8');
   const css = fs.readFileSync('frontend/customers-manager/fleet-maintenance.css', 'utf8');
   a.match(js, /rv-none/); a.match(js, /data-label="Result"/); a.match(css, /V1020 - View Report dialog/); a.match(css, /attr\(data-label\)/);
+});
+
+test('V1020b checklist PDF picks the biggest font that keeps one page', () => {
+  const h = require('fs').readFileSync('backend/api/checklist_reports_helpers.php', 'utf8');
+  require('assert').match(h, /\[13, 19\]/); require('assert').match(h, /\{\$fontSize\} Tf/);
 });

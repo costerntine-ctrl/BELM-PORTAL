@@ -37,7 +37,13 @@ function output_checklist_report_pdf(string $filename, array $lines, array $phot
     }
     $photos = array_values($photos);
     if ($thumb) $lines = array_values(array_filter($lines, static fn($l) => strpos((string)$l, 'Display photo: (see photo page below)') !== 0));
-    $pages = array_chunk($lines, 54);
+    // V1020: biggest readable font that still keeps the report on ONE page (12pt, then 11pt, else 10pt).
+    $fontSize = 10; $leading = 13; $perPage = 54;
+    foreach ([[13, 19], [12, 17], [11, 15.5]] as [$fs, $ld]) {
+        $cap = (int)floor(740 / $ld);
+        if (count($lines) <= $cap) { $fontSize = $fs; $leading = $ld; $perPage = $cap; break; }
+    }
+    $pages = array_chunk($lines, $perPage);
     if (!$pages) $pages = [['No data recorded.']];
 
     if ($watermarkOverride && !empty($watermarkOverride['data']) && !empty($watermarkOverride['size'])) {
@@ -93,7 +99,7 @@ function output_checklist_report_pdf(string $filename, array $lines, array $phot
                 $wmDrawWidth, $wmDrawHeight, $wmX, $wmY
             );
         }
-        $content .= "BT\n/F1 10 Tf\n50 790 Td\n13 TL\n";
+        $content .= "BT\n/F1 {$fontSize} Tf\n50 790 Td\n{$leading} TL\n";
         foreach ($pageLines as $line) {
             $content .= '(' . checklist_report_pdf_escape((string)$line) . ") Tj\nT*\n";
         }
@@ -102,7 +108,7 @@ function output_checklist_report_pdf(string $filename, array $lines, array $phot
         $xo = $watermarkObject !== null ? "/Wm {$watermarkObject} 0 R" : '';
         if ($thumb && $index === 0) {
             $tw = max(1, (int)$thumb['photo']['width']); $th = max(1, (int)$thumb['photo']['height']);
-            $sc = min(200 / $tw, 142 / $th, 1);
+            $sc = min(170 / $tw, 125 / $th, 1);
             $dw = $tw * $sc; $dh = $th * $sc;
             $dx = 545 - $dw; $dy = 796 - $dh;
             $content .= sprintf("q\n%.2F 0 0 %.2F %.2F %.2F cm\n/Th Do\nQ\n", $dw, $dh, $dx, $dy);

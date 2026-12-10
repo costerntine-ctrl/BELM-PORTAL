@@ -198,3 +198,11 @@ test('V1024 landing machine status shows machine photo left, text right, slides'
   a.match(fs.readFileSync('frontend/portal-v2/landing.js', 'utf8'), /machine-card-photo/);
   a.match(fs.readFileSync('frontend/portal-v2/landing.css', 'utf8'), /@keyframes alertSlide/);
 });
+
+test('V1025 technician registers service spares and recommends spares to the store keeper', () => {
+  const fs = require('fs'), a = require('assert');
+  const h = fs.readFileSync('frontend/machine-profile/index.html', 'utf8');
+  a.match(h, /id="spSave"/); a.match(h, /id="spPick"/); a.match(h, /recommend-spare/);
+  a.match(fs.readFileSync('backend/api/machine_profile.php', 'utf8'), /store_keeper/);
+  a.match(fs.readFileSync('backend/api/customers.php', 'utf8'), /\$techScoped/);
+});

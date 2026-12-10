@@ -2,7 +2,8 @@
 // GET /api/machine-profile?id=<machineId>
 // Full-page machine data: registration, today's live status, recent check-ups and reports.
 require_once __DIR__.'/../config/helpers.php';
-if ($_SERVER['REQUEST_METHOD'] !== 'GET') json_error('Method not allowed', 405);
+$isRecommend = $_SERVER['REQUEST_METHOD'] === 'POST' && ($_GET['action'] ?? '') === 'recommend-spare';
+if ($_SERVER['REQUEST_METHOD'] !== 'GET' && !$isRecommend) json_error('Method not allowed', 405);
 $p = current_token_payload(); if (!$p) json_error('Not authenticated', 401);
 $ids = [trim((string)($_GET['id'] ?? ''))];
 if ($ids[0] === '') json_error('Machine id required', 422);
@@ -31,6 +32,30 @@ $s->execute($args);
 $m = $s->fetch();
 if (!$m) json_error('Machine not found or not available for your account', 404);
 $id = $m['id'];
+
+// V1025: a technician recommends a spare for this machine to the Store Keeper (role message, saved + alerted).
+if ($isRecommend) {
+    if ($p['type'] !== 'staff' || strcasecmp((string)($u['roleName'] ?? ''), 'Technician') !== 0) json_error('Only a Technician can recommend a spare.', 403);
+    $b = body();
+    $name = trim((string)($b['spareName'] ?? ''));
+    $partNo = strtoupper(trim((string)($b['partNumber'] ?? '')));
+    $qty = trim((string)($b['quantity'] ?? ''));
+    $why = trim((string)($b['reason'] ?? ''));
+    if ($name === '') json_error('Write the spare name you recommend.', 422);
+    $label = trim(implode(' ', array_filter([(string)$m['brand'], (string)$m['model'], (string)($m['fleet_number'] ?? '')]))) ?: (string)($m['machine_type'] ?? 'Machine');
+    $text = 'Technician ' . ($u['name'] ?? '') . ' recommends a spare for the store.'
+        . "\nCustomer: " . $m['customer_name'] . "\nMachine: " . $label
+        . "\nSpare: " . mb_substr($name, 0, 200) . ($partNo !== '' ? "\nPart number: " . mb_substr($partNo, 0, 80) : '')
+        . ($qty !== '' ? "\nSuggested quantity: " . mb_substr($qty, 0, 40) : '')
+        . ($why !== '' ? "\nWhy: " . mb_substr($why, 0, 1000) : '');
+    belm_role_communication_insert(
+        (string)$m['customer_id'], 'BELM', 'staff:' . (string)($u['id'] ?? ''), (string)($u['name'] ?? 'Technician'), 'technician',
+        'BELM', 'store_keeper', 'SPARE RECOMMENDATION - ' . $name, $text, 'NORMAL',
+        'spare_recommendation', $id, $id, '/spare-parts-manager/?view=requests&module=inventory'
+    );
+    log_activity($u, 'created', 'spareRecommendation', $id, ['spareName' => $name, 'partNumber' => $partNo]);
+    json_out(['ok' => true, 'message' => 'Recommendation sent to the Store Keeper.']);
+}
 $tz = 'Africa/Dar_es_Salaam';
 $c = db()->prepare("SELECT id, overall_status, hour_meter_reading, filled_by, created_at,
     ((created_at AT TIME ZONE '$tz')::date = (NOW() AT TIME ZONE '$tz')::date) AS is_today

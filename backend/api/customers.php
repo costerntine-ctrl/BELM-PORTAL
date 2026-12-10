@@ -1423,7 +1423,6 @@ if ($method === 'POST' && $action === 'add-machine') {
 // template is only a seed/fallback; this machine-specific list wins at alert
 // time and is silently matched against BELM Spare Parts Inventory.
 if ($action === 'service-parts') {
-    require_page_access($user, 'customers');
     $machineId = trim((string)($_GET['machineId'] ?? ''));
     if ($machineId === '') json_error('Machine ID is required.');
     $machineStmt = db()->prepare(
@@ -1434,6 +1433,17 @@ if ($action === 'service-parts') {
     $machineStmt->execute([$machineId]);
     $serviceMachine = $machineStmt->fetch();
     if (!$serviceMachine) json_error('Machine not found.', 404);
+    // V1025: a Technician registers the service spares of the machines he works on (his customer / assignments).
+    $techScoped = false;
+    if (strcasecmp((string)($user['roleName'] ?? ''), 'Technician') === 0) {
+        $techScoped = trim((string)($user['assignedCustomerId'] ?? '')) !== '' && (string)$user['assignedCustomerId'] === (string)$serviceMachine['customer_id'];
+        if (!$techScoped) {
+            $asg = db()->prepare('SELECT 1 FROM machine_technician_assignments WHERE machine_id = ? AND technician_id = ? AND ended_at IS NULL LIMIT 1');
+            $asg->execute([$machineId, (string)($user['id'] ?? '')]);
+            $techScoped = (bool)$asg->fetchColumn();
+        }
+    }
+    if (!$techScoped) require_page_access($user, 'customers');
     $isCustomerManagedTechnician = (($user['roleName'] ?? '') === 'Technician' && !empty($user['isCustomerManaged']));
     if (!$isCustomerManagedTechnician) {
         require_belm_customer_privacy((string)$serviceMachine['customer_id'], 'storeAndParts', 'internal service-parts/store records', $machineId);

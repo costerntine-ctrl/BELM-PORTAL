@@ -28,6 +28,13 @@ textarea{width:100%;min-height:140px;padding:12px;border-radius:10px;border:1px 
 .repcard{display:grid;gap:4px;padding:16px;border:1px solid rgba(120,170,255,.35);border-radius:14px;background:rgba(20,90,200,.35);color:#fff;text-decoration:none}
 .repcard b{font-size:16px}.repcard span{font-size:12.5px;opacity:.85}
 .repcard:hover{background:rgba(30,110,230,.55)}
+
+.spform{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.spform label{display:grid;gap:5px;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#9fc4f5}
+.spform .wide{grid-column:1/-1}
+.spform input,.spform select,.spform textarea{padding:11px 12px;border-radius:10px;border:1px solid rgba(120,170,255,.4);background:rgba(5,25,60,.8);color:#fff;font:15px Inter,system-ui,sans-serif;text-transform:none;letter-spacing:0}
+.spform textarea{min-height:80px}.spform input,.spform select,.spform textarea{width:100%;min-width:0;box-sizing:border-box}
+.sprm{border:1px solid rgba(255,120,120,.6);background:transparent;color:#ff9a9a;border-radius:8px;padding:5px 10px;font-weight:800;cursor:pointer}
 </style>
 <link rel="stylesheet" href="/belm-logo-palette.css?v=925-brand">
 <script src="/operator-machine-select.js?v=912-op-machine-select"></script>
@@ -42,7 +49,29 @@ textarea{width:100%;min-height:140px;padding:12px;border-radius:10px;border:1px 
 <section id="p-reports" class="hid"><div class="card"><h2>Reports for this machine</h2><div class="repgrid" id="repGrid"></div></div></section>
 <section id="p-checkup" class="hid"><div class="card"><h2>Latest check-up</h2><div class="facts" id="lastchk"></div></div><div class="card" id="chkHist"><h2>Check-up history</h2><p id="chkFull" class="hid"><a class="btn" id="chkFullLink" href="#">Open full report history &amp; Extract</a></p><div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Condition</th><th>Hour meter</th><th>Checked by</th></tr></thead><tbody id="chkRows"></tbody></table></div></div></section>
 <section id="p-report" class="hid"><div class="card"><h2>Report a machine problem</h2><form id="rf"><textarea id="rd" maxlength="2000" required placeholder="Write the machine problem (e.g. engine oil is low)"></textarea><p><button class="btn red" type="submit">Send report</button></p><div class="msg" id="rmsg" role="status"></div></form><p class="muted">The Workshop Manager is alerted and creates a Job Card.</p></div><div class="card"><h2>Previous reports</h2><div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Problem</th><th>By</th><th>Status</th></tr></thead><tbody id="repRows"></tbody></table></div></div></section>
-<section id="p-parts" class="hid"><div class="card"><h2>Service parts</h2><p class="muted" id="partsKit"></p><div style="overflow-x:auto"><table><thead><tr><th>Part</th><th>Part No.</th><th>Qty</th><th>Interval (h)</th></tr></thead><tbody id="partsRows"></tbody></table></div></div></section>
+<section id="p-parts" class="hid">
+<div class="card" id="spReg"><h2>Register a service spare for this machine</h2>
+<p class="muted">Save a spare once. Next time just choose it from the list — no need to type it again.</p>
+<div class="spform">
+<label>Choose a saved spare<select id="spPick"><option value="">— Choose saved spare —</option></select></label>
+<label>Service interval<select id="spInt"><option value="250">Every 250 h</option><option value="500">Every 500 h</option><option value="1000">Every 1000 h</option><option value="2000">Every 2000 h</option></select></label>
+<label>Spare name<input id="spName" maxlength="200" placeholder="e.g. Engine oil filter"></label>
+<label>Part number<input id="spNo" maxlength="80" placeholder="e.g. 60000135"></label>
+<label>Quantity<input id="spQty" type="number" min="0.01" step="any" value="1"></label>
+<label>Unit<input id="spUnit" maxlength="20" value="PC"></label>
+</div>
+<p><button class="btn" id="spSave" type="button">Save spare for this machine</button> <span class="msg" id="spMsg" role="status"></span></p></div>
+<div class="card"><h2>Service parts saved for this machine</h2><div style="overflow-x:auto"><table><thead><tr><th>Part</th><th>Part No.</th><th>Qty</th><th>Interval (h)</th><th></th></tr></thead><tbody id="partsRows"></tbody></table></div><p class="muted" id="partsKit"></p></div>
+<div class="card hid" id="spRec"><h2>Recommend a spare to the Store Keeper</h2>
+<p class="muted">Suggest a better or missing spare so the Store Keeper can update the options.</p>
+<div class="spform">
+<label>Spare name<input id="rcName" maxlength="200" placeholder="Spare you recommend"></label>
+<label>Part number (optional)<input id="rcNo" maxlength="80"></label>
+<label>Suggested quantity<input id="rcQty" maxlength="40" placeholder="e.g. 2"></label>
+<label class="wide">Why do you recommend it?<textarea id="rcWhy" maxlength="1000" placeholder="Better quality, cheaper, always out of stock…"></textarea></label>
+</div>
+<p><button class="btn" id="rcSend" type="button">Send to Store Keeper</button> <span class="msg" id="rcMsg" role="status"></span></p></div>
+</section>
 <section id="p-job" class="hid"><div class="card"><h2>Job cards</h2><div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Job card</th><th>Problem</th><th>Status</th></tr></thead><tbody id="jobRows"></tbody></table></div><p><a class="btn" id="openJobs" href="#">Open Job Cards</a></p></div></section>
 </main>
 <script>
@@ -110,14 +139,46 @@ var jobHref=kind==='tech'?'/technician-job-cards/?machine='+encodeURIComponent(i
 document.getElementById('openJobs').href=jobHref;
 document.getElementById('manageLink').href='/customers-manager/?view=maintenance&machine='+encodeURIComponent(id);
 if(kind==='operator'){var jb=document.querySelector('.tab.job');if(jb)jb.classList.add('hid')}
+var spData={parts:[],templateParts:{},catalog:[]};
+function pv(p,a,b){return p[a]!=null?p[a]:p[b]}
+function spCall(method,body){return fetch('/api/customers/machines/'+encodeURIComponent(id)+'/service-parts',{method:method,cache:'no-store',headers:Object.assign({Authorization:'Bearer '+token},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().catch(function(){return null}).then(function(d){if(!r.ok)throw new Error((d&&d.error)||('Error '+r.status));return d})})}
+function spFill(){
+  var seen={},opts=['<option value="">— Choose saved spare —</option>'],all=[];
+  spData.parts.forEach(function(p){all.push({n:pv(p,'spareName','spare_name')||pv(p,'inventoryName','inventory_name'),no:p.partNumber||p.part_number,q:p.quantity,u:p.unit,i:pv(p,'serviceIntervalHours','service_interval_hours')})});
+  Object.keys(spData.templateParts||{}).forEach(function(k){(spData.templateParts[k]||[]).forEach(function(p){all.push({n:pv(p,'spareName','spare_name')||p.name,no:p.partNumber||p.part_number,q:p.quantity,u:p.unit,i:+k})})});
+  spData.catalog.forEach(function(p){all.push({n:p.name,no:p.partNumber||p.referenceNumber,q:1,u:'PC',i:''})});
+  all.forEach(function(x){var key=String(x.no||x.n).toLowerCase();if(!x.n||seen[key])return;seen[key]=1;opts.push('<option data-n="'+esc(x.n)+'" data-no="'+esc(x.no||'')+'" data-q="'+esc(x.q||1)+'" data-u="'+esc(x.u||'PC')+'" data-i="'+esc(x.i||'')+'">'+esc(x.n+(x.no?' — '+x.no:''))+'</option>')});
+  document.getElementById('spPick').innerHTML=opts.join('');
+}
 async function loadParts(){
   var box=document.getElementById('partsRows'),kit=document.getElementById('partsKit');
-  try{var r=await fetch('/api/customers/machines/'+encodeURIComponent(id)+'/service-parts',{cache:'no-store',headers:{Authorization:'Bearer '+token}});var d=await r.json().catch(function(){return null});
-    if(!r.ok)throw new Error((d&&d.error)||('Error '+r.status));
-    var list=Array.isArray(d)?d:(d.parts||[]);
-    box.innerHTML=list.length?list.map(function(p){return '<tr><td>'+esc(p.spare_name||p.inventory_name||'Part')+'</td><td>'+esc(p.part_number)+'</td><td>'+esc(p.quantity)+' '+esc(p.unit||'')+'</td><td>'+esc(p.service_interval_hours)+'</td></tr>'}).join(''):'<tr><td colspan="4" class="muted">No service parts recorded for this machine.</td></tr>';
-  }catch(e){box.innerHTML='<tr><td colspan="4" class="muted">'+esc(e.message)+'</td></tr>'}
+  try{var d=await spCall('GET');
+    spData.parts=Array.isArray(d)?d:(d.parts||[]);spData.templateParts=(d&&d.templateParts)||{};
+    box.innerHTML=spData.parts.length?spData.parts.map(function(p,ix){var n=pv(p,'spareName','spare_name')||pv(p,'inventoryName','inventory_name')||'Part';return '<tr><td>'+esc(n)+'</td><td>'+esc(p.partNumber||p.part_number)+'</td><td>'+esc(p.quantity)+' '+esc(p.unit||'')+'</td><td>'+esc(pv(p,'serviceIntervalHours','service_interval_hours'))+'</td><td><button class="sprm" data-rm="'+ix+'" type="button">Remove</button></td></tr>'}).join(''):'<tr><td colspan="5" class="muted">No service parts saved for this machine yet. Register the first one above.</td></tr>';
+    spFill();
+  }catch(e){box.innerHTML='<tr><td colspan="5" class="muted">'+esc(e.message)+'</td></tr>'}
 }
+async function spPut(interval,list){await spCall('PUT',{intervalHours:interval,parts:list.map(function(p){return{sparePartId:p.sparePartId||p.spare_part_id||null,spareName:pv(p,'spareName','spare_name'),partNumber:p.partNumber||p.part_number,quantity:p.quantity,unit:p.unit||'PC'}})})}
+document.getElementById('spPick').onchange=function(){var o=this.options[this.selectedIndex];if(!o||!o.value&&!o.dataset.n)return;document.getElementById('spName').value=o.dataset.n||'';document.getElementById('spNo').value=o.dataset.no||'';document.getElementById('spQty').value=o.dataset.q||1;document.getElementById('spUnit').value=o.dataset.u||'PC';if(o.dataset.i)document.getElementById('spInt').value=o.dataset.i};
+document.getElementById('spSave').onclick=async function(){
+  var m=document.getElementById('spMsg'),b=this,iv=+document.getElementById('spInt').value,nm=document.getElementById('spName').value.trim(),no=document.getElementById('spNo').value.trim().toUpperCase(),q=+document.getElementById('spQty').value,u=document.getElementById('spUnit').value.trim()||'PC';
+  if(!nm||!no||!(q>0)){m.style.color='#ff8a80';m.textContent='Write the spare name, part number and quantity.';return}
+  b.disabled=true;m.style.color='#9fd0ff';m.textContent='Saving…';
+  try{var keep=spData.parts.filter(function(p){return +pv(p,'serviceIntervalHours','service_interval_hours')===iv&&String(p.partNumber||p.part_number).toUpperCase()!==no});
+    keep.push({spareName:nm,partNumber:no,quantity:q,unit:u});await spPut(iv,keep);
+    m.style.color='#4be08a';m.textContent='Saved. You can now pick it from the list next time.';['spName','spNo'].forEach(function(x){document.getElementById(x).value=''});document.getElementById('spQty').value=1;document.getElementById('spPick').value='';await loadParts()}
+  catch(e){m.style.color='#ff8a80';m.textContent=e.message}b.disabled=false};
+document.getElementById('partsRows').addEventListener('click',async function(e){var r=e.target.closest('[data-rm]');if(!r)return;var p=spData.parts[+r.dataset.rm];if(!p||!confirm('Remove this spare from the machine service list?'))return;
+  var iv=+pv(p,'serviceIntervalHours','service_interval_hours');try{await spPut(iv,spData.parts.filter(function(x){return x!==p&&+pv(x,'serviceIntervalHours','service_interval_hours')===iv}));await loadParts()}catch(err){alert(err.message)}});
+var isTech=kind==='tech';try{var au2=JSON.parse(localStorage.getItem('belm_admin_user')||'null');if(kind==='admin'&&au2&&/^technician$/i.test(String(au2.role||au2.roleName||'')))isTech=true}catch(e){}
+if(isTech){document.getElementById('spRec').classList.remove('hid');
+  fetch('/api/spare-recommendations?action=catalog',{headers:{Authorization:'Bearer '+token}}).then(function(r){return r.ok?r.json():[]}).then(function(c){spData.catalog=Array.isArray(c)?c:[];spFill()}).catch(function(){});
+  document.getElementById('rcSend').onclick=async function(){var m=document.getElementById('rcMsg'),b=this,nm=document.getElementById('rcName').value.trim();if(!nm){m.style.color='#ff8a80';m.textContent='Write the spare name.';return}
+    b.disabled=true;m.style.color='#9fd0ff';m.textContent='Sending…';
+    try{var r=await fetch('/api/machine-profile?id='+encodeURIComponent(id)+'&action=recommend-spare',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({spareName:nm,partNumber:document.getElementById('rcNo').value,quantity:document.getElementById('rcQty').value,reason:document.getElementById('rcWhy').value})});
+      var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.error||'Could not send.');
+      m.style.color='#4be08a';m.textContent=d.message||'Sent.';['rcName','rcNo','rcQty','rcWhy'].forEach(function(x){document.getElementById(x).value=''})}
+    catch(err){m.style.color='#ff8a80';m.textContent=err.message}b.disabled=false}}
 if(staff)loadParts();
 show(['details','checkup','reports','report','parts','job'].indexOf(tab)>-1&&!(tab==='parts'&&!staff)?tab:'details');load();
 })();

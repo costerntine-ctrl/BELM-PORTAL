@@ -238,3 +238,12 @@ test('V1029 petty cash notifies admin/procurement, voucher + purchase report, ma
   const sb = fs.readFileSync('frontend/persistent-role-sidebar.js', 'utf8');
   assert.doesNotMatch(sb, /\['Machine Requests','\/machine-requests\/\?tab=hod'\]/);
 });
+
+test('V1029b machine requests hand off to the next role and show who has it now', () => {
+  const be = fs.readFileSync('backend/api/machine_requisitions.php', 'utf8');
+  assert.match(be, /function mr_handoff/);
+  for (const k of ['NEW MACHINE REQUEST', 'STOCK CHECKED', 'APPROVAL NEEDED', 'PLEASE PURCHASE', 'PURCHASED - READY TO ISSUE', 'ITEMS ISSUED']) assert.ok(be.includes(k), k);
+  const fe = fs.readFileSync('frontend/machine-requests/index.html', 'utf8');
+  assert.match(fe, /Now with: /);
+  assert.match(fe, /function viewAll/);
+});

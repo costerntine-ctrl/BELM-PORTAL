@@ -47,13 +47,16 @@ var SS={IN_STOCK:'IN STOCK',LOW:'LOW STOCK',OUT:'NOT IN STOCK',PENDING:'NOT CHEC
 var KIND={SPARE:'Spare',OIL:'Oil',FUEL:'Fuel'};
 var roles={},side='BELM',bypass={},machines=[],tab='mine',cache={},machineId=QP.get('machine')||'',machineLabel=QP.get('label')||'';
 function stockBadge(i){var st=i.liveStatus||'UNKNOWN';return '<span class="pill s-'+st+'">'+SS[st]+'</span>'+(i.liveBalance!=null?' <small class="muted">balance '+num(i.liveBalance)+' '+esc(i.unit)+'</small>':'')}
-function head(r){return '<div class="head"><div><b>'+esc(r.refNo)+' &middot; '+esc(r.machine)+(r.fleetNumber?' &middot; '+esc(r.fleetNumber):'')+'</b><small>'+esc(r.customerName)+' &middot; requested by '+esc(r.requestedByName)+' &middot; '+esc(fmt(r.createdAt))+'</small>'+(r.note?'<small>'+esc(r.note)+'</small>':'')+'</div><span class="pill p-'+r.status+'">'+esc(STATUS[r.status]||r.status)+'</span></div>'}
+function lastEv(r){var e=(r.events||[]).slice(-1)[0];return e?'Last: '+e.action.replace(/_/g,' ').toLowerCase()+' by '+(e.actorName||'')+(e.actorRole?' ('+e.actorRole+')':'')+(e.createdAt?' · '+fmt(e.createdAt):''):''}
+function nowWith(r){var m={STORE_CHECK:['Store Keeper','must check stock and confirm balances'],STORE_CHECKED:['Technician','must pick the items and ask the HOD for approval'],HOD_APPROVAL:['HOD (Workshop Manager)','must approve from store, send to Procurement or reject'],PROCUREMENT:['Procurement','must buy the items HOD sent (supplier, quantity, cost)'],APPROVED:['Store Keeper','must issue the approved / purchased items to the Technician'],COMPLETED:['Nobody','all items issued, cost recorded in the machine report']}[r.status];if(!m)return'';
+ return '<small style="margin-top:4px"><b>Now with: '+m[0]+'</b> &mdash; '+m[1]+'.</small><small class="muted">'+esc(lastEv(r))+'</small>'}
+function head(r){return '<div class="head"><div><b>'+esc(r.refNo)+' &middot; '+esc(r.machine)+(r.fleetNumber?' &middot; '+esc(r.fleetNumber):'')+'</b><small>'+esc(r.customerName)+' &middot; requested by '+esc(r.requestedByName)+' &middot; '+esc(fmt(r.createdAt))+'</small>'+(r.note?'<small>'+esc(r.note)+'</small>':'')+nowWith(r)+'</div><span class="pill p-'+r.status+'">'+esc(STATUS[r.status]||r.status)+'</span></div>'}
 function itemName(i){return '<b>'+esc(i.description)+'</b><br><small class="muted">'+KIND[i.kind]+(i.partNumber?' &middot; '+esc(i.partNumber):'')+' &middot; '+num(i.quantity)+' '+esc(i.unit)+'</small>'}
 function timeline(r){return '<ul class="tl">'+(r.events||[]).map(function(e){return '<li><b>'+esc(e.action.replace(/_/g,' '))+'</b> &middot; '+esc(e.note||'')+'<br><small>'+esc(e.actorName)+(e.actorRole?' ('+esc(e.actorRole)+')':'')+' &middot; '+esc(fmt(e.createdAt))+'</small></li>'}).join('')+'</ul>'}
 
 /* ---------- tabs ---------- */
 function tabs(counts){var t=[['mine','My requests']];if(roles.canRequest)t.unshift(['new','+ New request']);
- if(roles.store)t.push(['store','Store Keeper']);if(roles.hod)t.push(['hod','HOD approval']);if(roles.procurement)t.push(['procurement','Procurement']);t.push(['report','Report']);
+ if(roles.store)t.push(['store','Store Keeper']);if(roles.hod)t.push(['hod','HOD approval']);if(roles.procurement)t.push(['procurement','Procurement']);t.push(['all',(roles.store||roles.hod||roles.procurement)?'All requests (track)':'Track my requests']);t.push(['report','Report']);
  $('tabs').innerHTML=t.map(function(x){var c=counts&&counts[x[0]];return '<button type="button" class="tab '+(tab===x[0]?'on':'')+'" data-t="'+x[0]+'">'+x[1]+(c?'<b>'+c+'</b>':'')+'</button>'}).join('')}
 $('tabs').addEventListener('click',function(e){var b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;show()}});
 
@@ -84,6 +87,9 @@ function sendNew(btn){
  btn.disabled=true;msg('Sending...');
  post('action=create',{machineId:machineId,note:$('rnote').value,items:items}).then(function(d){tab='mine';return show().then(function(){msg('Request '+d.refNo+' sent to the Store Keeper.')})}).catch(function(e){msg(e.message,1);btn.disabled=false})}
 
+function viewAll(list){
+ $('view').innerHTML=list.length?list.map(function(r){return '<div class="card" data-r="'+r.id+'">'+head(r)+'<table><thead><tr><th>Item</th><th>Store stock</th><th>HOD</th><th>Procurement</th><th>Issued</th></tr></thead><tbody>'+r.items.map(function(i){
+  return '<tr><td>'+itemName(i)+'</td><td>'+stockBadge(i)+'</td><td>'+(i.hodDecision?esc(i.hodDecision.replace('PROCUREMENT','to Procurement').toLowerCase())+(i.hodBy?'<br><small class="muted">'+esc(i.hodBy)+'</small>':''):'<small class="muted">pending</small>')+'</td><td>'+(i.procurementStatus?esc(String(i.procurementStatus).toLowerCase())+(i.supplier?'<br><small class="muted">'+esc(i.supplier)+'</small>':''):'-')+'</td><td>'+(i.issuedAt?num(i.issuedQty)+' '+esc(i.unit):'-')+'</td></tr>'}).join('')+'</tbody></table><details open><summary class="muted">Process: who did what and why</summary>'+timeline(r)+'</details></div>'}).join(''):'<div class="empty">No requests to track.</div>'}
 /* ---------- lists ---------- */
 function load(scope){return api('action=list&scope='+scope+(machineId&&scope==='mine'?'&machineId='+encodeURIComponent(machineId):'')).then(function(d){roles=d.roles||roles;side=d.side||side;bypass=d.bypass||bypass;return d.requisitions||[]})}
 function viewMine(list){
@@ -142,7 +148,7 @@ function show(){
  var p=tab==='new'?((machineId||machines.length)?Promise.resolve([]):api('action=machines').then(function(d){machines=d.machines||[];return[]})):tab==='report'?Promise.resolve([]):load(tab==='mine'?'mine':tab);
  return p.then(function(list){tabs(counts);
   if(tab==='new')return viewNew();if(tab==='report')return viewReport();
-  if(tab==='mine')viewMine(list);else if(tab==='store')viewStore(list);else if(tab==='hod')viewHod(list);else viewProc(list)})
+  if(tab==='all')viewAll(list);else if(tab==='mine')viewMine(list);else if(tab==='store')viewStore(list);else if(tab==='hod')viewHod(list);else viewProc(list)})
  .catch(function(e){tabs();$('view').innerHTML='<div class="empty bad">'+esc(e.message)+'</div>'})}
 tab=QP.get('new')==='1'&&machineId?'new':(QP.get('tab')||'mine');
 load('mine').then(function(){if(!roles.canRequest&&tab==='new')tab=roles.hod?'hod':'mine';if(!QP.get('tab')&&!roles.canRequest&&roles.hod)tab='hod';show()}).catch(function(){show()});

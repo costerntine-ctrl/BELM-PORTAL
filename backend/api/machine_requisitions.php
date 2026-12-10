@@ -318,6 +318,8 @@ if ($method === 'POST' && $action === 'create') {
         $pdo->commit();
     } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); error_log('mr create: ' . $e->getMessage()); json_error('Request could not be saved.', 500); }
     mr_recompute_status($pdo, $reqId);
+    $rr = ['id' => $reqId, 'ref_no' => $ref, 'machine_id' => $machineId, 'customer_id' => $m['customer_id'], 'scope' => $ctx['scope'], 'requested_by_name' => mr_actor($user)];
+    mr_handoff($rr, [$ctx['bypassStore'] ? 'workshop_manager' : 'store_keeper'], 'NEW MACHINE REQUEST', mr_actor($user) . ' requested ' . count($clean) . " item(s).\n" . ($ctx['bypassStore'] ? 'Store role is off, so it comes to you for the next step.' : 'Why you: please check stock and confirm balances so the Technician can ask the HOD for approval.') . (trim((string)($b['note'] ?? '')) !== '' ? "\nNote: " . trim((string)$b['note']) : ''));
     json_out(['ok' => true, 'id' => $reqId, 'refNo' => $ref], 201);
 }
 
@@ -334,6 +336,22 @@ function mr_item(PDO $pdo, string $reqId, string $itemId): array {
     if (!$i) json_error('Item not found.', 404);
     return $i;
 }
+
+// V1029: hand-off messages so every role sees where a request moved, to whom and why (Role Communication inbox).
+function mr_handoff(array $r, array $toRoles, string $subject, string $message): void {
+    try {
+        $ctx = $GLOBALS['mr_ctx']; $role = $GLOBALS['mr_role']; $user = current_token_payload() ?: [];
+        $cust = $r['scope'] === 'CUSTOMER';
+        $tab = ['store_keeper' => 'store', 'workshop_manager' => 'hod', 'procurement' => 'procurement'];
+        $name = mr_actor($user);
+        foreach (array_unique($toRoles) as $to) {
+            $url = '/machine-requests/?' . ($cust ? 'actor=customer&' : '') . 'tab=' . ($tab[$to] ?? 'mine');
+            belm_role_communication_insert($cust ? (string)$r['customer_id'] : (string)($r['customer_id'] ?? ''), $cust ? 'CUSTOMER' : 'BELM', 'mr:' . (string)($ctx['uid'] ?? ''), $name,
+                str_replace(' ', '_', $role), $cust ? 'CUSTOMER' : 'BELM', $to, $subject . ' - ' . $r['ref_no'], $message, 'ATTENTION', 'machine_requisition', (string)$r['id'], (string)($r['machine_id'] ?? ''), $url);
+        }
+    } catch (Throwable $e) { error_log('mr_handoff: ' . $e->getMessage()); }
+}
+function mr_who(array $r): string { return $r['ref_no'] . ' (' . $r['requested_by_name'] . ')'; }
 
 // ---------------------------------------------------------------- store check
 if ($method === 'POST' && $action === 'store-check') {
@@ -354,6 +372,7 @@ if ($method === 'POST' && $action === 'store-check') {
     if ((int)$left->fetchColumn() > 0) json_error('Check every item (enter the balance for oil / fuel).', 422);
     $pdo->prepare('UPDATE machine_requisitions SET store_checked_by=?,store_checked_at=NOW() WHERE id=?')->execute([mr_actor($user), $id]);
     mr_event($pdo, $id, null, 'STORE_CHECK_DONE', 'Store Keeper confirmed stock and balances', $user, $role);
+    mr_handoff($r, ['technician'], 'STOCK CHECKED', mr_actor($user) . " confirmed stock and balances.\nNext: choose the items you need and press 'Request approval from HOD'.");
     json_out(['ok' => true, 'status' => mr_recompute_status($pdo, $id)]);
 }
 
@@ -370,6 +389,7 @@ if ($method === 'POST' && $action === 'request-approval') {
     foreach ($sel as $iid) { mr_item($pdo, $id, $iid); $pdo->prepare('UPDATE machine_requisition_items SET selected=1 WHERE id=?')->execute([$iid]); $n++; }
     $pdo->prepare('UPDATE machine_requisitions SET approval_requested_at=NOW(),approval_note=? WHERE id=?')->execute([trim((string)($b['note'] ?? '')) ?: null, $id]);
     mr_event($pdo, $id, null, 'APPROVAL_REQUESTED', $n . ' item(s) sent to HOD for approval' . (trim((string)($b['note'] ?? '')) !== '' ? ' - ' . trim((string)$b['note']) : ''), $user, $role);
+    mr_handoff($r, ['workshop_manager'], 'APPROVAL NEEDED', mr_who($r) . ' asks for approval of ' . $n . " item(s) after the Store check.\nWhy you: only the HOD can approve from store or send to Procurement." . (trim((string)($b['note'] ?? '')) !== '' ? "\nNote: " . trim((string)$b['note']) : ''));
     json_out(['ok' => true, 'status' => mr_recompute_status($pdo, $id)]);
 }
 
@@ -377,7 +397,7 @@ if ($method === 'POST' && $action === 'request-approval') {
 if ($method === 'POST' && $action === 'decide') {
     if (!$isManager) json_error('Only the HOD (Workshop Manager) can approve.', 403);
     $r = mr_get($pdo, $id); if (empty($r['approval_requested_at'])) json_error('No approval was requested.', 409);
-    $b = body();
+    $b = body(); $hodApp = []; $hodProc = []; $hodRej = [];
     foreach ((array)($b['decisions'] ?? []) as $d) {
         $i = mr_item($pdo, $id, (string)($d['itemId'] ?? ''));
         if ((int)$i['selected'] !== 1) json_error('This item was not selected for approval.', 409);
@@ -390,15 +410,19 @@ if ($method === 'POST' && $action === 'decide') {
         }
         $pdo->prepare('UPDATE machine_requisition_items SET hod_decision=?,hod_note=?,hod_by=?,hod_at=NOW(),procurement_status=? WHERE id=?')
             ->execute([$dec, $note ?: null, mr_actor($user), $dec === 'PROCUREMENT' ? 'REQUESTED' : null, $i['id']]);
+        if ($dec === 'APPROVE') $hodApp[] = $i['description']; elseif ($dec === 'PROCUREMENT') $hodProc[] = $i['description']; else $hodRej[] = $i['description'] . ($note !== '' ? ' (' . $note . ')' : '');
         mr_event($pdo, $id, $i['id'], $dec === 'APPROVE' ? 'HOD_APPROVED' : ($dec === 'PROCUREMENT' ? 'SENT_TO_PROCUREMENT' : 'HOD_REJECTED'), $i['description'] . ' x ' . $i['quantity'] . ' ' . $i['unit'] . ($note !== '' ? ' - ' . $note : ''), $user, $role);
     }
+    if ($hodApp) mr_handoff($r, ['store_keeper'], 'APPROVED - ISSUE FROM STORE', 'HOD approved: ' . implode(', ', $hodApp) . ".\nNext: issue the approved items to " . $r['requested_by_name'] . '.');
+    if ($hodProc) mr_handoff($r, ['procurement'], 'PLEASE PURCHASE', 'HOD sent to Procurement: ' . implode(', ', $hodProc) . ".\nWhy: not enough in store. Next: buy and enter supplier, quantity and cost.");
+    mr_handoff($r, ['technician'], 'HOD DECISION', 'Approved: ' . ($hodApp ? implode(', ', $hodApp) : 'none') . '. Sent to Procurement: ' . ($hodProc ? implode(', ', $hodProc) : 'none') . '. Rejected: ' . ($hodRej ? implode(', ', $hodRej) : 'none') . '.');
     json_out(['ok' => true, 'status' => mr_recompute_status($pdo, $id)]);
 }
 
 // ---------------------------------------------------------------- procurement purchase
 if ($method === 'POST' && $action === 'purchase') {
     if (!$isProc) json_error('Procurement only.', 403);
-    mr_get($pdo, $id); $b = body();
+    $r = mr_get($pdo, $id); $b = body(); $bought = [];
     foreach ((array)($b['items'] ?? []) as $x) {
         $i = mr_item($pdo, $id, (string)($x['itemId'] ?? ''));
         if (!in_array($i['hod_decision'], ['PROCUREMENT', 'APPROVE'], true)) json_error('This item has no HOD decision yet.', 409);
@@ -410,7 +434,9 @@ if ($method === 'POST' && $action === 'purchase') {
         $pdo->prepare("UPDATE machine_requisition_items SET procurement_status=?,supplier=?,purchase_qty=?,purchase_total=?,unit_cost=?,purchased_by=?,purchased_at=NOW() WHERE id=?")
             ->execute([$isBuy ? 'PURCHASED' : 'PRICED', trim((string)($x['supplier'] ?? '')) ?: null, $qty, $total, $unitCost, mr_actor($user), $i['id']]);
         mr_event($pdo, $id, $i['id'], $isBuy ? 'PURCHASED' : 'PRICED', $i['description'] . ($isBuy ? ': bought ' : ': store stock price - purchased ') . $qty . ' ' . $i['unit'] . ' for TZS ' . number_format($total, 0) . ' (TZS ' . number_format($unitCost, 2) . ' per ' . $i['unit'] . ')' . (trim((string)($x['supplier'] ?? '')) !== '' ? ' from ' . trim((string)$x['supplier']) : ''), $user, $role);
+        $bought[] = $i['description'] . ' x ' . $qty . ' ' . $i['unit'] . ' (TZS ' . number_format($total, 0) . ')';
     }
+    if ($bought) mr_handoff($r, ['store_keeper', 'workshop_manager', 'technician'], 'PURCHASED - READY TO ISSUE', 'Procurement completed: ' . implode('; ', $bought) . ".\nNext: Store Keeper issues to " . $r['requested_by_name'] . '.');
     json_out(['ok' => true, 'status' => mr_recompute_status($pdo, $id)]);
 }
 
@@ -418,7 +444,7 @@ if ($method === 'POST' && $action === 'purchase') {
 if ($method === 'POST' && $action === 'issue') {
     if (!$isStore) json_error('Store Keeper only.', 403);
     $r = mr_get($pdo, $id); $b = body();
-    $m = $pdo->prepare('SELECT customer_id FROM machines WHERE id=?'); $m->execute([$r['machine_id']]); $custId = (string)$m->fetchColumn();
+    $m = $pdo->prepare('SELECT customer_id FROM machines WHERE id=?'); $m->execute([$r['machine_id']]); $custId = (string)$m->fetchColumn(); $issuedNow = [];
     foreach ((array)($b['items'] ?? []) as $x) {
         $i = mr_item($pdo, $id, (string)($x['itemId'] ?? ''));
         if ($i['issued_at'] !== null) json_error($i['description'] . ' was already issued.', 409);
@@ -459,9 +485,11 @@ if ($method === 'POST' && $action === 'issue') {
             $pdo->prepare('UPDATE machine_requisition_items SET issued_qty=?,issued_cost=?,cost_source=?,issued_by=?,issued_at=NOW(),usage_log_id=? WHERE id=?')
                 ->execute([$qty, $cost, $source, mr_actor($user), $logId, $i['id']]);
             mr_event($pdo, $id, $i['id'], 'ISSUED', $i['description'] . ': issued ' . $qty . ' ' . $i['unit'] . ' to ' . $r['requested_by_name'] . ' - cost TZS ' . number_format($cost, 0) . ($source === 'UNKNOWN' ? ' (no price recorded)' : ''), $user, $role);
+            $issuedNow[] = $i['description'] . ' x ' . $qty . ' ' . $i['unit'];
             $pdo->commit();
         } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); error_log('mr issue: ' . $e->getMessage()); json_error('Issue could not be saved.', 500); }
     }
+    if ($issuedNow) mr_handoff($r, ['technician', 'workshop_manager'], 'ITEMS ISSUED', mr_actor(current_token_payload() ?: []) . ' issued: ' . implode('; ', $issuedNow) . ' to ' . $r['requested_by_name'] . ".\nCost is recorded in the machine report.");
     json_out(['ok' => true, 'status' => mr_recompute_status($pdo, $id)]);
 }
 

@@ -60,6 +60,11 @@ foreach ($machines as $m) {
     $s = db()->prepare("SELECT id, job_card_no, status, technician_name, technician_id FROM digital_job_cards WHERE machine_id=? AND status NOT IN ('COMPLETED','CANCELLED') ORDER BY created_at DESC LIMIT 1");
     $s->execute([$id]);
     $jc = $s->fetch();
+    // V1027: a machine with no problem must not appear: only service-coming-up (not yet due) and no open job card = hidden.
+    $hasProblem = false;
+    foreach ($items as $it) { if (($it['kind'] ?? '') !== 'service') { $hasProblem = true; break; } }
+    if (!$hasProblem && $service && (float)$service['hoursRemaining'] <= 0) $hasProblem = true;
+    if (!$hasProblem && !$jc) continue;
     $job = $jc ? ['id' => $jc['id'], 'jobCardNo' => $jc['job_card_no'], 'status' => $jc['status'], 'technicianName' => trim((string)($jc['technician_name'] ?? '')) ?: null, 'hasTechnician' => trim((string)($jc['technician_name'] ?? '')) !== '' || trim((string)($jc['technician_id'] ?? '')) !== ''] : null;
 
     $cards[] = [

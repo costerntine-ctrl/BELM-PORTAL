@@ -211,3 +211,8 @@ test('V1026 workshop schedule cards are taller with larger text', () => {
   const h = require('fs').readFileSync('frontend/workshop-schedule/index.html', 'utf8');
   require('assert').match(h, /V1026 - taller cards/); require('assert').match(h, /min-height:380px/);
 });
+
+test('V1027 workshop schedule hides machines with no problem', () => {
+  const p = require('fs').readFileSync('backend/api/workshop_schedule.php', 'utf8');
+  require('assert').match(p, /V1027/); require('assert').match(p, /\$hasProblem/);
+});

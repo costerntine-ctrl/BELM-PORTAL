@@ -115,3 +115,7 @@ test('V1011 spare request view is a summary with progress steps', () => {
   const js = require('fs').readFileSync('frontend/workshop-requests/app.js', 'utf8');
   require('assert').match(js, /SPARE REQUEST SUMMARY/); require('assert').match(js, /wv-steps/); require('assert').match(js, /wvPrint/);
 });
+
+test('V1012 machine card Report tab is labelled Report It', () => {
+  require('assert').match(require('fs').readFileSync('frontend/machine-profile/index.html', 'utf8'), /data-t="report" type="button">Report It</);
+});

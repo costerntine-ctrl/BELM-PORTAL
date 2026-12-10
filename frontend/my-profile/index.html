@@ -23,6 +23,26 @@
     html[data-theme="dark"] .status{background:#0d3a28;color:#94efbc;border-color:#28724d}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:16px}.field{padding:13px;border:1px solid var(--line);border-radius:11px;background:color-mix(in srgb,var(--panel) 92%,var(--bg))}.field span{display:block;color:var(--muted);font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:.05em}.field b{display:block;margin-top:5px;font-size:13px;overflow-wrap:anywhere}
     .sub{margin-top:16px;padding:15px;border:1px solid var(--line);border-radius:13px}.sub>small{color:#118255;font-size:9px;font-weight:950;letter-spacing:.08em}.sub h3{margin:5px 0 10px}.sub-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.sub-grid div{padding:10px;border:1px solid var(--line);border-radius:9px}.sub-grid span{display:block;color:var(--muted);font-size:8px;font-weight:900;text-transform:uppercase}.sub-grid b{display:block;margin-top:4px;font-size:11px;overflow-wrap:anywhere}.note{margin-top:14px;padding:12px 13px;border-left:4px solid var(--blue);background:color-mix(in srgb,var(--panel) 85%,var(--blue) 15%);color:var(--muted);font-size:11px;line-height:1.5}.error,.loading{margin-top:15px;padding:18px;border:1px solid var(--line);border-radius:13px;background:var(--panel);color:var(--muted)}
     @media(max-width:680px){.hero,.identity{flex-direction:column}.grid,.sub-grid{grid-template-columns:1fr}.sync{white-space:normal}.hero h1{font-size:24px}}
+
+    /* V1010: clearer, brighter registration page */
+    html[data-theme] body,html[data-theme] .shell{background:transparent}
+    html[data-theme] .hero{display:flex;align-items:center;gap:18px;padding:22px 24px;border:0;border-radius:18px;background:linear-gradient(135deg,#0a2a63,#1456b8)!important;border-bottom:4px solid #ffe400;box-shadow:0 12px 30px rgba(4,28,52,.35)}
+    html[data-theme] .hero .who{flex:1;min-width:0}html[data-theme] .hero small{color:#ffe400!important;letter-spacing:.14em}
+    html[data-theme] .hero h1{margin:6px 0 10px;font-size:30px;color:#fff!important;text-shadow:none}
+    .av{width:72px;height:72px;border-radius:50%;background:#ffe400;color:#0a2a63;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;flex:none;box-shadow:0 0 0 4px rgba(255,255,255,.25)}
+    .hero .chip{display:inline-block;margin-right:8px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;font-size:12px;font-weight:800}.hero .chip.alt{background:rgba(255,228,0,.2);color:#ffe400}
+    html[data-theme] .hero .status{display:inline-block;padding:5px 12px;border-radius:999px;background:#17a354!important;color:#fff!important;border:0;font-size:12px;font-weight:900}
+    html[data-theme] .hero .sync{color:#fff;border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.1);align-self:flex-start}
+    html[data-theme] .card{background:#0e2a52!important;border:1px solid #2f5fa8;box-shadow:0 10px 26px rgba(0,0,0,.28)}
+    html[data-theme="light"] .card{background:#fff!important;border-color:#cfe0f5}
+    .gt{margin:6px 0 10px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#ffe400}html[data-theme="light"] .gt{color:#0a2a63}.gt:not(:first-child){margin-top:22px}
+    html[data-theme] .field{display:flex;align-items:center;gap:12px;padding:14px 16px;border:1px solid #2f5fa8;border-left:4px solid #ffe400;border-radius:12px;background:rgba(255,255,255,.06)!important}
+    html[data-theme="light"] .field{background:#f3f7fd!important;border-color:#cfe0f5}
+    .field i{font-style:normal;width:38px;height:38px;border-radius:10px;background:rgba(255,228,0,.16);display:flex;align-items:center;justify-content:center;font-size:17px;flex:none}
+    html[data-theme] .field span{color:#ffe400!important;font-size:10px;letter-spacing:.08em}html[data-theme="light"] .field span{color:#0a2a63!important}
+    html[data-theme] .field b{color:#fff!important;font-size:15px;margin-top:3px}html[data-theme="light"] .field b{color:#111!important}
+    html[data-theme] .note{border-left-color:#ffe400;background:rgba(255,228,0,.1)!important;color:#e8f0fb!important;border-radius:0 10px 10px 0}html[data-theme="light"] .note{color:#333!important}
+    @media(max-width:680px){html[data-theme] .hero{flex-direction:column;align-items:flex-start}}
   </style>
 <script defer src="/language-preferences.js?v=927-lang"></script>
 <script defer src="/belm-i18n.js?v=927-lang"></script>
@@ -55,7 +75,7 @@
     return ({'Super Admin':'/concept-dashboards/01-admin-home/','Workshop Manager':'/concept-dashboards/11-workshop-manager/','Engineer':'/concept-dashboards/11-workshop-manager/','Technician':'/concept-dashboards/02-technician/','Procurement':'/concept-dashboards/03-procurement/','Store Keeper':'/concept-dashboards/06-storekeeper/','Registration & Sales':'/concept-dashboards/04-customer-registration/','Finance / Accounts':'/concept-dashboards/09-finance-accounts/','Bank Controller':'/bank-controller/','System Coordinator':'/settings-manager/'})[role]||'/portal-v2/';
   }
   document.getElementById('back').href=home();
-  const field=(label,value)=>'<div class="field"><span>'+esc(label)+'</span><b>'+esc(value||'Not recorded')+'</b></div>';
+  const field=(label,value,ic)=>'<div class="field"><i>'+(ic||'')+'</i><div><span>'+esc(label)+'</span><b>'+esc(value||'Not recorded')+'</b></div></div>';
   const subfield=(label,value)=>'<div><span>'+esc(label)+'</span><b>'+esc(value||'Not recorded')+'</b></div>';
   async function load(){
     if(!token){location.replace('/login');return}
@@ -65,9 +85,10 @@
       if(!r.ok)throw new Error(d.error||'Could not load registration information.');
       const p=d.profile||{},company=p.company||null,customer=p.assignedCustomer||null,machine=p.machine||null;
       root.className='';
-      root.innerHTML='<section class="hero"><div><small>MY PROFILE · READ ONLY</small><h1>Registration Information</h1><p>This page reads your current registered user/account record. It is not a second profile form.</p></div><span class="sync">LIVE REGISTRATION SYNC</span></section>'+
-        '<section class="card"><div class="identity"><div><h2>'+esc(p.name||'User')+'</h2><p>'+esc(p.role||'User')+' · '+esc(p.accountType||'Account')+'</p></div><span class="status">'+esc(p.status||'Active')+'</span></div>'+
-        '<div class="grid">'+field('Full Name',p.name)+field('Email',p.email)+field('Phone / Contact',p.phone)+field('Role',p.role)+field('Account Type',p.accountType)+field('Company',p.companyName)+field('Registered',fmt(p.registeredAt))+field('Account Status',p.status)+'</div>'+
+      const ini=String(p.name||'U').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'U';
+      root.innerHTML='<section class="hero"><div class="av">'+esc(ini)+'</div><div class="who"><small>MY PROFILE · READ ONLY</small><h1>'+esc(p.name||'User')+'</h1><p><span class="chip">'+esc(p.role||'User')+'</span><span class="chip alt">'+esc(p.accountType||'Account')+'</span><span class="status">● '+esc(p.status||'Active')+'</span></p></div><span class="sync">LIVE REGISTRATION SYNC</span></section>'+
+        '<section class="card"><h2 class="gt">Contact</h2><div class="grid">'+field('Email',p.email,'✉')+field('Phone / Contact',p.phone,'☎')+'</div>'+
+        '<h2 class="gt">Account</h2><div class="grid">'+field('Role',p.role,'👤')+field('Account Type',p.accountType,'🏷')+field('Company',p.companyName,'🏢')+field('Registered',fmt(p.registeredAt),'📅')+field('Account Status',p.status,'✔')+'</div>'+
         (company?'<section class="sub"><small>COMPANY REGISTRATION</small><h3>'+esc(company.name||p.companyName||'Company')+'</h3><div class="sub-grid">'+subfield('Email',company.email)+subfield('Phone',company.phone)+subfield('Address',company.address)+(company.tin!==undefined?subfield('TIN',company.tin):'')+(company.vrn!==undefined?subfield('VRN',company.vrn):'')+'</div></section>':'')+
         (customer?'<section class="sub"><small>ASSIGNED CUSTOMER</small><h3>'+esc(customer.name||'Customer')+'</h3><div class="sub-grid">'+subfield('Email',customer.email)+subfield('Phone',customer.phone)+subfield('Address',customer.address)+'</div></section>':'')+
         (machine?'<section class="sub"><small>REGISTERED MACHINE ASSIGNMENT</small><h3>'+esc(machine.label||'Machine')+'</h3><div class="sub-grid">'+subfield('Fleet No.',machine.fleetNumber)+subfield('Serial No.',machine.serialNumber)+'</div></section>':'')+

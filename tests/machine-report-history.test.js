@@ -105,3 +105,8 @@ test('V1009 spare requests: View with Approved/Denied for HOD, alerts to technic
   assert.match(php, /action==='decision'/); assert.match(php, /wmr_notify/); assert.match(php, /'store_keeper'/);
   assert.match(php, /Waiting for HOD approval/);
 });
+
+test('V1010 My Profile registration page redesigned', () => {
+  const h = require('fs').readFileSync('frontend/my-profile/index.html', 'utf8');
+  require('assert').match(h, /class="av"/); require('assert').match(h, /class="gt">Contact/);
+});

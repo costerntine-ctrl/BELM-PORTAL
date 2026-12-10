@@ -119,3 +119,8 @@ test('V1011 spare request view is a summary with progress steps', () => {
 test('V1012 machine card Report tab is labelled Report It', () => {
   require('assert').match(require('fs').readFileSync('frontend/machine-profile/index.html', 'utf8'), /data-t="report" type="button">Report It</);
 });
+
+test('V1013 daily checklist has a Back button in the top bar', () => {
+  const h = require('fs').readFileSync('frontend/concept-dashboards/08-daily-checklist/index.html', 'utf8');
+  require('assert').match(h, /id="belmBackBtn"/); require('assert').match(h, /returnTo/);
+});

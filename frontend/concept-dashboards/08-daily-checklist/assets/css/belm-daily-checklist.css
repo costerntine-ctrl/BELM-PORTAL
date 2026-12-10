@@ -343,3 +343,5 @@ body.belm-admin.belm-light .belm-nav__item:hover { background: rgba(10, 30, 55, 
 .belm-check-item:has(select.status-normal) .belm-check-item__label { color: #7dffb0; }
 .belm-check-item:has(select.status-attention) .belm-check-item__label { color: #ffd54a; }
 .belm-check-item:has(select.status-unsafe) .belm-check-item__label { color: #ff9c92; }
+
+.belm-topbar__back{border:2px solid #ffe400;background:#0a2a63;color:#fff;border-radius:10px;padding:8px 14px;font-weight:900;font-size:13px;cursor:pointer;white-space:nowrap}.belm-topbar__back:hover{background:#ffe400;color:#0a2a63}

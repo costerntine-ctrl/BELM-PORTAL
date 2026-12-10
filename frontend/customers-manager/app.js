@@ -110,7 +110,7 @@
           <label id="machineReportMonthField" class="hidden">Month<input id="machineReportMonth" type="month"></label>
           <label id="machineReportYearField" class="hidden">Year<input id="machineReportYear" type="number" min="2000" max="2100" step="1" placeholder="2026"></label>
           <button id="machineReportApplyFilter" type="button">View Reports</button>
-          <button id="machineReportDownloadButton" class="primary" type="button">Download Report</button>
+          <button id="machineReportDownloadButton" class="primary" type="button" title="Machine condition summary for the period you chose (month, year or all time) with a message about the machine condition">Download Report</button>
         </div>
         <p id="machineReportPeriodLabel" class="machine-report-period-label">Showing all saved reports.</p>
         <div id="reportsList" class="reports-list report-center-list"></div>

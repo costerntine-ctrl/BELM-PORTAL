@@ -158,3 +158,11 @@
 .fleet-activity.op-ATTENTION,.fleet-customer-card .fleet-activity.op-ATTENTION{background:#ffd400!important;color:#3a2e00!important;border:1px solid #e6bd00!important;font-weight:900}
 /* V1000 Company / Location labels */
 .fleet-customer-card .fleet-lbl{font-size:.62em;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.75;margin-right:4px}
+
+/* V1014: report filter row - normal-sized buttons, big blue Download Report (summary), month/year filters */
+#reportsDialog .machine-report-filter{display:flex!important;flex-wrap:wrap;align-items:flex-end;gap:10px}
+#reportsDialog .machine-report-filter label{flex:0 1 240px;min-width:150px}
+#reportsDialog .machine-report-filter label.hidden{display:none!important}
+#reportsDialog .machine-report-filter button{flex:0 0 auto;width:auto!important;min-height:40px;padding:9px 18px;font-size:13px}
+#reportsDialog #machineReportApplyFilter{background:#0a2a63!important;color:#fff!important;border:2px solid #ffe400!important;border-radius:9px}
+#reportsDialog #machineReportDownloadButton{background:#1769d6!important;color:#fff!important;border:0!important;border-radius:9px;font-size:14px;padding:10px 24px}

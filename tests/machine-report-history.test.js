@@ -124,3 +124,12 @@ test('V1013 daily checklist has a Back button in the top bar', () => {
   const h = require('fs').readFileSync('frontend/concept-dashboards/08-daily-checklist/index.html', 'utf8');
   require('assert').match(h, /id="belmBackBtn"/); require('assert').match(h, /returnTo/);
 });
+
+test('V1014 blue Download Report = machine condition summary with message; green stays full report', () => {
+  const fs = require('fs'), assert = require('assert');
+  const php = fs.readFileSync('backend/api/checklist_reports.php', 'utf8');
+  assert.match(php, /MACHINE CONDITION REPORT/); assert.match(php, /MESSAGE: Machine is in good condition/);
+  assert.match(php, /FINDINGS - ITEMS MARKED/);
+  const m = fs.readFileSync('frontend/customers-manager/manager.js', 'utf8');
+  assert.match(m, /\/api\/checklist-reports\/\$\{escapeHtml\(report\.id\)\}\/pdf/);
+});

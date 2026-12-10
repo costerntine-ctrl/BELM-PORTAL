@@ -1180,24 +1180,72 @@ if ($method === 'GET' && $action === 'machine-history-pdf') {
     $stmt = db()->prepare($sql);
     $stmt->execute($params);
     $reports = $stmt->fetchAll();
-    $rows = array_map(static fn(array $r): array => [
-        display_date_billing($r['created_at']),
-        (string)($r['template_name'] ?: 'Checklist Report'),
-        (string)($r['filled_by'] ?: 'Not recorded'),
-        (string)($r['overall_status'] ?: 'GREEN'),
-        'Hrs: ' . (string)($r['hour_meter_reading'] ?? '—'),
-    ], $reports);
+    // V1014: the blue "Download Report" is a machine CONDITION SUMMARY for the chosen period (month / year / all time).
+    // The green per-report download keeps the full report with every answer and photo.
+    $lbl = static function (string $st): string {
+        $st = strtoupper(trim($st));
+        return $st === 'RED' ? "Don't operate" : ($st === 'YELLOW' ? 'Attention' : 'Normal');
+    };
+    $n = count($reports); $cnt = ['GREEN' => 0, 'YELLOW' => 0, 'RED' => 0];
+    foreach ($reports as $r) { $k = strtoupper((string)($r['overall_status'] ?: 'GREEN')); if (!isset($cnt[$k])) $k = 'GREEN'; $cnt[$k]++; }
+    $latest = $n ? $reports[0] : null; $oldest = $n ? $reports[$n - 1] : null;
+    $hrFirst = $oldest['hour_meter_reading'] ?? null; $hrLast = $latest['hour_meter_reading'] ?? null;
+    $hrLine = 'Hour meter: not recorded';
+    $hrs = array_values(array_filter(array_map(static fn(array $r) => $r['hour_meter_reading'], $reports), 'is_numeric'));
+    if (count($hrs) > 0) {
+        $hrLine = 'Hour meter: ' . min($hrs) . ' -> ' . max($hrs) . ' (' . (max($hrs) - min($hrs)) . ' hrs worked in this period)';
+    }
+    if (!$n) {
+        $message = 'MESSAGE: No check-ups were recorded for this machine in this period.';
+        $current = 'Current condition: no data';
+    } else {
+        $cur = strtoupper((string)($latest['overall_status'] ?: 'GREEN'));
+        $current = 'Current condition: ' . $lbl($cur) . ' (last check ' . display_date_billing($latest['created_at']) . ')';
+        if ($cnt['RED'] > 0) {
+            $message = "MESSAGE: Machine was reported DON'T OPERATE on " . $cnt['RED'] . ' of ' . $n . ' check-up(s)'
+                . ($cur === 'RED' ? ' and the LAST check is still Don\'t operate. Do not operate it until a technician repairs and clears it.' : '. The last check is ' . $lbl($cur) . '; confirm the earlier fault was repaired.');
+        } elseif ($cnt['YELLOW'] > 0) {
+            $message = 'MESSAGE: Machine needs attention. ' . $cnt['YELLOW'] . ' of ' . $n . ' check-up(s) reported Attention items'
+                . ($cur === 'YELLOW' ? ' and the last check is still Attention - plan service before it becomes a fault.' : '. The last check is Normal.');
+        } else {
+            $message = 'MESSAGE: Machine is in good condition. All ' . $n . ' check-up(s) in this period were Normal.';
+        }
+    }
+    $rows = [];
+    if ($n) {
+        $fs = db()->prepare("SELECT cr.created_at, ca.label, ca.value, ca.note, ca.safety_level
+            FROM checklist_answers ca JOIN checklist_reports cr ON cr.id = ca.report_id
+            WHERE cr.machine_id = ? AND UPPER(COALESCE(ca.safety_level,'GREEN')) IN ('YELLOW','RED')"
+            . ($fromTs !== null ? ' AND cr.created_at >= ?' : '') . ($toTs !== null ? ' AND cr.created_at < ?' : '')
+            . ' ORDER BY cr.created_at DESC LIMIT 60');
+        $fp = [$machineId]; if ($fromTs !== null) $fp[] = $fromTs; if ($toTs !== null) $fp[] = $toTs;
+        $fs->execute($fp); $finds = $fs->fetchAll();
+        $rows[] = ['FINDINGS - ITEMS MARKED ATTENTION / DON\'T OPERATE'];
+        if (!$finds) $rows[] = ['None - no item was marked Attention or Don\'t operate.'];
+        foreach ($finds as $f) {
+            $v = trim((string)($f['value'] ?? '')); $nt = trim((string)($f['note'] ?? ''));
+            if (strncmp($v, 'data:image', 10) === 0) $v = '';
+            $rows[] = [display_date_billing($f['created_at']) . '  ' . $lbl((string)$f['safety_level']) . ': ' . (string)$f['label'] . ($v !== '' ? ' = ' . $v : '') . ($nt !== '' ? ' -- Issue: ' . $nt : '')];
+        }
+        $rows[] = [''];
+        $rows[] = ['CHECK-UPS IN THIS PERIOD (newest first)'];
+        foreach ($reports as $r) {
+            $rows[] = [display_date_billing($r['created_at']), (string)($r['template_name'] ?: 'Checklist Report'), (string)($r['filled_by'] ?: 'Not recorded'), $lbl((string)($r['overall_status'] ?: 'GREEN')), 'Hrs: ' . (string)($r['hour_meter_reading'] ?? '-')];
+        }
+    }
     $machineLabel = trim((string)($machine['brand'] ?? '') . ' ' . (string)($machine['model'] ?? '')) ?: 'Machine';
     $safeMachine = preg_replace('/[^A-Za-z0-9_-]+/', '-', $machineLabel);
     output_table_pdf(
-        'BELM-daily-report-' . $safeMachine . '.pdf',
-        'CHECKLIST / DAILY REPORT',
+        'BELM-machine-condition-' . $safeMachine . '.pdf',
+        'MACHINE CONDITION REPORT',
         [
             'Customer: ' . (string)($machine['customer_name'] ?? 'Customer'),
-            'Machine: ' . $machineLabel,
-            'Serial / Registration: ' . (string)($machine['serial_number'] ?: ($machine['reg_number'] ?: 'Not recorded')),
+            'Machine: ' . $machineLabel . '  -  Serial / Registration: ' . (string)($machine['serial_number'] ?: ($machine['reg_number'] ?: 'Not recorded')),
             'Period: ' . $periodLabel,
-            'Date  |  Checklist  |  Technician  |  Status  |  Hour meter',
+            'Check-ups: ' . $n . '  |  Normal: ' . $cnt['GREEN'] . '  |  Attention: ' . $cnt['YELLOW'] . "  |  Don't operate: " . $cnt['RED'],
+            $hrLine,
+            $current,
+            ...explode("\n", wordwrap($message, 100, "\n", true)),
         ],
         $rows
     );

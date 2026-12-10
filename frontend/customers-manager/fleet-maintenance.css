@@ -173,3 +173,14 @@
 #reportsDialog .report-item span.report-why.why-red{color:#ff9d9d}
 html[data-theme="light"] #reportsDialog .report-item span.report-why.why-yellow{color:#8a6100}
 html[data-theme="light"] #reportsDialog .report-item span.report-why.why-red{color:#b3261e}
+
+/* V1017: comfortable reading sizes for the report list (less tiring for reviewers) */
+#reportsDialog .report-item{padding:14px 16px;gap:14px}
+#reportsDialog .report-item strong{font-size:17px;font-weight:700;letter-spacing:.01em;line-height:1.3}
+#reportsDialog .report-item span{font-size:13.5px;font-weight:500;line-height:1.5;margin-top:4px}
+html[data-theme="dark"] #reportsDialog .report-item span{color:#d3e2f6}
+#reportsDialog .report-item span.report-why{font-size:14px;font-weight:700;margin-top:6px}
+#reportsDialog .report-item .machine-status{font-size:12.5px;font-weight:800;padding:5px 12px;border-radius:999px;margin:0;white-space:nowrap}
+#reportsDialog .report-item .report-center-actions button,#reportsDialog .report-item .report-download-link{font-size:13px;font-weight:700;padding:9px 16px;min-height:38px;display:inline-flex;align-items:center}
+#reportsDialog #machineReportPeriodLabel{font-size:13px}
+html[data-theme="dark"] #reportsDialog .report-item .report-center-actions button{color:#fff!important;border:1.5px solid #7fb0ff!important;background:rgba(127,176,255,.12)!important}

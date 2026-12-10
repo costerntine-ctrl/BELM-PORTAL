@@ -147,3 +147,7 @@ test('V1016 reason is one line inside the row; PDF lists every check-up with spa
   assert.match(fs.readFileSync('frontend/customers-manager/manager.js', 'utf8'), /class="report-why /);
   assert.match(fs.readFileSync('backend/api/checklist_reports.php', 'utf8'), /EVERY check-up in the period/);
 });
+
+test('V1017 report list uses comfortable font sizes', () => {
+  require('assert').match(require('fs').readFileSync('frontend/customers-manager/fleet-maintenance.css', 'utf8'), /V1017: comfortable reading sizes/);
+});

@@ -1146,7 +1146,7 @@ if ($method === 'GET' && $action === 'for-machine') {
         $stmt2 = db()->prepare(
             'SELECT ca.id, ? AS report_id, cti.id AS template_item_id,
                     cti.label, COALESCE(ca.value, \'\') AS value,
-                    ca.photo_url,
+                    ca.photo_url, ca.note,
                     COALESCE(ca.safety_level, cti.safety_level, \'GREEN\') AS safety_level,
                     cti.input_type, cti.options, cti.is_required
              FROM checklist_template_items cti

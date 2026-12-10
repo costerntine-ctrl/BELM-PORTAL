@@ -133,3 +133,11 @@ test('V1014 blue Download Report = machine condition summary with message; green
   const m = fs.readFileSync('frontend/customers-manager/manager.js', 'utf8');
   assert.match(m, /\/api\/checklist-reports\/\$\{escapeHtml\(report\.id\)\}\/pdf/);
 });
+
+test('V1015 report rows show why Attention / Don\'t operate; downloads use fetch with visible errors', () => {
+  const fs = require('fs'), assert = require('assert');
+  const m = fs.readFileSync('frontend/customers-manager/manager.js', 'utf8');
+  assert.match(m, /function reportReasonsHtml/); assert.match(m, /Why Attention/); assert.match(m, /async function downloadReportFile/);
+  assert.match(m, /a\.report-download-link/);
+  assert.match(fs.readFileSync('backend/api/checklist_reports.php', 'utf8'), /ca\.photo_url, ca\.note,/);
+});

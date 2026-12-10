@@ -1697,6 +1697,58 @@
     </div>`;
   }
 
+  // V1015: show WHY a report is Attention / Don't operate (flagged items + the technician's note)
+  function reportReasonsHtml(report) {
+    const level = String(report.overallStatus || "GREEN").toUpperCase();
+    if (level !== "YELLOW" && level !== "RED") return "";
+    const answers = Array.isArray(report.answers) ? report.answers : [];
+    const flagged = answers.filter((a) => a.id && ["YELLOW", "RED"].includes(String(a.safetyLevel || "").toUpperCase()));
+    const line = (a) => {
+      const lv = String(a.safetyLevel || "").toUpperCase();
+      let value = String(a.value ?? "").trim();
+      if (/^data:image\//i.test(value)) value = "";
+      const note = String(a.note || "").trim();
+      return `<li class="rsn-${lv === "RED" ? "red" : "yellow"}"><b>${escapeHtml(a.label || "Item")}</b>${value ? `: ${escapeHtml(value)}` : ""}${note ? ` — ${escapeHtml(note)}` : ""}</li>`;
+    };
+    const shown = flagged.slice(0, 5).map(line).join("");
+    const more = flagged.length > 5 ? `<li class="rsn-more">+ ${flagged.length - 5} more item(s) — open View Report</li>` : "";
+    const none = flagged.length ? "" : `<li class="rsn-yellow">Reason not recorded — open View Report for details.</li>`;
+    return `<ul class="report-reasons"><li class="rsn-title">${level === "RED" ? "Why Don't operate:" : "Why Attention:"}</li>${shown}${more}${none}</ul>`;
+  }
+
+  // V1015: download through a normal request so an error is shown instead of a blank tab
+  async function downloadReportFile(href) {
+    try {
+      showAlert("Preparing download…");
+      const response = await fetch(href, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+      const type = response.headers.get("content-type") || "";
+      if (!response.ok || !/pdf|octet-stream|csv/i.test(type)) {
+        let message = `Download failed (${response.status}).`;
+        try { const data = await response.json(); if (data?.error) message = data.error; } catch (_) {}
+        showAlert(message, true);
+        return;
+      }
+      const blob = await response.blob();
+      const disposition = response.headers.get("content-disposition") || "";
+      const match = /filename="?([^";]+)"?/i.exec(disposition);
+      const name = match ? match[1] : "BELM-report.pdf";
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url; link.download = name;
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 15000);
+      showAlert("Download ready.");
+    } catch (error) {
+      showAlert(error?.message || "Download failed.", true);
+    }
+  }
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest?.("a.report-download-link");
+    if (!link || !link.getAttribute("href")) return;
+    event.preventDefault();
+    downloadReportFile(link.href);
+  });
+
   function reportDownloadHref(path, range) {
     const qs = new URLSearchParams();
     if (range?.from) qs.set("from", range.from);
@@ -1839,6 +1891,7 @@
             <button type="button" data-view-report="${escapeHtml(report.id)}">View Report</button>
             <a class="report-download-link" href="/api/checklist-reports/${escapeHtml(report.id)}/pdf?token=${encodeURIComponent(token || "")}" target="_blank" rel="noopener">Download Report</a>
           </div>
+          ${reportReasonsHtml(report)}
         </article>`).join("") : '<p class="muted">No Checklist Reports found for this period.</p>';
     } catch (error) {
       list.innerHTML = `<p class="alert error">${escapeHtml(error.message || "Could not load reports.")}</p>`;
@@ -1937,14 +1990,7 @@
     } else {
       path = `/api/checklist-reports/machine/${encodeURIComponent(currentReportMachineId)}/history-pdf`;
     }
-    const href = reportDownloadHref(path, range);
-    const link = document.createElement("a");
-    link.href = href;
-    link.target = "_blank";
-    link.rel = "noopener";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
+    downloadReportFile(reportDownloadHref(path, range));
   }
 
   function viewReport(reportId) {

@@ -157,3 +157,8 @@ test('V1018 full checklist PDF shows Result and Status in words with the technic
   require('assert').match(php, /'Result: ' \. \$resultText/); require('assert').match(php, /Status: /);
   require('assert').match(php, /ca\.photo_url, ca\.note,/);
 });
+
+test('V1019 checklist PDF keeps the display photo as a small thumbnail on page 1', () => {
+  const h = require('fs').readFileSync('backend/api/checklist_reports_helpers.php', 'utf8');
+  require('assert').match(h, /small readable thumbnail/); require('assert').match(h, /\/Th Do/); require('assert').match(h, /array_chunk\(\$lines, 54\)/);
+});

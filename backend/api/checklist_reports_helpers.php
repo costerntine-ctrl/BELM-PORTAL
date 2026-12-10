@@ -29,7 +29,15 @@ function checklist_report_decode_photo(?string $dataUrl): ?array {
 // $photos: array of ['label' => string, 'photo' => ['data','width','height']]
 // as returned by checklist_report_decode_photo().
 function output_checklist_report_pdf(string $filename, array $lines, array $photos = [], ?array $watermarkOverride = null): void {
-    $pages = array_chunk($lines, 50);
+    // V1019: the machine Display Photo is a small readable thumbnail at the top-right of page 1
+    // (instead of its own full page), so a normal checklist report fits on ONE page.
+    $thumb = null;
+    foreach ($photos as $i => $ph) {
+        if (($ph['label'] ?? '') === 'Display Photo') { $thumb = $ph; unset($photos[$i]); break; }
+    }
+    $photos = array_values($photos);
+    if ($thumb) $lines = array_values(array_filter($lines, static fn($l) => strpos((string)$l, 'Display photo: (see photo page below)') !== 0));
+    $pages = array_chunk($lines, 54);
     if (!$pages) $pages = [['No data recorded.']];
 
     if ($watermarkOverride && !empty($watermarkOverride['data']) && !empty($watermarkOverride['size'])) {
@@ -64,6 +72,7 @@ function output_checklist_report_pdf(string $filename, array $lines, array $phot
         $photoContentObjects[$index] = $nextFree++;
     }
 
+    $thumbImageObject = $thumb ? $nextFree++ : null;
     $pageReferences = [];
 
     // A4 = 595 x 842pt. Watermark centered, faint behind the text.
@@ -90,9 +99,19 @@ function output_checklist_report_pdf(string $filename, array $lines, array $phot
         }
         $content .= "ET\n";
 
+        $xo = $watermarkObject !== null ? "/Wm {$watermarkObject} 0 R" : '';
+        if ($thumb && $index === 0) {
+            $tw = max(1, (int)$thumb['photo']['width']); $th = max(1, (int)$thumb['photo']['height']);
+            $sc = min(200 / $tw, 142 / $th, 1);
+            $dw = $tw * $sc; $dh = $th * $sc;
+            $dx = 545 - $dw; $dy = 796 - $dh;
+            $content .= sprintf("q\n%.2F 0 0 %.2F %.2F %.2F cm\n/Th Do\nQ\n", $dw, $dh, $dx, $dy);
+            $content .= sprintf("0.6 G\n%.2F %.2F %.2F %.2F re S\n0 G\n", $dx, $dy, $dw, $dh);
+            $xo .= " /Th {$thumbImageObject} 0 R";
+        }
         $resources = "/Font << /F1 {$fontObject} 0 R >>";
-        if ($watermarkObject !== null) {
-            $resources .= " /XObject << /Wm {$watermarkObject} 0 R >>";
+        if ($xo !== '') {
+            $resources .= " /XObject << {$xo} >>";
         }
         $objects[$pageObject] =
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] "
@@ -147,6 +166,12 @@ function output_checklist_report_pdf(string $filename, array $lines, array $phot
             . "/Length " . strlen($photo['photo']['data']) . " >>\nstream\n{$photo['photo']['data']}\nendstream";
     }
 
+    if ($thumb) {
+        $objects[$thumbImageObject] =
+            "<< /Type /XObject /Subtype /Image /Width " . (int)$thumb['photo']['width'] . " /Height " . (int)$thumb['photo']['height'] . " "
+            . "/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode "
+            . "/Length " . strlen($thumb['photo']['data']) . " >>\nstream\n{$thumb['photo']['data']}\nendstream";
+    }
     $objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';
     $objects[2] =
         '<< /Type /Pages /Kids [' . implode(' ', $pageReferences)

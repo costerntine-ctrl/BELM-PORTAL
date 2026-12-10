@@ -216,3 +216,10 @@ test('V1027 workshop schedule hides machines with no problem', () => {
   const p = require('fs').readFileSync('backend/api/workshop_schedule.php', 'utf8');
   require('assert').match(p, /V1027/); require('assert').match(p, /\$hasProblem/);
 });
+
+test('V1028 HOD sidebar groups Machine Requests, Spare Requests and Petty Cash', () => {
+  const fs = require('fs'), a = require('assert');
+  const s = fs.readFileSync('frontend/persistent-role-sidebar.js', 'utf8');
+  a.match(s, /Requests & Funds/); a.match(s, /\['Petty Cash','\/concept-dashboards\/11-workshop-manager\/service-maintenance\.html\?view=petty'/);
+  a.match(fs.readFileSync('frontend/concept-dashboards/11-workshop-manager/service-maintenance.html', 'utf8'), /sm-petty/);
+});

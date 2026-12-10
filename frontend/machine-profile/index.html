@@ -23,6 +23,11 @@ textarea{width:100%;min-height:140px;padding:12px;border-radius:10px;border:1px 
 .actbar{display:flex;flex-wrap:nowrap;gap:10px;overflow-x:auto;margin:10px 0 14px;padding-bottom:4px}.actbar .btn{white-space:nowrap;flex:0 0 auto;padding:11px 16px}.btn{display:inline-block;padding:12px 20px;border:0;border-radius:10px;background:#184ca7;color:#fff;font-weight:800;text-decoration:none;cursor:pointer}.btn.red{background:#c0372e}.btn[disabled]{opacity:.6}
 .msg{min-height:20px;margin-top:10px;font-size:14px}.muted{color:#afc7e1}
 .hid{display:none!important}.tab{text-decoration:none;display:inline-block}.tab.job.on{background:#6d28d9;border-color:#a78bfa}a.tab{color:#fff;font:700 13px Arial;line-height:normal}.tabs{position:sticky;top:0;z-index:5;padding:10px 0;background:#001a3d}
+
+.repgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.repcard{display:grid;gap:4px;padding:16px;border:1px solid rgba(120,170,255,.35);border-radius:14px;background:rgba(20,90,200,.35);color:#fff;text-decoration:none}
+.repcard b{font-size:16px}.repcard span{font-size:12.5px;opacity:.85}
+.repcard:hover{background:rgba(30,110,230,.55)}
 </style>
 <link rel="stylesheet" href="/belm-logo-palette.css?v=925-brand">
 <script src="/operator-machine-select.js?v=912-op-machine-select"></script>
@@ -31,10 +36,11 @@ textarea{width:100%;min-height:140px;padding:12px;border-radius:10px;border:1px 
 <div class="top"><button id="back" type="button">← Back</button><span class="muted">Machine Details</span></div>
 <main>
 <h1 id="title">Loading…</h1><p class="sub" id="sub"></p>
-<div class="tabs" role="tablist"><button class="tab" data-t="details" type="button">Details</button><button class="tab rep" data-t="report" type="button">Report It</button><button class="tab" data-t="checkup" type="button">Check Up</button><button class="tab staff hid" data-t="parts" type="button">Service Parts</button><button class="tab job" data-t="job" type="button">Job Card</button><a class="tab staff hid" id="manageLink" href="#">Edit · Delete · Forget</a></div>
-<div class="actbar"><a class="btn" id="doCheck" href="#">Open Checklist</a><button class="btn" id="chkRep" type="button">Check-up Report</button><a class="btn" id="reqSpare" href="#" style="display:none">Request Spare / Oil / Fuel</a></div>
+<div class="tabs" role="tablist"><button class="tab" data-t="details" type="button">Details</button><button class="tab rep" data-t="report" type="button">Report It</button><a class="tab" id="tabCheck" href="#">Check Up</a><button class="tab" data-t="reports" type="button">Reports</button><button class="tab staff hid" data-t="parts" type="button">Service Parts</button><button class="tab job" data-t="job" type="button">Job Card</button><a class="tab staff hid" id="manageLink" href="#">Edit · Delete · Forget</a></div>
+<div class="actbar"><a class="btn" id="reqSpare" href="#" style="display:none">Request Spare / Oil / Fuel</a></div>
 <section id="p-details" class="hid"><div class="card"><h2>Registration</h2><div class="facts" id="reg"></div></div><div class="card"><h2>Today</h2><div class="facts" id="live"></div></div></section>
-<section id="p-checkup" class="hid"><div class="card"><h2>Latest check-up</h2><div class="facts" id="lastchk"></div></div><div class="card hid" id="chkHist"><h2>Check-up history</h2><p id="chkFull" class="hid"><a class="btn" id="chkFullLink" href="#">Open full report history &amp; Extract</a></p><div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Condition</th><th>Hour meter</th><th>Checked by</th></tr></thead><tbody id="chkRows"></tbody></table></div></div></section>
+<section id="p-reports" class="hid"><div class="card"><h2>Reports for this machine</h2><div class="repgrid" id="repGrid"></div></div></section>
+<section id="p-checkup" class="hid"><div class="card"><h2>Latest check-up</h2><div class="facts" id="lastchk"></div></div><div class="card" id="chkHist"><h2>Check-up history</h2><p id="chkFull" class="hid"><a class="btn" id="chkFullLink" href="#">Open full report history &amp; Extract</a></p><div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Condition</th><th>Hour meter</th><th>Checked by</th></tr></thead><tbody id="chkRows"></tbody></table></div></div></section>
 <section id="p-report" class="hid"><div class="card"><h2>Report a machine problem</h2><form id="rf"><textarea id="rd" maxlength="2000" required placeholder="Write the machine problem (e.g. engine oil is low)"></textarea><p><button class="btn red" type="submit">Send report</button></p><div class="msg" id="rmsg" role="status"></div></form><p class="muted">The Workshop Manager is alerted and creates a Job Card.</p></div><div class="card"><h2>Previous reports</h2><div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Problem</th><th>By</th><th>Status</th></tr></thead><tbody id="repRows"></tbody></table></div></div></section>
 <section id="p-parts" class="hid"><div class="card"><h2>Service parts</h2><p class="muted" id="partsKit"></p><div style="overflow-x:auto"><table><thead><tr><th>Part</th><th>Part No.</th><th>Qty</th><th>Interval (h)</th></tr></thead><tbody id="partsRows"></tbody></table></div></div></section>
 <section id="p-job" class="hid"><div class="card"><h2>Job cards</h2><div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Job card</th><th>Problem</th><th>Status</th></tr></thead><tbody id="jobRows"></tbody></table></div><p><a class="btn" id="openJobs" href="#">Open Job Cards</a></p></div></section>
@@ -50,14 +56,23 @@ if(!token){location.replace('/login');return}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]})}
 function fmt(v){if(!v)return '—';var d=new Date(v);return isNaN(d)?esc(v):d.toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}
 function fact(l,v){return '<div class="f"><span>'+l+'</span><b>'+esc(v==null||v===''?'Not recorded':v)+'</b></div>'}
-function show(t){tab=t;['details','checkup','report','parts','job'].forEach(function(x){document.getElementById('p-'+x).classList.toggle('hid',x!==t)});
+function show(t){if(t==='checkup')t='reports';tab=t;['details','reports','report','parts','job'].forEach(function(x){document.getElementById('p-'+x).classList.toggle('hid',x!==t)});document.getElementById('p-checkup').classList.toggle('hid',t!=='reports');
   document.querySelectorAll('.tab[data-t]').forEach(function(b){b.classList.toggle('on',b.dataset.t===t)});
   var u=new URL(location.href);u.searchParams.set('tab',t);history.replaceState(null,'',u)}
 document.querySelectorAll('.tab[data-t]').forEach(function(b){b.onclick=function(){show(b.dataset.t)}});
 document.getElementById('back').onclick=function(){var r=q.get('returnTo');if(r&&r.charAt(0)==='/'&&r.charAt(1)!=='/')location.href=r;else if(history.length>1)history.back();else location.href='/'};
 var checkHref=kind==='customer'?'/customer-checkup/':kind==='operator'?'/operator/':'/concept-dashboards/08-daily-checklist/?actor='+(kind==='admin'?'admin':'technician')+'&machine='+encodeURIComponent(id);
-document.getElementById('doCheck').href=checkHref;
-document.getElementById('chkRep').onclick=function(){if(kind==='admin'||kind==='tech'){location.href='/machine-report-history/?machineId='+encodeURIComponent(id);return}if(tab!=='checkup')show('checkup');var c=document.getElementById('chkHist'),open=c.classList.toggle('hid');this.textContent=open?'Check-up Report':'Hide Check-up Report';if(!open)c.scrollIntoView({behavior:'smooth',block:'start'})};
+document.getElementById('tabCheck').href=checkHref;
+// V1023: Check Up opens the checklist template directly; every report of THIS machine is under "Reports".
+(function(){
+  var staffK=kind==='admin'||kind==='tech',cards=[];
+  var rc=function(t){return '/customers-manager/?view=machine-report&machine='+encodeURIComponent(id)+'&report='+t};
+  cards.push(['Check-up Report','Every check-up with reasons, PDF and condition report',staffK?'/machine-report-history/?machineId='+encodeURIComponent(id):'#chkHist']);
+  if(kind!=='operator')cards.push(['Maintenance Report','Job cards and maintenance done on this machine',kind==='admin'?rc('jobcard'):'#job']);
+  if(kind==='admin'){cards.push(['Operator Reports','What the operators reported on this machine',rc('operator')]);cards.push(['Fuel Consumption Report','Fuel used by this machine',rc('fuel')])}
+  document.getElementById('repGrid').innerHTML=cards.map(function(c){return '<a class="repcard" href="'+esc(c[2])+'"><b>'+esc(c[0])+'</b><span>'+esc(c[1])+'</span></a>'}).join('');
+  document.getElementById('repGrid').addEventListener('click',function(e){var a=e.target.closest('a.repcard');if(!a)return;var h=a.getAttribute('href');if(h==='#job'){e.preventDefault();show('job')}else if(h==='#chkHist'){e.preventDefault();document.getElementById('chkHist').scrollIntoView({behavior:'smooth',block:'start'})}});
+})();
 if(kind==='admin'||kind==='tech'){document.getElementById('chkFull').classList.remove('hid');document.getElementById('chkFullLink').href='/machine-report-history/?machineId='+encodeURIComponent(id)}
 // V1007: Technician and Operator request; HOD (BELM or customer) and the customer account do not.
 if(kind==='admin'||kind==='tech'||kind==='operator'){var rq=document.getElementById('reqSpare');rq.style.display='';rq.href='/machine-requests/?new=1&actor='+(kind==='tech'?'tech':kind==='operator'?'operator':'admin')+'&machine='+encodeURIComponent(id)+'&label='+encodeURIComponent(q.get('label')||'');
@@ -77,10 +92,10 @@ async function load(){
   var cond=l.condition?({GREEN:'Green — Normal',YELLOW:'Yellow — Attention',RED:'Red — Critical'}[l.condition]||l.condition):'Not checked';
   document.getElementById('live').innerHTML=fact('Hour meter',l.hourMeter!=null?l.hourMeter+' h':null)+fact('Condition',cond+(l.checkedAt&&!l.checkedToday?' (last check)':''))+fact('Operator on shift',l.operatorOnShift||'Not assigned')+fact('Last checked',fmt(l.checkedAt))+fact('Checked by',l.checkedBy);
   document.getElementById('lastchk').innerHTML=fact('Date',fmt(l.checkedAt))+fact('Condition',cond)+fact('Hour meter',l.hourMeter!=null?l.hourMeter+' h':null)+fact('Checked by',l.checkedBy);
-  document.getElementById('chkRows').innerHTML=d.checkups.length?d.checkups.map(function(c){return '<tr><td>'+fmt(c.created_at)+'</td><td><span class="pill '+esc(c.overall_status)+'">'+esc(c.overall_status)+'</span></td><td>'+esc(c.hour_meter_reading)+'</td><td>'+esc(c.filled_by)+'</td></tr>'}).join(''):'<tr><td colspan="4">No check-up recorded yet.</td></tr>';
-  document.getElementById('repRows').innerHTML=d.reports.length?d.reports.map(function(x){return '<tr><td>'+fmt(x.created_at)+'</td><td>'+esc(x.description)+'</td><td>'+esc(x.reporter_name)+'</td><td><span class="pill">'+esc(x.job_card_no?'Job Card '+x.job_card_no:String(x.status).replace(/_/g,' '))+'</span></td></tr>'}).join(''):'<tr><td colspan="4">No problem reported for this machine.</td></tr>';
-  var jobs=d.reports.filter(function(x){return x.job_card_no});
-  document.getElementById('jobRows').innerHTML=jobs.length?jobs.map(function(x){return '<tr><td>'+fmt(x.created_at)+'</td><td>'+esc(x.job_card_no)+'</td><td>'+esc(x.description)+'</td><td><span class="pill">'+esc(x.status||'OPEN')+'</span></td></tr>'}).join(''):'<tr><td colspan="4" class="muted">No job cards linked to this machine yet.</td></tr>';
+  document.getElementById('chkRows').innerHTML=d.checkups.length?d.checkups.map(function(c){var os=c.overallStatus||c.overall_status;return '<tr><td>'+fmt(c.createdAt||c.created_at)+'</td><td><span class="pill '+esc(os)+'">'+esc(os)+'</span></td><td>'+esc(c.hourMeterReading!=null?c.hourMeterReading:c.hour_meter_reading)+'</td><td>'+esc(c.filledBy||c.filled_by)+'</td></tr>'}).join(''):'<tr><td colspan="4">No check-up recorded yet.</td></tr>';
+  document.getElementById('repRows').innerHTML=d.reports.length?d.reports.map(function(x){return '<tr><td>'+fmt(x.createdAt||x.created_at)+'</td><td>'+esc(x.description)+'</td><td>'+esc(x.reporterName||x.reporter_name)+'</td><td><span class="pill">'+esc((x.jobCardNo||x.job_card_no)?'Job Card '+(x.jobCardNo||x.job_card_no):String(x.status).replace(/_/g,' '))+'</span></td></tr>'}).join(''):'<tr><td colspan="4">No problem reported for this machine.</td></tr>';
+  var jobs=d.reports.filter(function(x){return x.jobCardNo||x.job_card_no});
+  document.getElementById('jobRows').innerHTML=jobs.length?jobs.map(function(x){return '<tr><td>'+fmt(x.createdAt||x.created_at)+'</td><td>'+esc(x.jobCardNo||x.job_card_no)+'</td><td>'+esc(x.description)+'</td><td><span class="pill">'+esc(x.status||'OPEN')+'</span></td></tr>'}).join(''):'<tr><td colspan="4" class="muted">No job cards linked to this machine yet.</td></tr>';
   window.__mp=d;
 }
 document.getElementById('rf').onsubmit=async function(e){
@@ -104,7 +119,7 @@ async function loadParts(){
   }catch(e){box.innerHTML='<tr><td colspan="4" class="muted">'+esc(e.message)+'</td></tr>'}
 }
 if(staff)loadParts();
-show(['details','checkup','report','parts','job'].indexOf(tab)>-1&&!(tab==='parts'&&!staff)?tab:'details');load();
+show(['details','checkup','reports','report','parts','job'].indexOf(tab)>-1&&!(tab==='parts'&&!staff)?tab:'details');load();
 })();
 </script>
 </body>

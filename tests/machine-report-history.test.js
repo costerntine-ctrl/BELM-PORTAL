@@ -18,8 +18,8 @@ test('V994 Checked Reports loads fast: parallel + summary-only list',()=>{
 });
 test('V996 buttons in one top bar; V995 machine Check Up tab: no master checklist table, Check-up Report button reveals history',()=>{
  const mp=fs.readFileSync('frontend/machine-profile/index.html','utf8');
- assert.doesNotMatch(mp,/id="tplRows"/);assert.match(mp,/id="chkRep"/);
- assert.match(mp,/id="chkHist"[^>]*>|class="card hid" id="chkHist"/);
+ assert.doesNotMatch(mp,/id="tplRows"/);assert.match(mp,/id="tabCheck"/);
+ assert.match(mp,/id="chkHist"/);
  assert.match(mp,/machine-report-history\/\?machineId=/);
 });
 test('V996 action buttons sit in one top bar visible on every tab',()=>{
@@ -29,7 +29,7 @@ test('V996 action buttons sit in one top bar visible on every tab',()=>{
 });
 test('V997 Check-up Report opens full history directly for staff',()=>{
  const mp=fs.readFileSync('frontend/machine-profile/index.html','utf8');
- assert.match(mp,/chkRep'\)\.onclick=function\(\)\{if\(kind==='admin'\|\|kind==='tech'\)\{location\.href='\/machine-report-history/);
+ assert.match(mp,/staffK\?'\/machine-report-history\/\?machineId='/);
 });
 test('V998 customer HOD / customer-managed users have no Delivery Notes (menu hidden, page redirects, API 403)',()=>{
  const sb=fs.readFileSync('frontend/persistent-role-sidebar.js','utf8');
@@ -185,4 +185,9 @@ test('V1022 machine maintenance page: compact card + View Details actions panel'
   const js = fs.readFileSync('frontend/customers-manager/manager.js', 'utf8');
   a.match(js, /data-mm-open/); a.match(js, /id="mmPanel"/); a.doesNotMatch(js, /<section class="machine-report-hub"/);
   a.match(fs.readFileSync('frontend/customers-manager/maintenance-pro.css', 'utf8'), /mm-panel-open/);
+});
+
+test('V1023 machine profile: Check Up opens checklist directly, Reports tab lists this machine reports', () => {
+  const h = require('fs').readFileSync('frontend/machine-profile/index.html', 'utf8'), a = require('assert');
+  a.match(h, /id="tabCheck"/); a.match(h, /data-t="reports"/); a.match(h, /Maintenance Report/); a.doesNotMatch(h, /id="doCheck"/);
 });

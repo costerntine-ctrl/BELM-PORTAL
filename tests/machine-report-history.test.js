@@ -110,3 +110,8 @@ test('V1010 My Profile registration page redesigned', () => {
   const h = require('fs').readFileSync('frontend/my-profile/index.html', 'utf8');
   require('assert').match(h, /class="av"/); require('assert').match(h, /class="gt">Contact/);
 });
+
+test('V1011 spare request view is a summary with progress steps', () => {
+  const js = require('fs').readFileSync('frontend/workshop-requests/app.js', 'utf8');
+  require('assert').match(js, /SPARE REQUEST SUMMARY/); require('assert').match(js, /wv-steps/); require('assert').match(js, /wvPrint/);
+});

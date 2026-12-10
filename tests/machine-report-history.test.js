@@ -206,3 +206,8 @@ test('V1025 technician registers service spares and recommends spares to the sto
   a.match(fs.readFileSync('backend/api/machine_profile.php', 'utf8'), /store_keeper/);
   a.match(fs.readFileSync('backend/api/customers.php', 'utf8'), /\$techScoped/);
 });
+
+test('V1026 workshop schedule cards are taller with larger text', () => {
+  const h = require('fs').readFileSync('frontend/workshop-schedule/index.html', 'utf8');
+  require('assert').match(h, /V1026 - taller cards/); require('assert').match(h, /min-height:380px/);
+});

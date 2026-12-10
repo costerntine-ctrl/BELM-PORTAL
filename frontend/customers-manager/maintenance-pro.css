@@ -89,3 +89,16 @@ html[data-theme="dark"] #machineMaintenancePage .mm-ico-del{color:#ff8b7e}
   #machineMaintenancePage .belm-pa-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   #machineMaintenancePage .belm-machine-photo-actions button{width:40px;height:40px;padding:0;justify-content:center;border-radius:50%}
 }
+
+/* V1022 - one compact machine card; the actions panel opens from "View Details" */
+#machineMaintenancePage .fleet-maintenance-layout{display:block}
+#machineMaintenancePage .fleet-maintenance-summary{max-width:760px;margin:0 auto}
+#machineMaintenancePage .fleet-shared-card-slot{margin-bottom:12px}
+#machineMaintenancePage .mm-viewdetails{display:block;width:100%;padding:14px;border:0;border-radius:14px;background:#1769e0;color:#fff;font:800 16px Inter,system-ui,sans-serif;cursor:pointer}
+#machineMaintenancePage .mm-viewdetails:hover{background:#1257bd}
+#machineMaintenancePage .fleet-maintenance-sidebar{display:none;position:fixed;z-index:2147482000;top:50%;left:50%;transform:translate(-50%,-50%);width:min(420px,94vw);max-height:90vh;overflow:auto;box-shadow:0 30px 90px rgba(0,0,0,.6)}
+#machineMaintenancePage.mm-panel-open .fleet-maintenance-sidebar{display:grid}
+#machineMaintenancePage.mm-panel-open::before{content:"";position:fixed;inset:0;z-index:2147481999;background:rgba(5,12,28,.7)}
+#machineMaintenancePage .mm-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#machineMaintenancePage .mm-panel-head strong{font-size:16px}
+#machineMaintenancePage .mm-panel-close{width:38px;height:38px;border-radius:50%;border:1px solid var(--mm-line,#315170);background:transparent;color:inherit;font-size:24px;line-height:1;cursor:pointer}

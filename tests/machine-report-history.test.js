@@ -179,3 +179,10 @@ test('V1021 machine-report-history (technician/HOD/admin) uses the Report Center
   const h = require('fs').readFileSync('frontend/machine-report-history/index.html', 'utf8'), a = require('assert');
   a.match(h, /V1021/); a.match(h, /id="mhDl"/); a.match(h, /history-pdf/); a.match(h, /whyHtml/); a.match(h, /data-d=/); a.match(h, /\/pdf'/);
 });
+
+test('V1022 machine maintenance page: compact card + View Details actions panel', () => {
+  const fs = require('fs'), a = require('assert');
+  const js = fs.readFileSync('frontend/customers-manager/manager.js', 'utf8');
+  a.match(js, /data-mm-open/); a.match(js, /id="mmPanel"/); a.doesNotMatch(js, /<section class="machine-report-hub"/);
+  a.match(fs.readFileSync('frontend/customers-manager/maintenance-pro.css', 'utf8'), /mm-panel-open/);
+});

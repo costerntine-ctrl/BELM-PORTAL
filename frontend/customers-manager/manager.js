@@ -521,7 +521,8 @@
         <span class="mm-status op-${escapeHtml(activity)}" data-maintenance-activity>${escapeHtml(activityOptions[activity] || activity)}</span>
       </header>
       <div class="fleet-maintenance-layout">
-        <aside class="fleet-maintenance-sidebar" aria-label="Maintenance sidebar">
+        <aside class="fleet-maintenance-sidebar" aria-label="Maintenance sidebar" id="mmPanel">
+          <div class="mm-panel-head"><strong>Machine Actions</strong><button type="button" class="mm-panel-close" data-mm-close aria-label="Close">×</button></div>
           <label class="operational-status-picker op-${escapeHtml(activity)}">Machine Status
             <select data-operational-status="${id}" ${maintenanceAllowed ? "" : "disabled"}>
               ${Object.entries(activityOptions).map(([value, label]) =>
@@ -542,15 +543,20 @@
         </aside>
         <section class="fleet-machine-card fleet-maintenance-summary" data-machine-id="${id}">
           <div class="fleet-shared-card-slot">${typeof machineCard === "function" ? machineCard(customer.id, machine, customer.belmServiceProviderActive, customer.privacyAccess || {}, customer.name) : ""}</div>
-          <section class="machine-report-hub" aria-label="Machine reports">
-            <h2>Machine Reports</h2>
-            <div class="machine-report-hub-grid">
-              ${maintenanceAllowed ? machineReportHubTypes.map(type => `<a class="machine-report-hub-card" href="${machineReportWindowUrl(machine.id, type)}"><i class="mm-hub-ico mm-ico-${type}" aria-hidden="true">${MM_ICONS[({checklist:"check",jobcard:"job",operator:"op",fuel:"fuel",history:"hist",daily:"cal"})[type]] || MM_ICONS.doc}</i><strong>${escapeHtml(reportTypes[type])}</strong><span>Open →</span></a>`).join("") : '<p class="muted">Reports restricted by customer settings.</p>'}
-            </div>
-          </section>
+          <button type="button" class="mm-viewdetails" data-mm-open aria-controls="mmPanel">View Details</button>
         </section>
       </div>`;
   }
+
+  // V1022: Machine Maintenance page = one compact machine card + "View Details" that opens the actions panel.
+  if (typeof document.addEventListener === "function") document.addEventListener("click", (event) => {
+    const page = document.getElementById("machineMaintenancePage");
+    if (!page) return;
+    if (event.target.closest("[data-mm-open]")) { page.classList.add("mm-panel-open"); return; }
+    if (event.target.closest("[data-mm-close]") || event.target.classList.contains("fleet-maintenance-layout")) { page.classList.remove("mm-panel-open"); return; }
+    if (page.classList.contains("mm-panel-open") && event.target.closest("#mmPanel nav :is(button,a)")) setTimeout(() => page.classList.remove("mm-panel-open"), 0);
+  });
+  if (typeof document.addEventListener === "function") document.addEventListener("keydown", (event) => { if (event.key === "Escape") document.getElementById("machineMaintenancePage")?.classList.remove("mm-panel-open"); });
 
   function renderCustomerCard(customer) {
     const machines = customer.machines || [];

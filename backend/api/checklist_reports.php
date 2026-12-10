@@ -1274,7 +1274,7 @@ if ($method === 'GET' && $action === 'pdf') {
     $answerStmt = db()->prepare(
         'SELECT ca.id, ? AS report_id, cti.id AS template_item_id,
                 cti.label, COALESCE(ca.value, \'\') AS value,
-                ca.photo_url,
+                ca.photo_url, ca.note,
                 COALESCE(ca.safety_level, cti.safety_level, \'GREEN\') AS safety_level,
                 cti.input_type, cti.options, cti.is_required
          FROM checklist_template_items cti
@@ -1297,7 +1297,7 @@ if ($method === 'GET' && $action === 'pdf') {
         'Filled by: ' . ($view['filledBy'] ?: '—'),
         'Date: ' . date('d/m/Y H:i', strtotime((string)$view['createdAt'])),
         'Hour meter: ' . $view['hourMeterReading'],
-        'Overall status: ' . $view['overallStatus'],
+        'Overall status: ' . (['GREEN' => 'Normal', 'YELLOW' => 'Attention', 'RED' => "Don't operate"][strtoupper((string)$view['overallStatus'])] ?? (string)$view['overallStatus']),
     ];
     $photos = [];
     // The built-in Display Photo (same standing as Hour Meter) goes first —
@@ -1316,23 +1316,26 @@ if ($method === 'GET' && $action === 'pdf') {
         $isImageValue = $displayValue !== '' && str_starts_with((string)$displayValue, 'data:image/');
         $photo = checklist_report_decode_photo($answer['photoUrl'] ?: ($isImageValue ? $displayValue : null));
         if ($photo) $photos[] = ['label' => $answer['label'], 'photo' => $photo];
-        $levelSuffix = strtoupper((string)$answer['safetyLevel']) === 'NONE' ? '' : ' [' . $answer['safetyLevel'] . ']';
-        $noteSuffix = trim((string)($answer['note'] ?? '')) !== '' ? ' -- Issue: ' . trim((string)$answer['note']) : '';
-        $plainValue = strtolower(trim((string)$displayValue));
+        // V1018: every item shows RESULT and STATUS in plain words (Normal / Attention / Don't operate).
+        $cleanValue = trim((string)preg_replace('/\s+/', ' ', (string)$displayValue));
+        $cleanNote = trim((string)preg_replace('/\s+/', ' ', (string)($answer['note'] ?? '')));
+        $plainValue = strtolower($cleanValue);
         $abnormalValues = ['low','high','leaking','leak','damaged','worn','broken','loose','not working','failed','dirty','blocked','overheating','critical','no'];
-        $finding = (!$isImageValue && in_array($plainValue, $abnormalValues, true))
-            ? rtrim(trim((string)$answer['label']), ':?.') . ' ' . $plainValue
-            : '';
-        $lines[] = sprintf(
-            '%d. %s: %s%s%s%s',
-            $itemNumber,
-            $answer['label'],
-            $isImageValue ? '(Photo)' : ($displayValue !== '' ? $displayValue : '—'),
-            $levelSuffix,
-            $noteSuffix,
-            $photo ? ' (see photo page below)' : ''
-        );
-        if ($finding !== '') $lines[] = '   FINDING: ' . $finding;
+        $isAbnormal = !$isImageValue && in_array($plainValue, $abnormalValues, true);
+        $lvl = strtoupper((string)$answer['safetyLevel']);
+        if ($lvl === 'RED') $statusText = "Don't operate";
+        elseif ($lvl === 'YELLOW' || $isAbnormal) $statusText = 'Attention';
+        elseif ($lvl === 'GREEN') $statusText = 'Normal';
+        else $statusText = '';
+        $resultText = $isImageValue ? '(Photo)' : ($cleanValue !== '' ? $cleanValue : 'Not recorded');
+        $finding = $isAbnormal ? rtrim(trim((string)$answer['label']), ':?.') . ' ' . $plainValue : '';
+        $head = sprintf('%d. %s', $itemNumber, trim((string)$answer['label']));
+        $body = 'Result: ' . $resultText . ($statusText !== '' ? '   |   Status: ' . $statusText : '') . ($photo ? ' (see photo page below)' : '');
+        foreach (explode("\n", wordwrap($head . ' -  ' . $body, 92, "\n   ", true)) as $wrappedLine) $lines[] = $wrappedLine;
+        if ($cleanNote !== '') {
+            foreach (explode("\n", wordwrap('      Issue: ' . $cleanNote, 92, "\n         ", true)) as $wrappedLine) $lines[] = $wrappedLine;
+        }
+        if ($finding !== '') $lines[] = '      FINDING: ' . $finding;
     }
     $lines[] = str_repeat('-', 78);
 

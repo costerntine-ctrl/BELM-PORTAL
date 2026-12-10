@@ -151,3 +151,9 @@ test('V1016 reason is one line inside the row; PDF lists every check-up with spa
 test('V1017 report list uses comfortable font sizes', () => {
   require('assert').match(require('fs').readFileSync('frontend/customers-manager/fleet-maintenance.css', 'utf8'), /V1017: comfortable reading sizes/);
 });
+
+test('V1018 full checklist PDF shows Result and Status in words with the technician note', () => {
+  const php = require('fs').readFileSync('backend/api/checklist_reports.php', 'utf8');
+  require('assert').match(php, /'Result: ' \. \$resultText/); require('assert').match(php, /Status: /);
+  require('assert').match(php, /ca\.photo_url, ca\.note,/);
+});

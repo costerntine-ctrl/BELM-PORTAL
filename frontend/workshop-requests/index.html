@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="/dashboard-preferences.css?v=931-prefs">
 <script defer src="/dashboard-preferences.js?v=931-prefs"></script>
 <link rel="stylesheet" href="/belm-logo-palette.css?v=925-brand">
+<style>.wr-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.wr-tab{border:1px solid rgba(128,128,128,.4);background:transparent;color:inherit;border-radius:999px;padding:10px 18px;font-weight:800;font-size:14px;cursor:pointer}.wr-tab.on{background:#ffe400;color:#111;border-color:#ffe400}[hidden]{display:none!important}.wr-note{margin:0 0 10px;opacity:.8}</style>
 </head>
 <body>
 <header class="topbar">
@@ -21,6 +22,9 @@
   <div class="top-actions"><a class="btn ghost" href="/concept-dashboards/11-workshop-manager/">← Back</a><a class="btn" id="viewMyStore" href="/my-store/" target="_blank" rel="noopener" title="Open the store in a new window: spares, lubes, size, used, balance and low stock">🏬 VIEW MY STORE</a><button class="btn" id="refreshBtn">↻ Sync / Refresh</button></div>
 </header>
 <main class="shell">
+  <nav class="wr-tabs" id="wrTabs"><button type="button" class="wr-tab on" data-wrp="material">New Material Request</button><button type="button" class="wr-tab" data-wrp="machine">Machine Requests (Approval)</button></nav>
+  <section id="wrMachine" class="panel" hidden><p class="wr-note">Machine requests from technicians (spare, oil, fuel): Store check, HOD approval, Procurement and issue. Same list, synchronized with the material requests.</p><iframe id="wrMachineFrame" title="Machine Requests" style="width:100%;border:0;min-height:900px;background:transparent" data-src="/machine-requests/?tab=hod&embed=1"></iframe></section>
+  <div id="wrMaterial">
   <section class="hero">
     <div><p class="eyebrow">WORKSHOP REQUEST CONTROL</p><h1>Oil, Fuel & Spare Parts Requests</h1><p>Create a request, save it as Draft, edit it, then Submit. Submitted requests synchronize to Workshop, Store and Procurement.</p></div>
     <div id="syncBox" class="sync-box"><span id="syncDot" class="dot"></span><div><strong id="syncText">Syncing…</strong><small id="syncTime">—</small></div></div>
@@ -60,8 +64,13 @@
     <div class="section-head wrap"><div><h2>Request List</h2><p>All requests are synchronized and kept for monthly reporting.</p></div><div class="filters"><input id="monthFilter" type="month"><select id="typeFilter"><option value="">All Types</option><option value="OIL">Oil</option><option value="FUEL">Fuel</option><option value="SPARE">Spare Part</option></select><select id="statusFilter"><option value="">All Status</option><option>DRAFT</option><option>SUBMITTED</option><option>APPROVED</option><option>ACKNOWLEDGED</option><option>FULFILLED</option><option>REJECTED</option><option>CANCELLED</option></select><button class="btn ghost" id="monthlyPdfBtn" type="button">Download Monthly PDF</button></div></div>
     <div class="table-wrap"><table><thead><tr><th>Date</th><th>Request No.</th><th>Type</th><th>Item</th><th>Qty</th><th>Site / Machine</th><th>Requested By</th><th>Status</th><th>Actions</th></tr></thead><tbody id="rows"><tr><td colspan="9" class="empty">Loading requests…</td></tr></tbody></table></div>
   </section>
+  </div>
 </main>
 <div id="wvOvl" class="wv-ovl"><div id="wvBox" class="wv-box"></div></div>
 <script src="/workshop-requests/app.js?v=1011-summary"></script>
+<script>(function(){function go(p){var m=p==='machine';document.getElementById('wrMachine').hidden=!m;document.getElementById('wrMaterial').hidden=m;document.querySelectorAll('.wr-tab').forEach(function(b){b.classList.toggle('on',b.dataset.wrp===p)});if(m){var f=document.getElementById('wrMachineFrame');if(!f.getAttribute('src'))f.setAttribute('src',f.dataset.src)}}
+document.getElementById('wrTabs').addEventListener('click',function(e){var b=e.target.closest('[data-wrp]');if(b)go(b.dataset.wrp)});
+if(new URLSearchParams(location.search).get('panel')==='machine')go('machine');
+window.addEventListener('message',function(e){var d=e.data;if(d&&d.wrFrameHeight){var f=document.getElementById('wrMachineFrame');f.style.height=Math.max(600,d.wrFrameHeight+30)+'px'}})})();</script>
 </body>
 </html>

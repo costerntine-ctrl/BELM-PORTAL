@@ -104,6 +104,7 @@ html[data-theme='dark'] .sm-card,html[data-theme='dark'] .sm-filter,html[data-th
 <section class="pc-card">
 <div class="pc-balance"><span>BELM Workshop Petty Cash Account</span><strong id="pettyBalance">TZS 0</strong><small id="pettySummary">Funded TZS 0 · Used TZS 0</small></div>
 <div class="pc-actions"><button type="button" class="deposit" id="depositButton">Deposit</button><button type="button" class="expense" id="expenseButton">Save Expense</button><button type="button" class="edit" id="editButton">Edit</button><button type="button" class="ghost" id="pcPdf">PDF</button><button type="button" class="ghost" id="pcCsv">CSV</button></div>
+<div class="pc-purchase" style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:12px"><strong style="flex-basis:100%">Purchase Report (petty cash purchases)</strong><label style="font-size:13px">From<br><input type="date" id="prFrom"></label><label style="font-size:13px">To<br><input type="date" id="prTo"></label><button type="button" class="ghost" id="prPdf">Purchase Report PDF</button><button type="button" class="ghost" id="prCsv">Purchase Report CSV</button></div>
 </section>
 <section class="panel"><div class="section-head"><div><h3>Petty Cash Transactions</h3><p>Record workshop expenses, attach receipts and keep an audit-ready transaction history. Click a row, then Edit, to amend it.</p></div></div><div id="pettyTable" class="table-wrap"></div></section>
 </div>
@@ -130,7 +131,7 @@ html[data-theme='dark'] .sm-card,html[data-theme='dark'] .sm-filter,html[data-th
 </form>
 </dialog>
 
-<script src="assets/js/service-maintenance.js?v=985-petty-items"></script>
+<script src="assets/js/service-maintenance.js?v=1029-petty-notify"></script>
 <script src="assets/js/petty-expense-form.js?v=986-petty-purpose"></script>
 <script src="assets/js/belm-workshop-manager.js?v=58-route-pages"></script>
 <style>body.sm-petty .sm-head,body.sm-petty .sm-grid{display:none!important}</style>

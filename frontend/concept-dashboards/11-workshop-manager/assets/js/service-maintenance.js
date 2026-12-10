@@ -65,7 +65,7 @@
   function renderPetty(data){
     customers=data.customers||customers; machines=data.machines||[]; pettyEntries=data.entries||[]; fillCustomers(); fillMachines();
     pettyBalance.textContent=money(data.balance);window.dispatchEvent(new CustomEvent('belm-petty-data',{detail:data})); pettySummary.textContent=`Funded ${money(data.totalFunded)} · Used ${money(data.totalUsed)}`;
-    pettyTable.innerHTML=pettyEntries.length?`<table class="sm-table"><thead><tr><th>Date</th><th>Type</th><th>Reference</th><th>Customer / Machine</th><th>Category</th><th>Description</th><th>Amount</th><th>Receipt</th><th>Handled By</th></tr></thead><tbody>${pettyEntries.map(e=>`<tr data-entry="${esc(e.id)}"><td>${esc(e.transactionDate||String(e.createdAt||'').slice(0,10))}</td><td>${esc(e.type)}</td><td>${esc(e.reference||'—')}</td><td>${esc(e.customer||'BELM / General')}<br>${esc(e.machine||'')}</td><td>${esc(e.category||'—')}</td><td>${esc(e.description||'—')}</td><td>${money(e.amount)}</td><td>${e.hasReceipt?`<button type="button" data-receipt="${esc(e.id)}" data-receipt-name="${esc(e.receiptName||'receipt')}">View Receipt</button>`:'—'}</td><td>${esc(e.createdBy||'—')}</td></tr>`).join('')}</tbody></table>`:'<div style="padding:18px">No Petty Cash transactions yet.</div>';
+    pettyTable.innerHTML=pettyEntries.length?`<table class="sm-table"><thead><tr><th>Date</th><th>Type</th><th>Reference</th><th>Customer / Machine</th><th>Category</th><th>Description</th><th>Amount</th><th>Receipt</th><th>Handled By</th></tr></thead><tbody>${pettyEntries.map(e=>`<tr data-entry="${esc(e.id)}"><td>${esc(e.transactionDate||String(e.createdAt||'').slice(0,10))}</td><td>${esc(e.type)}</td><td>${esc(e.reference||'—')}</td><td>${esc(e.customer||'BELM / General')}<br>${esc(e.machine||'')}</td><td>${esc(e.category||'—')}</td><td>${esc(e.description||'—')}</td><td>${money(e.amount)}</td><td>${e.hasReceipt?`<button type="button" data-receipt="${esc(e.id)}" data-receipt-name="${esc(e.receiptName||'receipt')}">View Receipt</button> <button type="button" data-receipt-dl="${esc(e.id)}" data-receipt-name="${esc(e.receiptName||'receipt')}">Download Receipt</button>`:'—'}${e.type==='EXPENSE'?` <button type="button" data-voucher="${esc(e.id)}" data-vr="${esc(e.reference||'voucher')}">Voucher PDF</button>`:''}</td><td>${esc(e.createdBy||'—')}</td></tr>`).join('')}</tbody></table>`:'<div style="padding:18px">No Petty Cash transactions yet.</div>';
   }
   async function loadPetty(){
     try{renderPetty(await request(query('petty-cash')));}
@@ -177,11 +177,18 @@
   });
 
   $('pcPdf').addEventListener('click',()=>downloadAuthenticated('?section=petty-cash&action=export&format=pdf','BELM-Workshop-Petty-Cash.pdf').catch(e=>alert(e.message)));
+  function prRange(){const f=($('prFrom')||{}).value||'',t=($('prTo')||{}).value||'';return (f?'&from='+encodeURIComponent(f):'')+(t?'&to='+encodeURIComponent(t):'');}
+  if($('prPdf'))$('prPdf').addEventListener('click',()=>downloadAuthenticated('?section=petty-cash&action=purchase-report&format=pdf'+prRange(),'BELM-Petty-Cash-Purchase-Report.pdf').catch(e=>alert(e.message)));
+  if($('prCsv'))$('prCsv').addEventListener('click',()=>downloadAuthenticated('?section=petty-cash&action=purchase-report&format=csv'+prRange(),'BELM-Petty-Cash-Purchase-Report.csv').catch(e=>alert(e.message)));
   $('pcCsv').addEventListener('click',()=>downloadAuthenticated('?section=petty-cash&action=export&format=csv','BELM-Workshop-Petty-Cash.csv').catch(e=>alert(e.message)));
   $('depositButton').addEventListener('click',()=>openEntry('FUND'));
   $('expenseButton').addEventListener('click',()=>openEntry('EXPENSE'));
   $('editButton').addEventListener('click',()=>{const entry=pettyEntries.find(e=>e.id===selectedPettyId)||pettyEntries[0];if(!entry){alert('No Petty Cash entry is available to edit.');return;}openEntry(entry.type,entry);});
   pettyTable.addEventListener('click',event=>{
+    const dl=event.target.closest('[data-receipt-dl]');
+    if(dl){event.stopPropagation();downloadAuthenticated('?section=petty-cash&action=receipt&download=1&id='+encodeURIComponent(dl.dataset.receiptDl),dl.dataset.receiptName||'receipt').catch(e=>alert(e.message));return;}
+    const vo=event.target.closest('[data-voucher]');
+    if(vo){event.stopPropagation();downloadAuthenticated('?section=petty-cash&action=voucher&id='+encodeURIComponent(vo.dataset.voucher),'BELM-Petty-Cash-Voucher-'+(vo.dataset.vr||'entry')+'.pdf').catch(e=>alert(e.message));return;}
     const receipt=event.target.closest('[data-receipt]');
     if(receipt){event.stopPropagation();downloadAuthenticated('?section=petty-cash&action=receipt&id='+encodeURIComponent(receipt.dataset.receipt),'',true).catch(e=>alert(e.message));return;}
     const row=event.target.closest('[data-entry]');if(!row)return;selectedPettyId=row.dataset.entry;pettyTable.querySelectorAll('tr[data-entry]').forEach(r=>r.style.outline=r===row?'2px solid #2f6fd6':'');

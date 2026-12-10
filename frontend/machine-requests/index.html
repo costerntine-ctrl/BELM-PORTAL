@@ -21,7 +21,7 @@ button:disabled{opacity:.5;cursor:default}.row{display:flex;gap:8px;flex-wrap:wr
 .empty{padding:36px;text-align:center;color:var(--bs-muted);border:1px dashed var(--bs-line);border-radius:14px}
 .tl{margin:10px 0 0;padding:0;list-style:none}.tl li{border-left:3px solid #2f7cf5;padding:3px 10px;margin:5px 0;background:var(--bs-input);font-size:13px}.tl li small{color:var(--bs-muted)}
 .tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0}.tot div{background:var(--bs-input);border:1px solid var(--bs-line);border-radius:12px;padding:10px 12px}.tot small{display:block;color:var(--bs-muted);font-size:11px;text-transform:uppercase}.tot b{font-size:18px}
-</style></head><body><header class="bs-topbar"><b>BELM OPERATIONS PORTAL</b><span>Machine Requests</span></header>
+</style><script>if(new URLSearchParams(location.search).get("embed")==="1")document.write("<style>.bs-topbar,main>h1,main>p.muted{display:none!important}body{background:transparent!important}main{padding-top:4px!important;max-width:none!important}</style>")</script></head><body><header class="bs-topbar"><b>BELM OPERATIONS PORTAL</b><span>Machine Requests</span></header>
 <main>
 <h1>Machine Requests</h1>
 <p class="muted">Spare, oil and fuel for a machine: Technician asks, Store Keeper checks stock, HOD approves (or sends to Procurement), Store Keeper issues. Costs go to the machine report.</p>
@@ -133,6 +133,8 @@ document.addEventListener('click',function(e){
  else if((b=e.target.closest('[data-decide]'))){var ds=[].map.call(b.closest('.card').querySelectorAll('tbody tr'),function(tr){return{itemId:tr.dataset.i,decision:tr.querySelector('.dec').value,note:tr.querySelector('.dn').value}});act(b,post('action=decide&id='+b.dataset.decide,{decisions:ds}),'Decisions saved.')}
  else if((b=e.target.closest('[data-buy]'))){var bs=[].map.call(b.closest('.card').querySelectorAll('tbody tr'),function(tr){var t=tr.querySelector('.pt').value;return t?{itemId:tr.dataset.i,supplier:tr.querySelector('.su').value,quantity:tr.querySelector('.pq').value,totalCost:t}:null}).filter(Boolean);if(!bs.length){msg('Enter the total cost.',1);return}act(b,post('action=purchase&id='+b.dataset.buy,{items:bs}),'Purchase / price saved.')}});
 
+/* V1029: report height to the Spare Requests page when embedded */
+if(QP.get('embed')==='1'){var rep=function(){try{parent.postMessage({wrFrameHeight:document.documentElement.scrollHeight},location.origin)}catch(e){}};setInterval(rep,1200)}
 /* ---------- router ---------- */
 function show(){
  msg('');

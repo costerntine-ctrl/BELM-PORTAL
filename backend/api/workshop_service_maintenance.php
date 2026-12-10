@@ -3,7 +3,10 @@ require_once __DIR__ . '/../config/helpers.php';
 require_once __DIR__ . '/table_pdf_helper.php';
 
 $user = require_auth();
-if (!belm_user_has_named_role($user, ['Super Admin', 'Engineer', 'Workshop Manager'])) {
+// V1029: Procurement may read Petty Cash purchases (list, receipt, voucher, purchase report); only HOD/Admin/Engineer write.
+$wsmPettyRead = strtolower(trim((string)($_GET['section'] ?? ''))) === 'petty-cash' && $_SERVER['REQUEST_METHOD'] === 'GET'
+    && belm_user_has_named_role($user, ['Procurement']);
+if (!$wsmPettyRead && !belm_user_has_named_role($user, ['Super Admin', 'Engineer', 'Workshop Manager'])) {
     require_any_page_access($user, ['customers', 'reports', 'service-requests']);
 }
 
@@ -402,6 +405,32 @@ function wsm_petty_items(array $raw): array {
     return $items;
 }
 
+// V1029: tell Admin and Procurement about every Petty Cash deposit / purchase.
+function wsm_petty_notify(array $user, string $id, string $type, string $reference, float $amount, string $description, array $items, bool $edited, float $balance): void {
+    $who = (string)($user['name'] ?? 'BELM Workshop');
+    $fmt = static fn(float $n): string => 'TZS ' . number_format($n, 2);
+    if ($type === 'FUND') {
+        $subject = 'PETTY CASH DEPOSIT - ' . $fmt($amount) . ($reference !== '' ? ' - ' . $reference : '');
+        $msg = ($edited ? 'Deposit updated' : 'Deposit recorded') . ' by ' . $who . ".\nAmount: " . $fmt($amount) . "\nReference: " . $reference . "\nNote: " . $description . "\nPetty Cash balance: " . $fmt($balance);
+    } else {
+        $subject = 'PETTY CASH PURCHASE - ' . $fmt($amount) . ($reference !== '' ? ' - ' . $reference : '');
+        $lines = [];
+        foreach ($items as $it) {
+            $lines[] = '- ' . $it['category'] . ': ' . $it['description'] . ($it['partNumber'] !== '' ? ' (P/N ' . $it['partNumber'] . ')' : '') . ' x' . rtrim(rtrim(number_format((float)$it['qty'], 2, '.', ''), '0'), '.') . ' = ' . $fmt((float)$it['total']) . ($it['purpose'] !== '' ? ' [' . $it['purpose'] . ']' : '');
+        }
+        $msg = ($edited ? 'Purchase updated' : 'Purchase recorded') . ' by ' . $who . ".\nVoucher: " . $reference . "\nTotal: " . $fmt($amount) . "\n" . ($lines ? implode("\n", $lines) : $description) . "\nPetty Cash balance: " . $fmt($balance) . "\nOpen the Petty Cash page to download the receipt / voucher.";
+    }
+    $url = '/concept-dashboards/11-workshop-manager/service-maintenance.html?view=petty';
+    foreach (['super_admin', 'procurement'] as $role) {
+        belm_role_communication_insert(null, 'BELM', 'staff:' . (string)($user['id'] ?? ''), $who, 'workshop_manager', 'BELM', $role, $subject, $msg, 'ATTENTION', 'petty_cash', $id, null, $url);
+    }
+}
+
+function wsm_petty_one(PDO $pdo, string $id): ?array {
+    foreach (wsm_petty_entries($pdo) as $e) if ($e['id'] === $id) return $e;
+    return null;
+}
+
 function wsm_petty_entries(PDO $pdo): array {
     $rows = $pdo->query("SELECT p.id,p.entry_type,p.amount,p.category,p.description,p.reference,p.transaction_date,p.customer_id,p.machine_id,
                                 p.receipt_photo_mime,p.receipt_photo_name,p.created_by_name,p.created_at,p.updated_at,p.items_json,
@@ -546,9 +575,54 @@ if ($section === 'petty-cash') {
         $binary = base64_decode((string)$row['receipt_photo_data'], true);
         if ($binary === false) json_error('Receipt file is damaged.',500);
         header('Content-Type: '.(string)$row['receipt_photo_mime']);
-        header('Content-Disposition: inline; filename="'.preg_replace('/[^A-Za-z0-9._-]+/','-',(string)($row['receipt_photo_name'] ?: 'receipt')).'"');
+        header('Content-Disposition: '.(!empty($_GET['download']) ? 'attachment' : 'inline').'; filename="'.preg_replace('/[^A-Za-z0-9._-]+/','-',(string)($row['receipt_photo_name'] ?: 'receipt')).'"');
         header('Content-Length: '.strlen($binary));
         echo $binary; exit;
+    }
+
+    if ($method === 'GET' && $action === 'voucher') {
+        $e = wsm_petty_one($pdo, trim((string)($_GET['id'] ?? '')));
+        if (!$e) json_error('Petty Cash entry not found.',404);
+        $money = static fn($n): string => 'TZS ' . number_format((float)$n, 2);
+        $sum = ['Voucher: ' . ($e['reference'] ?: '-'), 'Type: ' . ($e['type'] === 'FUND' ? 'DEPOSIT FROM BELM' : 'WORKSHOP PURCHASE'), 'Date: ' . ($e['transactionDate'] ?: substr((string)$e['createdAt'],0,10)),
+                'Customer / Machine: ' . trim(($e['customer'] ?: 'BELM / General') . ' ' . $e['machine']), 'Handled by: ' . ($e['createdBy'] ?: '-'),
+                'Receipt attached: ' . ($e['hasReceipt'] ? 'Yes (' . $e['receiptName'] . ')' : 'No'), 'Total: ' . $money($e['amount']), 'Generated: ' . date('d/m/Y H:i')];
+        $rows = [['#','CATEGORY','DESCRIPTION','P/N','QTY','UNIT PRICE','TOTAL','FOR']];
+        if ($e['items']) { $n = 0; foreach ($e['items'] as $it) $rows[] = [(string)++$n,(string)$it['category'],(string)$it['description'],(string)($it['partNumber'] ?? ''),(string)$it['qty'],number_format((float)$it['unitPrice'],2),number_format((float)$it['total'],2),trim((string)($it['machine'] ?? '') . ' ' . (string)($it['purpose'] ?? ''))]; }
+        else $rows[] = ['1',(string)$e['category'],(string)$e['description'],'','1',number_format((float)$e['amount'],2),number_format((float)$e['amount'],2),''];
+        $rows[] = ['TOTAL ' . $money($e['amount'])];
+        output_table_pdf('BELM-Petty-Cash-Voucher-' . preg_replace('/[^A-Za-z0-9-]+/','-',(string)($e['reference'] ?: 'entry')) . '.pdf', 'BELM Petty Cash Voucher', $sum, $rows);
+    }
+
+    if ($method === 'GET' && $action === 'purchase-report') {
+        $from = wsm_valid_date((string)($_GET['from'] ?? ''), 'From date'); $to = wsm_valid_date((string)($_GET['to'] ?? ''), 'To date');
+        $format = strtolower(trim((string)($_GET['format'] ?? 'pdf')));
+        $lines = []; $byCat = []; $grand = 0.0; $count = 0;
+        $all = array_reverse(wsm_petty_entries($pdo));
+        foreach ($all as $e) {
+            if ($e['type'] !== 'EXPENSE') continue;
+            $d = (string)($e['transactionDate'] ?: substr((string)$e['createdAt'],0,10));
+            if (($from && $d < $from) || ($to && $d > $to)) continue;
+            $count++;
+            $src = $e['items'] ?: [['category'=>(string)($e['category'] ?: 'Other'),'description'=>(string)$e['description'],'partNumber'=>'','qty'=>1,'unitPrice'=>(float)$e['amount'],'total'=>(float)$e['amount'],'machine'=>'','purpose'=>'']];
+            foreach ($src as $it) {
+                $cat = (string)($it['category'] ?: 'Other'); $t = (float)$it['total'];
+                $byCat[$cat] = ($byCat[$cat] ?? 0) + $t; $grand += $t;
+                $lines[] = [$d,(string)$e['reference'],$cat,(string)$it['description'],(string)($it['partNumber'] ?? ''),(string)$it['qty'],(float)$it['unitPrice'],$t,trim(((string)($it['machine'] ?? '') ?: (string)$e['machine']) . ' ' . (string)($it['purpose'] ?? '')),$e['hasReceipt'] ? 'Yes' : 'No',(string)$e['createdBy']];
+            }
+        }
+        $period = ($from ?: 'start') . ' to ' . ($to ?: date('Y-m-d'));
+        if ($format === 'csv') {
+            header('Content-Type: text/csv; charset=utf-8'); header('Content-Disposition: attachment; filename="BELM-Petty-Cash-Purchase-Report.csv"');
+            echo implode(',',array_map('wsm_csv_cell',['Date','Voucher','Category','Item','Part Number','Qty','Unit Price','Total','Machine / Purpose','Receipt','Handled By'])) . "\r\n";
+            foreach ($lines as $l) echo implode(',',array_map('wsm_csv_cell',$l)) . "\r\n";
+            echo implode(',',array_map('wsm_csv_cell',['TOTAL','','','','','','',$grand,'','',''])) . "\r\n"; exit;
+        }
+        $rows = [['DATE','VOUCHER','CATEGORY','ITEM','QTY','TOTAL','FOR / RECEIPT']];
+        foreach ($lines as $l) $rows[] = [$l[0],$l[1],$l[2],$l[3] . ($l[4] !== '' ? ' (P/N ' . $l[4] . ')' : ''),$l[5],number_format($l[7],2),trim($l[8]) . ' / receipt ' . $l[9]];
+        foreach ($byCat as $c => $t) $rows[] = ['SUBTOTAL ' . $c . ': TZS ' . number_format($t,2)];
+        $rows[] = ['GRAND TOTAL: TZS ' . number_format($grand,2)];
+        output_table_pdf('BELM-Petty-Cash-Purchase-Report.pdf','BELM Petty Cash Purchase Report',['Period: ' . $period,'Vouchers: ' . $count,'Total purchases: TZS ' . number_format($grand,2),'Generated: ' . date('d/m/Y H:i')],$rows);
     }
 
     if ($method === 'GET' && $action === 'export') {
@@ -633,6 +707,8 @@ if ($section === 'petty-cash') {
             $stmt->execute([$id,$type,$amount,$category?:null,$description,$reference?:null,$transactionDate,$customerId?:null,$machineId?:null,$receiptData,$receiptMime,$receiptName,$user['id']??null,$user['name']??'BELM Workshop',$items?json_encode($items):null]);
             log_activity($user,'belm-workshop-petty-cash-'.strtolower($type),'belmWorkshopPettyCash',$id,['amount'=>$amount,'type'=>$type,'customerId'=>$customerId,'machineId'=>$machineId]);
         }
+        $afterTotals = wsm_petty_totals($pdo);
+        wsm_petty_notify($user,$id,$type,(string)$reference,$amount,$description,$items,$editing,(float)$afterTotals['balance']);
         json_out(['ok'=>true,'id'=>$id,'reference'=>$reference,'message'=>$editing?'Petty Cash entry updated.':($type==='FUND'?'Petty Cash deposit saved.':'Workshop expense saved.'),'totals'=>wsm_petty_totals($pdo)],$editing?200:201);
     }
 

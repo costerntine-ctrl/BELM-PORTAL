@@ -223,3 +223,18 @@ test('V1028 HOD sidebar groups Machine Requests, Spare Requests and Petty Cash',
   a.match(s, /Requests & Funds/); a.match(s, /\['Petty Cash','\/concept-dashboards\/11-workshop-manager\/service-maintenance\.html\?view=petty'/);
   a.match(fs.readFileSync('frontend/concept-dashboards/11-workshop-manager/service-maintenance.html', 'utf8'), /sm-petty/);
 });
+
+test('V1029 petty cash notifies admin/procurement, voucher + purchase report, machine requests merged into Spare Requests', () => {
+  const fs = require('fs');
+  const be = fs.readFileSync('backend/api/workshop_service_maintenance.php', 'utf8');
+  assert.match(be, /function wsm_petty_notify/);
+  assert.match(be, /\['super_admin', 'procurement'\]/);
+  assert.match(be, /action === 'voucher'/);
+  assert.match(be, /action === 'purchase-report'/);
+  assert.match(be, /\$_GET\['download'\]/);
+  const wr = fs.readFileSync('frontend/workshop-requests/index.html', 'utf8');
+  assert.match(wr, /data-wrp="machine"/);
+  assert.match(wr, /machine-requests\/\?tab=hod&embed=1/);
+  const sb = fs.readFileSync('frontend/persistent-role-sidebar.js', 'utf8');
+  assert.doesNotMatch(sb, /\['Machine Requests','\/machine-requests\/\?tab=hod'\]/);
+});

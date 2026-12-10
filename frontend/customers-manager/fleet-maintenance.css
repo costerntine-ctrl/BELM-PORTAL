@@ -184,3 +184,28 @@ html[data-theme="dark"] #reportsDialog .report-item span{color:#d3e2f6}
 #reportsDialog .report-item .report-center-actions button,#reportsDialog .report-item .report-download-link{font-size:13px;font-weight:700;padding:9px 16px;min-height:38px;display:inline-flex;align-items:center}
 #reportsDialog #machineReportPeriodLabel{font-size:13px}
 html[data-theme="dark"] #reportsDialog .report-item .report-center-actions button{color:#fff!important;border:1.5px solid #7fb0ff!important;background:rgba(127,176,255,.12)!important}
+
+/* V1020 - View Report dialog: readable on desktop, card layout on phones */
+#reportViewDialog .report-view-body table.rv-table th{font-size:12px;letter-spacing:.05em;text-transform:uppercase;padding:10px 12px}
+#reportViewDialog .report-view-body table.rv-table td{font-size:15px;line-height:1.45;padding:11px 12px;vertical-align:middle}
+#reportViewDialog .report-view-body .rv-item{font-weight:700}
+#reportViewDialog .report-view-body .rv-none{color:#8a94a6;font-style:italic;font-size:13px}
+#reportViewDialog .report-view-body .machine-status{font-size:13px;padding:5px 11px;border-radius:999px;white-space:nowrap;display:inline-block}
+#reportViewDialog .report-view-body .checkup-issue-note-display{font-size:13.5px}
+#reportViewDialog .report-top-fact span{font-size:11px}
+#reportViewDialog .report-top-fact strong{font-size:16px}
+#reportViewDialog .report-display-photo{width:96px;height:96px}
+html[data-theme] #reportViewDialog .report-view-body .rv-none{color:#9fb0c8!important}
+@media (max-width:700px){
+  #reportViewDialog{width:100vw!important;max-width:100vw!important;margin:0!important;border-radius:0!important}
+  #reportViewDialog .report-view-body{max-height:none;padding:0 2px}
+  #reportViewDialog .report-top-summary{gap:10px 16px;padding:12px}
+  #reportViewDialog .report-top-photo{margin-left:0}
+  #reportViewDialog .report-view-body table.rv-table,#reportViewDialog .report-view-body table.rv-table tbody{display:block;width:100%}
+  #reportViewDialog .report-view-body table.rv-table thead{display:none}
+  #reportViewDialog .report-view-body table.rv-table tr{display:grid;grid-template-columns:1fr auto;gap:6px 10px;margin:0 0 10px;padding:12px;border:1px solid var(--line,#d7deea);border-radius:12px}
+  #reportViewDialog .report-view-body table.rv-table td{display:block;padding:0;border:0!important;font-size:15px}
+  #reportViewDialog .report-view-body table.rv-table td.rv-item{grid-column:1/-1;font-size:16px}
+  #reportViewDialog .report-view-body table.rv-table td[data-label]:not(.rv-item)::before{content:attr(data-label);display:block;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8a94a6;margin-bottom:2px}
+  #reportViewDialog .report-view-body table.rv-table td.rv-evid{grid-column:2;grid-row:2/4;text-align:right!important;align-self:center}
+}

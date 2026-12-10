@@ -162,3 +162,10 @@ test('V1019 checklist PDF keeps the display photo as a small thumbnail on page 1
   const h = require('fs').readFileSync('backend/api/checklist_reports_helpers.php', 'utf8');
   require('assert').match(h, /small readable thumbnail/); require('assert').match(h, /\/Th Do/); require('assert').match(h, /array_chunk\(\$lines, 54\)/);
 });
+
+test('V1020 View Report dialog is readable and card-based on phones', () => {
+  const fs = require('fs'), a = require('assert');
+  const js = fs.readFileSync('frontend/customers-manager/manager.js', 'utf8');
+  const css = fs.readFileSync('frontend/customers-manager/fleet-maintenance.css', 'utf8');
+  a.match(js, /rv-none/); a.match(js, /data-label="Result"/); a.match(css, /V1020 - View Report dialog/); a.match(css, /attr\(data-label\)/);
+});

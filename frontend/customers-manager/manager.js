@@ -2012,22 +2012,22 @@
         <div class="report-top-fact"><span>Date</span><strong>${formatDateTime(report.createdAt)}</strong></div>
         ${displayPhotoUrl ? `<div class="report-top-fact report-top-photo"><span>Display Photo</span><img src="${escapeHtml(displayPhotoUrl)}" alt="Display photo" class="report-display-photo" data-view-evidence-photo="${escapeHtml(displayPhotoUrl)}"></div>` : ""}
       </div>
-      <table><thead><tr><th>Item</th><th>Result</th><th>Status</th><th style="text-align:right">Evidence</th></tr></thead>
+      <table class="rv-table"><thead><tr><th>Item</th><th>Result</th><th>Status</th><th style="text-align:right">Evidence</th></tr></thead>
       <tbody>${answers.length ? answers.map((answer, answerIndex) => {
         const photoUrl = String(answer.photoUrl || "").trim();
         const rawValue = String(answer.value ?? "");
         const valueAsPhoto = /^data:image\//i.test(rawValue) ? rawValue : "";
         const resultCell = valueAsPhoto
           ? `<img src="${escapeHtml(valueAsPhoto)}" alt="Photo for ${escapeHtml(answer.label)}" class="evidence-thumb" data-view-evidence-photo="${escapeHtml(valueAsPhoto)}" style="width:52px;height:52px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:pointer">`
-          : escapeHtml(rawValue || "—");
+          : (rawValue.trim() ? escapeHtml(rawValue) : '<span class="rv-none">Not recorded</span>');
         const level = String(answer.safetyLevel || "GREEN").toUpperCase();
-        const statusCell = level === "NONE" ? "—" : `<span class="machine-status ${escapeHtml(level)}">${escapeHtml(statusLabel(level))}</span>`;
+        const statusCell = level === "NONE" ? '<span class="rv-none">Not recorded</span>' : `<span class="machine-status ${escapeHtml(level)}">${escapeHtml(statusLabel(level))}</span>`;
         const note = String(answer.note || "").trim();
         return `<tr>
-          <td>${answerIndex + 1}. ${escapeHtml(answer.label)}</td>
-          <td>${resultCell}${note ? `<div class="checkup-issue-note-display">Issue: ${escapeHtml(note)}</div>` : ""}</td>
-          <td>${statusCell}</td>
-          <td style="text-align:right">${photoUrl ? `<img src="${escapeHtml(photoUrl)}" alt="Evidence" class="evidence-thumb" data-view-evidence-photo="${escapeHtml(photoUrl)}" style="width:52px;height:52px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:pointer">` : "—"}</td>
+          <td class="rv-item" data-label="Item">${answerIndex + 1}. ${escapeHtml(answer.label)}</td>
+          <td data-label="Result">${resultCell}${note ? `<div class="checkup-issue-note-display">Issue: ${escapeHtml(note)}</div>` : ""}</td>
+          <td data-label="Status">${statusCell}</td>
+          <td class="rv-evid" data-label="Evidence" style="text-align:right">${photoUrl ? `<img src="${escapeHtml(photoUrl)}" alt="Evidence" class="evidence-thumb" data-view-evidence-photo="${escapeHtml(photoUrl)}" style="width:52px;height:52px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:pointer">` : "—"}</td>
         </tr>`;
       }).join("") : '<tr><td colspan="4" class="muted">No answers recorded.</td></tr>'}</tbody></table>`;
   }

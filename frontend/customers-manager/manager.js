@@ -1697,23 +1697,20 @@
     </div>`;
   }
 
-  // V1015: show WHY a report is Attention / Don't operate (flagged items + the technician's note)
+  // V1015/V1016: ONE line inside the report row saying WHY it is Attention / Don't operate (items + technician note)
   function reportReasonsHtml(report) {
     const level = String(report.overallStatus || "GREEN").toUpperCase();
     if (level !== "YELLOW" && level !== "RED") return "";
     const answers = Array.isArray(report.answers) ? report.answers : [];
     const flagged = answers.filter((a) => a.id && ["YELLOW", "RED"].includes(String(a.safetyLevel || "").toUpperCase()));
-    const line = (a) => {
-      const lv = String(a.safetyLevel || "").toUpperCase();
+    const parts = flagged.map((a) => {
       let value = String(a.value ?? "").trim();
       if (/^data:image\//i.test(value)) value = "";
       const note = String(a.note || "").trim();
-      return `<li class="rsn-${lv === "RED" ? "red" : "yellow"}"><b>${escapeHtml(a.label || "Item")}</b>${value ? `: ${escapeHtml(value)}` : ""}${note ? ` — ${escapeHtml(note)}` : ""}</li>`;
-    };
-    const shown = flagged.slice(0, 5).map(line).join("");
-    const more = flagged.length > 5 ? `<li class="rsn-more">+ ${flagged.length - 5} more item(s) — open View Report</li>` : "";
-    const none = flagged.length ? "" : `<li class="rsn-yellow">Reason not recorded — open View Report for details.</li>`;
-    return `<ul class="report-reasons"><li class="rsn-title">${level === "RED" ? "Why Don't operate:" : "Why Attention:"}</li>${shown}${more}${none}</ul>`;
+      return `${a.label || "Item"}${value ? `: ${value}` : ""}${note ? ` — ${note}` : ""}`;
+    });
+    const text = parts.length ? parts.join("  ·  ") : "Reason not recorded — open View Report";
+    return `<span class="report-why ${level === "RED" ? "why-red" : "why-yellow"}" title="${escapeHtml(text)}">${level === "RED" ? "Don't operate" : "Attention"}: ${escapeHtml(text)}</span>`;
   }
 
   // V1015: download through a normal request so an error is shown instead of a blank tab
@@ -1885,13 +1882,13 @@
           <div>
             <strong>${escapeHtml(report.templateName || "Checklist Report")}</strong>
             <span>${formatDateTime(report.createdAt)} · Hour meter: ${escapeHtml(report.hourMeterReading ?? "—")} · Submitted by: ${escapeHtml(report.filledBy || report.filled_by || "Not recorded")}</span>
+            ${reportReasonsHtml(report)}
           </div>
           <span class="machine-status ${escapeHtml(String(report.overallStatus || "GREEN").toUpperCase())}">${escapeHtml(statusLabel(report.overallStatus))}</span>
           <div class="report-center-actions">
             <button type="button" data-view-report="${escapeHtml(report.id)}">View Report</button>
             <a class="report-download-link" href="/api/checklist-reports/${escapeHtml(report.id)}/pdf?token=${encodeURIComponent(token || "")}" target="_blank" rel="noopener">Download Report</a>
           </div>
-          ${reportReasonsHtml(report)}
         </article>`).join("") : '<p class="muted">No Checklist Reports found for this period.</p>';
     } catch (error) {
       list.innerHTML = `<p class="alert error">${escapeHtml(error.message || "Could not load reports.")}</p>`;

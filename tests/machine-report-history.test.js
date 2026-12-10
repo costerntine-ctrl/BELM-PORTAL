@@ -129,7 +129,7 @@ test('V1014 blue Download Report = machine condition summary with message; green
   const fs = require('fs'), assert = require('assert');
   const php = fs.readFileSync('backend/api/checklist_reports.php', 'utf8');
   assert.match(php, /MACHINE CONDITION REPORT/); assert.match(php, /MESSAGE: Machine is in good condition/);
-  assert.match(php, /FINDINGS - ITEMS MARKED/);
+  assert.match(php, /CHECK-UPS IN THIS PERIOD/);
   const m = fs.readFileSync('frontend/customers-manager/manager.js', 'utf8');
   assert.match(m, /\/api\/checklist-reports\/\$\{escapeHtml\(report\.id\)\}\/pdf/);
 });
@@ -137,7 +137,13 @@ test('V1014 blue Download Report = machine condition summary with message; green
 test('V1015 report rows show why Attention / Don\'t operate; downloads use fetch with visible errors', () => {
   const fs = require('fs'), assert = require('assert');
   const m = fs.readFileSync('frontend/customers-manager/manager.js', 'utf8');
-  assert.match(m, /function reportReasonsHtml/); assert.match(m, /Why Attention/); assert.match(m, /async function downloadReportFile/);
+  assert.match(m, /function reportReasonsHtml/); assert.match(m, /report-why/); assert.match(m, /async function downloadReportFile/);
   assert.match(m, /a\.report-download-link/);
   assert.match(fs.readFileSync('backend/api/checklist_reports.php', 'utf8'), /ca\.photo_url, ca\.note,/);
+});
+
+test('V1016 reason is one line inside the row; PDF lists every check-up with spacing', () => {
+  const fs = require('fs'), assert = require('assert');
+  assert.match(fs.readFileSync('frontend/customers-manager/manager.js', 'utf8'), /class="report-why /);
+  assert.match(fs.readFileSync('backend/api/checklist_reports.php', 'utf8'), /EVERY check-up in the period/);
 });

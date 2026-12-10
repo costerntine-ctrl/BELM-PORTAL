@@ -1169,7 +1169,7 @@ if ($method === 'GET' && $action === 'machine-history-pdf') {
     if ($machineId === '') json_error('Machine ID is required.', 400);
     $machine = require_report_machine_access($user, $machineId);
     [$fromTs, $toTs, $periodLabel] = checklist_staff_report_range((string)($_GET['from'] ?? ''), (string)($_GET['to'] ?? ''));
-    $sql = 'SELECT cr.filled_by, cr.overall_status, cr.hour_meter_reading, cr.created_at, ct.name AS template_name
+    $sql = 'SELECT cr.id, cr.filled_by, cr.overall_status, cr.hour_meter_reading, cr.created_at, ct.name AS template_name
             FROM checklist_reports cr
             LEFT JOIN checklist_templates ct ON ct.id = cr.template_id
             WHERE cr.machine_id = ?';
@@ -1213,24 +1213,27 @@ if ($method === 'GET' && $action === 'machine-history-pdf') {
     }
     $rows = [];
     if ($n) {
-        $fs = db()->prepare("SELECT cr.created_at, ca.label, ca.value, ca.note, ca.safety_level
+        $fs = db()->prepare("SELECT ca.report_id, ca.label, ca.value, ca.note, ca.safety_level
             FROM checklist_answers ca JOIN checklist_reports cr ON cr.id = ca.report_id
             WHERE cr.machine_id = ? AND UPPER(COALESCE(ca.safety_level,'GREEN')) IN ('YELLOW','RED')"
-            . ($fromTs !== null ? ' AND cr.created_at >= ?' : '') . ($toTs !== null ? ' AND cr.created_at < ?' : '')
-            . ' ORDER BY cr.created_at DESC LIMIT 60');
+            . ($fromTs !== null ? ' AND cr.created_at >= ?' : '') . ($toTs !== null ? ' AND cr.created_at < ?' : ''));
         $fp = [$machineId]; if ($fromTs !== null) $fp[] = $fromTs; if ($toTs !== null) $fp[] = $toTs;
-        $fs->execute($fp); $finds = $fs->fetchAll();
-        $rows[] = ['FINDINGS - ITEMS MARKED ATTENTION / DON\'T OPERATE'];
-        if (!$finds) $rows[] = ['None - no item was marked Attention or Don\'t operate.'];
-        foreach ($finds as $f) {
-            $v = trim((string)($f['value'] ?? '')); $nt = trim((string)($f['note'] ?? ''));
-            if (strncmp($v, 'data:image', 10) === 0) $v = '';
-            $rows[] = [display_date_billing($f['created_at']) . '  ' . $lbl((string)$f['safety_level']) . ': ' . (string)$f['label'] . ($v !== '' ? ' = ' . $v : '') . ($nt !== '' ? ' -- Issue: ' . $nt : '')];
-        }
-        $rows[] = [''];
-        $rows[] = ['CHECK-UPS IN THIS PERIOD (newest first)'];
+        $fs->execute($fp); $byReport = [];
+        foreach ($fs->fetchAll() as $f) $byReport[(string)$f['report_id']][] = $f;
+        // V1016: EVERY check-up in the period, newest first; its Attention / Don't operate reasons directly under it; a blank line between dates.
+        $rows[] = ['CHECK-UPS IN THIS PERIOD (' . $n . ')'];
+        $rows[] = [' '];
         foreach ($reports as $r) {
             $rows[] = [display_date_billing($r['created_at']), (string)($r['template_name'] ?: 'Checklist Report'), (string)($r['filled_by'] ?: 'Not recorded'), $lbl((string)($r['overall_status'] ?: 'GREEN')), 'Hrs: ' . (string)($r['hour_meter_reading'] ?? '-')];
+            foreach ($byReport[(string)$r['id']] ?? [] as $f) {
+                $v = trim((string)($f['value'] ?? '')); $nt = trim((string)($f['note'] ?? ''));
+                if (strncmp($v, 'data:image', 10) === 0) $v = '';
+                $rows[] = ['      ' . $lbl((string)$f['safety_level']) . ': ' . (string)$f['label'] . ($v !== '' ? ' = ' . $v : '') . ($nt !== '' ? ' -- ' . $nt : '')];
+            }
+            if (in_array(strtoupper((string)$r['overall_status']), ['YELLOW', 'RED'], true) && empty($byReport[(string)$r['id']])) {
+                $rows[] = ['      Reason not recorded'];
+            }
+            $rows[] = [' '];
         }
     }
     $machineLabel = trim((string)($machine['brand'] ?? '') . ' ' . (string)($machine['model'] ?? '')) ?: 'Machine';

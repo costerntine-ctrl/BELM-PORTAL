@@ -58,7 +58,7 @@ function output_table_pdf(string $filename, string $title, array $summaryLines, 
 
     $wrapped = [];
     foreach ($lines as [$line, $style]) {
-        $chunks = str_split($line, 118);
+        $chunks = $line === '' ? [' '] : str_split($line, 118);
         foreach ($chunks as $i => $chunk) $wrapped[] = [$chunk, $style];
     }
 

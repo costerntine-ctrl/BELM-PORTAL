@@ -167,10 +167,9 @@
 #reportsDialog #machineReportApplyFilter{background:#0a2a63!important;color:#fff!important;border:2px solid #ffe400!important;border-radius:9px}
 #reportsDialog #machineReportDownloadButton{background:#1769d6!important;color:#fff!important;border:0!important;border-radius:9px;font-size:14px;padding:10px 24px}
 
-/* V1015: reasons under Attention / Don't operate reports */
-#reportsDialog .report-item .report-reasons{grid-column:1/-1;list-style:none;margin:6px 0 0;padding:8px 10px;border-radius:9px;background:rgba(255,213,74,.12);border-left:4px solid #ffd54a;font-size:13px;line-height:1.5}
-#reportsDialog .report-item .report-reasons li{margin:2px 0;color:#fff}
-#reportsDialog .report-item .report-reasons .rsn-title{font-weight:900;color:#ffd54a;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
-#reportsDialog .report-item .report-reasons .rsn-red{color:#ffb4b4}
-#reportsDialog .report-item .report-reasons .rsn-more{opacity:.8;font-style:italic}
-html[data-theme="light"] #reportsDialog .report-item .report-reasons li{color:#222}html[data-theme="light"] #reportsDialog .report-item .report-reasons .rsn-title{color:#8a6100}
+/* V1016: one-line reason inside the report row */
+#reportsDialog .report-item span.report-why{display:block;margin-top:4px;font-size:12px;font-weight:700;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#reportsDialog .report-item span.report-why.why-yellow{color:#ffd54a}
+#reportsDialog .report-item span.report-why.why-red{color:#ff9d9d}
+html[data-theme="light"] #reportsDialog .report-item span.report-why.why-yellow{color:#8a6100}
+html[data-theme="light"] #reportsDialog .report-item span.report-why.why-red{color:#b3261e}

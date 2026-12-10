@@ -174,3 +174,8 @@ test('V1020b checklist PDF picks the biggest font that keeps one page', () => {
   const h = require('fs').readFileSync('backend/api/checklist_reports_helpers.php', 'utf8');
   require('assert').match(h, /\[13, 19\]/); require('assert').match(h, /\{\$fontSize\} Tf/);
 });
+
+test('V1021 machine-report-history (technician/HOD/admin) uses the Report Center format', () => {
+  const h = require('fs').readFileSync('frontend/machine-report-history/index.html', 'utf8'), a = require('assert');
+  a.match(h, /V1021/); a.match(h, /id="mhDl"/); a.match(h, /history-pdf/); a.match(h, /whyHtml/); a.match(h, /data-d=/); a.match(h, /\/pdf'/);
+});

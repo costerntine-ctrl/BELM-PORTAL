@@ -154,6 +154,29 @@
     });
   }
 
+  // V1024: the machine's own photo (left) beside its status text (right); photos are fetched once per machine.
+  const photoCache = new Map();
+  async function machinePhoto(machine) {
+    const id = String(machine.id || "");
+    if (!id) return null;
+    if (photoCache.has(id)) return photoCache.get(id);
+    photoCache.set(id, null);
+    try {
+      const data = await api(`/machine-card-photo/${encodeURIComponent(id)}`);
+      photoCache.set(id, data?.photoData || null);
+    } catch (_) { photoCache.set(id, null); }
+    return photoCache.get(id);
+  }
+  async function showMachinePhoto(machine) {
+    const img = $("machinePhoto"), empty = $("machinePhotoEmpty");
+    const id = String(machine.id || "");
+    img.hidden = true; empty.hidden = false;
+    const photo = await machinePhoto(machine);
+    const current = alerts[index % alerts.length];
+    if (!current || String(current.id || "") !== id) return;
+    if (photo) { img.src = photo; img.alt = machineName(machine); img.hidden = false; empty.hidden = true; }
+  }
+
   function renderAlert() {
     const empty = $("alertEmpty");
     const content = $("alertContent");
@@ -181,6 +204,10 @@
       note.appendChild(item);
     });
     $("alertCount").textContent = `${index + 1} / ${alerts.length} machines`;
+    showMachinePhoto(machine);
+    content.classList.remove("slide-in");
+    void content.offsetWidth;
+    content.classList.add("slide-in");
     $("prevAlert").disabled = alerts.length < 2;
     $("nextAlert").disabled = alerts.length < 2;
     setDots();

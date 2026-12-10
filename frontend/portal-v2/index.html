@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" href="/app-icon-192.png">
   <link rel="apple-touch-icon" href="/app-icon-192.png">
   <link rel="manifest" href="/belm-app.webmanifest">
-  <link rel="stylesheet" href="/portal-v2/landing.css?v=90-machine-status">
+  <link rel="stylesheet" href="/portal-v2/landing.css?v=1024-machine-photo">
 <script src="/navigation-context-v763.js?v=992-back"></script><script defer src="/language-preferences.js?v=927-lang"></script>
 <script defer src="/belm-i18n.js?v=927-lang"></script>
 
@@ -42,10 +42,13 @@ body[data-belm-home="welcome"] #belmContextBackV763{left:12px!important}
         <div class="alert-kicker">MACHINE STATUS</div>
         <button id="prevAlert" class="alert-arrow left" type="button" aria-label="Previous machine alert">‹</button>
         <div id="alertContent" class="alert-content" hidden>
-          <h2 id="machineTitle">Machine</h2>
-          <p id="machineStatus">Machine status: —</p>
-          <ul id="machineNote" class="machine-issues"></ul>
-          <small id="alertCount"></small>
+          <div class="alert-photo"><img id="machinePhoto" alt="" hidden><span id="machinePhotoEmpty">No photo</span></div>
+          <div class="alert-text">
+            <h2 id="machineTitle">Machine</h2>
+            <p id="machineStatus">Machine status: —</p>
+            <ul id="machineNote" class="machine-issues"></ul>
+            <small id="alertCount"></small>
+          </div>
         </div>
         <div id="alertEmpty" class="alert-empty">Checking machine alerts…</div>
         <button id="nextAlert" class="alert-arrow right" type="button" aria-label="Next machine alert">›</button>
@@ -61,6 +64,6 @@ body[data-belm-home="welcome"] #belmContextBackV763{left:12px!important}
       <button id="logoutButton" class="logout-link" type="button">Log out / Use another account</button>
     </section>
   </main>
-  <script src="/portal-v2/landing.js?v=90-machine-status"></script>
+  <script src="/portal-v2/landing.js?v=1024-machine-photo"></script>
 </body>
 </html>

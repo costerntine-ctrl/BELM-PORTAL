@@ -8,3 +8,20 @@
 .alert-content[hidden],.alert-empty[hidden]{display:none!important}
 .machine-issues{margin:8px 0 14px;padding-left:22px;text-align:left;max-width:100%;color:#e3f3ff;line-height:1.6;font-size:16px;overflow-wrap:anywhere}
 #alertCount{color:#b9d8e8}.alert-content{padding-top:16px;padding-bottom:16px}.alert-dots{flex-wrap:wrap;max-height:24px;overflow:auto}.alert-panel{padding-bottom:62px}
+
+/* V1024 - machine photo on the left, status text on the right, slides to the next machine */
+.alert-content{display:grid;grid-template-columns:minmax(180px,38%) minmax(0,1fr);gap:22px;align-items:center;text-align:left}
+.alert-content .alert-photo{position:relative;height:210px;border-radius:16px;overflow:hidden;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);display:grid;place-items:center}
+.alert-content .alert-photo img{width:100%;height:100%;object-fit:contain;background:#edf2f7;display:block}
+.alert-content .alert-photo span{color:#9fb7ce;font-weight:800;font-size:13px}
+.alert-content .alert-text{text-align:left;min-width:0}
+.alert-content .alert-text h2{margin:0 0 8px;font-size:clamp(22px,3vw,34px);line-height:1.15}
+.alert-content .alert-text p{margin:0 0 6px;font-size:16px}
+.alert-content.slide-in{animation:alertSlide .55s ease both}
+@keyframes alertSlide{from{opacity:0;transform:translateX(46px)}to{opacity:1;transform:none}}
+@media(max-width:640px){.alert-content{grid-template-columns:1fr;gap:12px}.alert-content .alert-photo{height:150px}}
+@media(prefers-reduced-motion:reduce){.alert-content.slide-in{animation:none}}
+.alert-content{justify-items:stretch;place-items:center stretch}
+.alert-content .alert-text h2{color:#fff!important}
+.alert-content .alert-photo{width:100%}
+.alert-content .alert-photo [hidden]{display:none!important}

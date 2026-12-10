@@ -191,3 +191,10 @@ test('V1023 machine profile: Check Up opens checklist directly, Reports tab list
   const h = require('fs').readFileSync('frontend/machine-profile/index.html', 'utf8'), a = require('assert');
   a.match(h, /id="tabCheck"/); a.match(h, /data-t="reports"/); a.match(h, /Maintenance Report/); a.doesNotMatch(h, /id="doCheck"/);
 });
+
+test('V1024 landing machine status shows machine photo left, text right, slides', () => {
+  const fs = require('fs'), a = require('assert');
+  a.match(fs.readFileSync('frontend/portal-v2/index.html', 'utf8'), /id="machinePhoto"/);
+  a.match(fs.readFileSync('frontend/portal-v2/landing.js', 'utf8'), /machine-card-photo/);
+  a.match(fs.readFileSync('frontend/portal-v2/landing.css', 'utf8'), /@keyframes alertSlide/);
+});

@@ -347,3 +347,9 @@ test('V1047 HOD review uses a comment box (optional on approve)', () => {
   const s = require('fs').readFileSync('frontend/job-card-manager-v814.js', 'utf8'), a = require('assert');
   a.match(s, /function reviewDialog/); a.match(s, /comment \(optional\)/i); a.doesNotMatch(s, /prompt\(`Review note for/);
 });
+
+test('V1048 workshop schedule cards: 3 per row, location shown', () => {
+  const f = require('fs'), a = require('assert');
+  const h = f.readFileSync('frontend/workshop-schedule/index.html', 'utf8'), b = f.readFileSync('backend/api/workshop_schedule.php', 'utf8');
+  a.match(h, /repeat\(3,minmax\(0,1fr\)\)/); a.match(h, /c\.location/); a.match(b, /'location' =>/);
+});

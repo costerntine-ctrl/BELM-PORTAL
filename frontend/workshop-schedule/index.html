@@ -6,7 +6,7 @@
 <script defer src="/theme-manager.js?v=917-unified"></script>
 <link rel="stylesheet" href="/belm-standard-theme.css?v=991-calm"><style>
 *{box-sizing:border-box}body{margin:0;background:var(--bs-bg);color:var(--bs-text);font:15px/1.5 Inter,Arial,sans-serif}
-main{max-width:1180px;margin:0 auto;padding:22px 16px 70px}h1{margin:0;font-size:26px}.muted{color:var(--bs-muted)}
+main{max-width:1640px;margin:0 auto;padding:22px 16px 70px}h1{margin:0;font-size:26px}.muted{color:var(--bs-muted)}
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}.chip{border:1px solid var(--bs-line);background:var(--bs-card);color:var(--bs-text);border-radius:999px;padding:8px 14px;font-weight:700;font-size:13px;cursor:pointer}.chip.on{background:#ffe400;color:#111;border-color:#ffe400}
 .chip b{margin-left:6px;opacity:.8}input[type=search]{flex:1;min-width:200px;padding:10px 14px;border-radius:10px;border:1px solid var(--bs-line);background:var(--bs-input);color:var(--bs-text);font:inherit}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
@@ -70,7 +70,7 @@ function match(c){
  if(filter==='need'&&!c.needsTechnician)return false;
  if(filter==='critical'&&c.urgency!=='critical')return false;
  var q=$('q').value.toLowerCase().trim();if(!q)return true;
- return [c.customer,c.machine,c.fleetNumber,c.serialNumber].concat(c.items.map(function(i){return i.title+' '+i.detail})).join(' ').toLowerCase().indexOf(q)>-1}
+ return [c.customer,c.machine,c.fleetNumber,c.serialNumber,c.location].concat(c.items.map(function(i){return i.title+' '+i.detail})).join(' ').toLowerCase().indexOf(q)>-1}
 function chips(){var n=function(f){return cards.filter(function(c){var s=filter;filter=f;var m=match(c);filter=s;return m}).length};
  $('chips').innerHTML=[['all','All'],['critical','Critical'],['faults','Reported faults'],['service','Service coming up'],['need','Needs technician']].map(function(x){return '<button type="button" class="chip'+(filter===x[0]?' on':'')+'" data-f="'+x[0]+'">'+x[1]+'<b>'+n(x[0])+'</b></button>'}).join('')}
 function card(c,i){
@@ -78,7 +78,7 @@ function card(c,i){
  if(svc){var pct=Math.max(0,Math.min(100,svc.percent||0)),col=svc.hoursRemaining<=0?'#ff5a4d':svc.hoursRemaining<=60?'#ffe400':'#2f7cf5';
   svcBar='<div class="svc"><small class="muted">'+esc(svc.serviceType)+' at '+svc.dueHour+' h &middot; now '+svc.currentHours+' h &middot; '+(svc.hoursRemaining<=0?'<b style="color:#ff9a90">'+Math.abs(svc.hoursRemaining)+' h overdue</b>':'<b>'+svc.hoursRemaining+' h remaining</b>')+'</small><div class="track"><i style="width:'+pct+'%;background:'+col+'"></i></div></div>'}
  var job=c.job,assign=job?('<span class="badge '+(c.needsTechnician?'b-need':'b-ok')+'">'+(c.needsTechnician?'Job Card '+esc(job.jobCardNo)+' - no technician':'Technician: '+esc(job.technicianName||'assigned'))+'</span>'):'<span class="badge b-need">No Job Card yet</span>';
- return '<article class="card '+c.urgency+'"><div class="head"><div><b>'+esc(c.machine||'Machine')+(c.fleetNumber?' &middot; '+esc(c.fleetNumber):'')+'</b><small>'+esc(c.customer)+'</small></div><span class="badge b-'+c.urgency+'">'+({critical:'CRITICAL',warning:'ATTENTION',planned:'PLAN AHEAD'})[c.urgency]+'</span></div>'+
+ return '<article class="card '+c.urgency+'"><div class="head"><div><b>'+esc(c.machine||'Machine')+(c.fleetNumber?' &middot; '+esc(c.fleetNumber):'')+'</b><small>'+esc(c.customer)+'</small>'+(c.location?'<small class="loc">&#128205; '+esc(c.location)+'</small>':'')+'</div><span class="badge b-'+c.urgency+'">'+({critical:'CRITICAL',warning:'ATTENTION',planned:'PLAN AHEAD'})[c.urgency]+'</span></div>'+
  c.items.filter(function(x){return x.kind!=='service'}).map(function(x){return '<div class="item"><span class="kind">'+KIND[x.kind]+'</span> <small>'+esc(fmt(x.at))+'</small><br><b>'+esc(x.title)+'</b><p>'+esc(x.detail)+'</p></div>'}).join('')+svcBar+
  '<div class="assign">'+assign+'<div class="btns">'+(c.needsTechnician?'<button type="button" class="act" data-i="'+i+'">'+(job?'Assign Technician':'Plan & Assign')+'</button>':'')+(job?'<a class="sec" href="/concept-dashboards/11-workshop-manager/job-card-process.html">Open Job Card</a>':'')+'<a class="sec" href="/machine-profile/?machine='+encodeURIComponent(c.machineId)+'&returnTo='+encodeURIComponent('/workshop-schedule/')+'">Machine</a></div></div></article>'}
 function render(){chips();var v=cards.filter(match);$('list').innerHTML=v.length?v.map(function(c){return card(c,cards.indexOf(c))}).join(''):'<div class="empty">No machines match. Nothing needs planning right now.</div>'}
@@ -114,4 +114,15 @@ function deepLink(){var mid=QP.get('machine');if(!mid||deepLink.done)return;deep
  openDlg(c)}
 load().then(deepLink);
 })();
-</script></body></html>
+</script><style>
+/* V1048: narrower, a little taller cards - 3 per row on wide screens, bigger machine/company names, location line */
+.grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:18px!important}
+.card{padding:20px 20px!important;min-height:430px!important}
+.head b{font-size:25px!important;line-height:1.2!important}
+.head small{font-size:19px!important;font-weight:700;margin-top:4px!important}
+.head small.loc{display:block;font-size:16px!important;font-weight:600;opacity:.85;margin-top:5px!important}
+@media(max-width:1500px){.head b{font-size:22px!important}.head small{font-size:17px!important}.head small.loc{font-size:15px!important}}
+.assign .badge{white-space:normal!important;max-width:100%;line-height:1.3}.card{min-width:0;overflow:hidden}
+@media(max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:700px){.grid{grid-template-columns:1fr!important}.card{min-height:0!important}}
+</style></body></html>

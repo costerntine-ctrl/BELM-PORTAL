@@ -13,7 +13,7 @@ if (!empty($u['isCustomerManaged']) || !in_array($role, ['super admin', 'general
 const WS_PLANNING_WINDOW_HOURS = 100; // show services coming up inside this many hours so they can be planned early
 
 $machines = db()->query(
-    "SELECT m.id, m.customer_id, m.brand, m.model, m.fleet_number, m.serial_number, c.name AS customer
+    "SELECT m.id, m.customer_id, m.brand, m.model, m.fleet_number, m.serial_number, m.location AS machine_location, c.address AS customer_address, c.name AS customer
      FROM machines m JOIN customers c ON c.id = m.customer_id
      WHERE m.deleted_at IS NULL AND c.deleted_at IS NULL AND c.is_active = 1 AND COALESCE(c.is_machinery_admin,0) = 0
      ORDER BY c.name, m.fleet_number, m.brand"
@@ -69,7 +69,7 @@ foreach ($machines as $m) {
 
     $cards[] = [
         'machineId' => $id, 'customerId' => $cid, 'customer' => $m['customer'],
-        'machine' => trim(trim((string)$m['brand'] . ' ' . (string)$m['model'])), 'fleetNumber' => $m['fleet_number'], 'serialNumber' => $m['serial_number'],
+        'machine' => trim(trim((string)$m['brand'] . ' ' . (string)$m['model'])), 'fleetNumber' => $m['fleet_number'], 'serialNumber' => $m['serial_number'], 'location' => trim((string)($m['machine_location'] ?: ($m['customer_address'] ?? ''))),
         'urgency' => $critical ? 'critical' : ($warning ? 'warning' : 'planned'),
         'items' => $items,
         'service' => $service ? ['serviceType' => $service['serviceType'], 'dueHour' => (int)$service['dueHour'], 'currentHours' => (float)$service['totalHours'], 'hoursRemaining' => (float)$service['hoursRemaining'], 'percent' => (int)$service['pct']] : null,

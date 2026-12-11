@@ -38,6 +38,14 @@ textarea{width:100%;min-height:140px;padding:12px;border-radius:10px;border:1px 
 </style>
 <link rel="stylesheet" href="/belm-logo-palette.css?v=925-brand">
 <script src="/operator-machine-select.js?v=912-op-machine-select"></script>
+<style>
+/* V1031: report cards in four colours - blue, black, green, yellow - with white text */
+#repGrid .repcard:nth-child(4n+1){background:linear-gradient(135deg,#123f93,#1f63c8)!important;border-color:#3f86ee!important}
+#repGrid .repcard:nth-child(4n+2){background:linear-gradient(135deg,#050505,#1c1c1c)!important;border-color:#444!important}
+#repGrid .repcard:nth-child(4n+3){background:linear-gradient(135deg,#0b7a35,#17a34a)!important;border-color:#37c768!important}
+#repGrid .repcard:nth-child(4n+4){background:linear-gradient(135deg,#b07d00,#d9a400)!important;border-color:#ffd23f!important}
+#repGrid .repcard,#repGrid .repcard b,#repGrid .repcard span{color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+</style>
 </head>
 <body>
 <div class="top"><button id="back" type="button">← Back</button><span class="muted">Machine Details</span></div>

@@ -270,3 +270,9 @@ test('V1030 service parts: litres for oil, password to remove, store status, sel
   assert.match(be, /submitToHod/);
   assert.match(be, /NEW SERVICE PARTS REQUEST/);
 });
+
+test('V1031 machine report cards: blue, black, green, yellow with white text', () => {
+  const fe = fs.readFileSync('frontend/machine-profile/index.html', 'utf8');
+  assert.match(fe, /repcard:nth-child\(4n\+2\)\{background:linear-gradient\(135deg,#050505/);
+  assert.match(fe, /repcard:nth-child\(4n\+4\)/);
+});

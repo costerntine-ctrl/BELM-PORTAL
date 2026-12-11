@@ -332,3 +332,8 @@ test('V1044 job card report shows the text next to each heading, or Not recorded
   const app = require('fs').readFileSync('frontend/technical-report-centre/app.js', 'utf8'), a = require('assert');
   a.match(app, /function jv\(/); a.match(app, /Not recorded yet/); a.match(app, /jv\(j\.diagnosis\)/); a.match(app, /jv\(j\.testNotes\)/);
 });
+
+test('V1045 report print layout: white page, black text, solid heading colours', () => {
+  const app = require('fs').readFileSync('frontend/technical-report-centre/app.js', 'utf8'), a = require('assert');
+  a.match(app, /@media print\{@page/); a.match(app, /print-color-adjust:exact/); a.match(app, /beforeprint/); a.match(app, /\.jc-n2\{background:#c98f00!important/);
+});

@@ -318,6 +318,7 @@ if ($method === 'GET' && $action === 'cwm-overview') {
             'phone' => $c['phone'],
             'address' => $c['address'],
             'logoData' => $c['logo_data'] ?? null,
+            'hasLogoWatermark' => trim((string)($c['logo_watermark'] ?? '')) !== '',
             'isActive' => !empty($c['is_active']),
             // "Independent" = self-service (BELM is NOT the Service Provider).
             'selfServiceEnabled' => !empty($c['is_machinery_admin']),
@@ -930,19 +931,44 @@ if ($method === 'PUT' && $action === 'reset-password') {
 }
 
 // Customer photo / logo shown on the customer card. A small browser-resized image (data URL).
+// V1036: the same logo is the watermark/background of every PDF made for that customer (JPEG copy
+// made by the browser). Removing or replacing an existing logo needs the Edit PIN so it cannot be
+// lost by accident.
 if ($method === 'PUT' && $action === 'logo') {
     require_page_access($user, 'customers');
     $b = body();
     $logo = $b['logoData'] ?? null;
+    $wm = trim((string)($b['watermarkData'] ?? ''));
+    $wm = preg_replace('#^data:image/jpe?g;base64,#i', '', $wm);
     if ($logo !== null && $logo !== '') {
         $logo = (string)$logo;
         if (!preg_match('#^data:image/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$#', $logo)) json_error('Select a PNG, JPG or WebP image.', 422);
         if (strlen($logo) > 400000) json_error('Image is too large. Use a smaller logo.', 422);
     } else { $logo = null; }
-    $stmt = db()->prepare('UPDATE customers SET logo_data = ? WHERE id = ? AND deleted_at IS NULL');
-    $stmt->execute([$logo, $id]);
-    if ($stmt->rowCount() === 0) json_error('Customer not found.', 404);
-    log_activity($user, 'customer-logo-changed', 'customer', $id, ['removed' => $logo === null]);
+    if ($logo === null) $wm = '';
+    if ($wm !== '') {
+        $bin = base64_decode($wm, true);
+        $sz = $bin === false ? false : @getimagesizefromstring($bin);
+        if ($sz === false || ($sz['mime'] ?? '') !== 'image/jpeg' || strlen($wm) > 400000) json_error('Could not prepare the PDF watermark from this logo.', 422);
+    }
+    $cur = db()->prepare('SELECT logo_data FROM customers WHERE id = ? AND deleted_at IS NULL');
+    $cur->execute([$id]);
+    $row = $cur->fetch();
+    if (!$row) json_error('Customer not found.', 404);
+    $hadLogo = trim((string)($row['logo_data'] ?? '')) !== '';
+    $unchanged = $logo !== null && $hadLogo && hash_equals((string)$row['logo_data'], $logo);
+    if ($hadLogo && !$unchanged) {
+        $pin = trim((string)($b['editPin'] ?? ''));
+        if ($pin === '') json_error('Enter the Edit PIN to remove or change the logo.', 403);
+        assert_not_rate_limited('edit-pin', $user['id'], 8, 15);
+        $stored = belm_read_stored_pin('adminEditPin', '');
+        if ($stored === '') $stored = '1234';
+        if (!hash_equals($stored, $pin)) { record_failed_attempt('edit-pin', $user['id']); json_error('Incorrect PIN. The logo was not changed.', 403); }
+        clear_rate_limit('edit-pin', $user['id']);
+    }
+    $stmt = db()->prepare('UPDATE customers SET logo_data = ?, logo_watermark = ? WHERE id = ? AND deleted_at IS NULL');
+    $stmt->execute([$logo, $wm !== '' ? $wm : null, $id]);
+    log_activity($user, 'customer-logo-changed', 'customer', $id, ['removed' => $logo === null, 'unchanged' => $unchanged]);
     json_out(['ok' => true, 'logoData' => $logo]);
 }
 

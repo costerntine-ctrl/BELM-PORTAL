@@ -1250,7 +1250,8 @@ if ($method === 'GET' && $action === 'machine-history-pdf') {
             $current,
             ...explode("\n", wordwrap($message, 100, "\n", true)),
         ],
-        $rows
+        $rows,
+        pdf_customer_watermark((string)($machine['customer_id'] ?? ''))
     );
 }
 
@@ -1340,7 +1341,7 @@ if ($method === 'GET' && $action === 'pdf') {
     $lines[] = str_repeat('-', 78);
 
     $safeMachine = preg_replace('/[^A-Za-z0-9_-]+/', '-', trim(($machine['brand'] ?? '') . '-' . ($machine['model'] ?? '')));
-    output_checklist_report_pdf('checklist-report-' . $safeMachine . '.pdf', $lines, $photos);
+    output_checklist_report_pdf('checklist-report-' . $safeMachine . '.pdf', $lines, $photos, pdf_customer_watermark((string)($machine['customer_id'] ?? '')));
 }
 
 
@@ -1551,7 +1552,8 @@ if ($method === 'GET' && $action === 'operator-reports-pdf') {
             'Period: ' . $periodLabel,
             'Date  |  Operator  |  Contact  |  Status  |  Message',
         ],
-        $rows
+        $rows,
+        pdf_customer_watermark((string)($machine['customer_id'] ?? ''))
     );
 }
 

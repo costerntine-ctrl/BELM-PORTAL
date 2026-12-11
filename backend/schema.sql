@@ -1921,6 +1921,7 @@ ALTER TABLE role_communications ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ
 
 -- V873 - customer logo / photo shown on the customer card.
 ALTER TABLE customers ADD COLUMN IF NOT EXISTS logo_data TEXT NULL;
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS logo_watermark TEXT NULL; -- V1036: JPEG (base64) of the card logo, used as PDF watermark
 
 
 -- V924: Job Card procedure milestones (one timestamp per stage) and Maintenance Report snapshot.

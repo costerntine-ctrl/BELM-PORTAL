@@ -11,6 +11,17 @@ function table_pdf_escape(string $value): string {
 function pdf_customer_watermark(string $customerId): ?array {
     if ($customerId === '') return null;
     try {
+        // V1036: the logo set on the customer card is the watermark of every PDF made for that customer.
+        try {
+            $w = db()->prepare('SELECT logo_watermark FROM customers WHERE id = ? AND deleted_at IS NULL');
+            $w->execute([$customerId]);
+            $enc = trim((string)($w->fetchColumn() ?: ''));
+            if ($enc !== '') {
+                $bin = base64_decode($enc, true);
+                $sz = $bin === false ? false : @getimagesizefromstring($bin);
+                if ($sz !== false && ($sz['mime'] ?? '') === 'image/jpeg') return ['data' => $bin, 'size' => $sz];
+            }
+        } catch (Throwable $e) { /* column not migrated yet: use branding below */ }
         $stmt = db()->prepare('SELECT cb.watermark_data, cb.logo_data FROM customer_branding cb JOIN customers c ON c.id=cb.customer_id WHERE cb.customer_id = ? AND c.deleted_at IS NULL LIMIT 1');
         $stmt->execute([$customerId]);
         $row = $stmt->fetch() ?: [];

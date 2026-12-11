@@ -276,3 +276,16 @@ test('V1031 machine report cards: blue, black, green, yellow with white text', (
   assert.match(fe, /repcard:nth-child\(4n\+2\)\{background:linear-gradient\(135deg,#050505/);
   assert.match(fe, /repcard:nth-child\(4n\+4\)/);
 });
+
+test('V1036 customer logo is protected by the Edit PIN and becomes the PDF watermark', () => {
+  const fs2 = require('fs'), a = require('assert');
+  const js = fs2.readFileSync('frontend/customers-manager/manager.js', 'utf8');
+  const php = fs2.readFileSync('backend/api/customers.php', 'utf8');
+  const pdf = fs2.readFileSync('backend/api/table_pdf_helper.php', 'utf8');
+  const rep = fs2.readFileSync('backend/api/checklist_reports.php', 'utf8');
+  a.match(js, /askLogoPin\("remove"\)/); a.match(js, /askLogoPin\("change"\)/); a.match(js, /logoToJpeg/); a.match(js, /backfillLogoWatermarks/);
+  a.match(php, /Enter the Edit PIN to remove or change the logo/); a.match(php, /logo_watermark/);
+  a.match(pdf, /SELECT logo_watermark FROM customers/);
+  a.ok((rep.match(/pdf_customer_watermark\(\(string\)\(\$machine\['customer_id'\]/g) || []).length >= 3);
+  a.match(fs2.readFileSync('backend/schema.sql', 'utf8'), /logo_watermark TEXT/);
+});

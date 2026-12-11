@@ -608,11 +608,55 @@
     });
   }
 
-  async function saveCustomerLogo(customerId, logoData) {
-    await api(`/customers/${encodeURIComponent(customerId)}/logo`, { method: "PUT", body: JSON.stringify({ logoData }) });
+  // V1036: faded JPEG copy of the logo (white background) - used as the watermark of the customer's PDF files.
+  function logoToJpeg(dataUrl) {
+    return new Promise(resolve => {
+      if (!dataUrl) return resolve("");
+      const img = new Image();
+      img.onerror = () => resolve("");
+      img.onload = () => {
+        try {
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, img.naturalWidth || 1); canvas.height = Math.max(1, img.naturalHeight || 1);
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.globalAlpha = 0.13; // faded, so the text printed over it stays easy to read
+          ctx.drawImage(img, 0, 0);
+          resolve(canvas.toDataURL("image/jpeg", 0.9).replace(/^data:image\/jpeg;base64,/, ""));
+        } catch (_) { resolve(""); }
+      };
+      img.src = dataUrl;
+    });
+  }
+
+  // Removing or replacing a saved logo needs the Edit PIN (checked again by the server).
+  function askLogoPin(action) {
+    const pin = window.prompt(`Enter the Edit PIN to ${action} this logo.`, "");
+    return pin === null ? null : String(pin).trim();
+  }
+
+  async function saveCustomerLogo(customerId, logoData, editPin) {
     const customer = customers.find(entry => entry.id === customerId);
-    if (customer) customer.logoData = logoData || null;
+    const watermarkData = logoData ? await logoToJpeg(logoData) : "";
+    await api(`/customers/${encodeURIComponent(customerId)}/logo`, { method: "PUT", body: JSON.stringify({ logoData, watermarkData, editPin: editPin || "" }) });
+    if (customer) { customer.logoData = logoData || null; customer.hasLogoWatermark = !!(logoData && watermarkData); }
     renderCustomers();
+  }
+
+  // Customers whose logo was saved before V1036 get their PDF watermark prepared once, silently.
+  let logoBackfillDone = false;
+  async function backfillLogoWatermarks() {
+    if (logoBackfillDone || isTechnicianRole) return;
+    logoBackfillDone = true;
+    for (const customer of customers) {
+      if (!customer.logoData || customer.hasLogoWatermark) continue;
+      try {
+        const watermarkData = await logoToJpeg(customer.logoData);
+        if (!watermarkData) continue;
+        await api(`/customers/${encodeURIComponent(customer.id)}/logo`, { method: "PUT", body: JSON.stringify({ logoData: customer.logoData, watermarkData }) });
+        customer.hasLogoWatermark = true;
+      } catch (_) { /* try again next visit */ }
+    }
   }
 
   function renderCustomers() {
@@ -654,10 +698,16 @@
 
   fleetGrid.addEventListener("click", async event => {
     const pick = event.target.closest("[data-customer-logo-pick]");
-    if (pick) { pick.parentElement.querySelector("[data-customer-logo-input]")?.click(); return; }
+    if (pick) {
+      const existing = customers.find(entry => entry.id === pick.dataset.customerLogoPick);
+      if (existing && existing.logoData && !window.confirm("This customer already has a logo. Replace it? (The Edit PIN will be asked after you choose the new image.)")) return;
+      pick.parentElement.querySelector("[data-customer-logo-input]")?.click(); return;
+    }
     const remove = event.target.closest("[data-customer-logo-remove]");
     if (remove) {
-      try { await saveCustomerLogo(remove.dataset.customerLogoRemove, null); } catch (error) { showAlert(error.message, true); }
+      const pin = askLogoPin("remove");
+      if (pin === null) return;
+      try { await saveCustomerLogo(remove.dataset.customerLogoRemove, null, pin); } catch (error) { showAlert(error.message, true); }
       return;
     }
     const next = event.target.closest("[data-fleet-report-next]");
@@ -672,8 +722,15 @@
   fleetGrid.addEventListener("change", async event => {
     const input = event.target.closest("[data-customer-logo-input]");
     if (!input || !input.files?.[0]) return;
-    try { await saveCustomerLogo(input.dataset.customerLogoInput, await customerLogoFile(input.files[0])); }
-    catch (error) { showAlert(error.message, true); }
+    const id = input.dataset.customerLogoInput;
+    const existing = customers.find(entry => entry.id === id);
+    try {
+      const data = await customerLogoFile(input.files[0]);
+      let pin = "";
+      if (existing && existing.logoData) { pin = askLogoPin("change"); if (pin === null) { input.value = ""; return; } }
+      await saveCustomerLogo(id, data, pin);
+    } catch (error) { showAlert(error.message, true); }
+    input.value = "";
   });
 
   if (!maintenancePage && !machineReportPage) {
@@ -896,6 +953,7 @@
       customers = await api("/customers");
       updateMetrics();
       renderCustomers();
+      backfillLogoWatermarks();
         populateMachineryAdminDropdown();
       const deepLinkParams = new URLSearchParams(window.location.search);
       const requestedCustomerId = String(deepLinkParams.get("customer") || "").trim();

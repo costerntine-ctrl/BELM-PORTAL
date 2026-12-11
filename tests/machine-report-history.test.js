@@ -353,3 +353,8 @@ test('V1048 workshop schedule cards: 3 per row, location shown', () => {
   const h = f.readFileSync('frontend/workshop-schedule/index.html', 'utf8'), b = f.readFileSync('backend/api/workshop_schedule.php', 'utf8');
   a.match(h, /repeat\(3,minmax\(0,1fr\)\)/); a.match(h, /c\.location/); a.match(b, /'location' =>/);
 });
+
+test('V1051 Job Card Process has count-only Assigned Job Card step after Active', () => {
+  const h = require('fs').readFileSync('frontend/concept-dashboards/11-workshop-manager/job-card-process.html', 'utf8'), a = require('assert');
+  a.match(h, /Assigned Job Card<\/b>/); a.match(h, /assignedN=jobs\.filter/); a.match(h, /repeat\(9,minmax/);
+});

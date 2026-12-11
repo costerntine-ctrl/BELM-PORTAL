@@ -314,13 +314,45 @@ if ($method === 'POST' && $action === 'create') {
                 ->execute([uuid(), $reqId, $kind, $pn ?: ($stock['part_number'] ?? null), $desc, $qty, $unit, $stock['id'] ?? null, $stSt, $stBal, $stNote]);
         }
         if ($ctx['bypassStore']) $pdo->prepare('UPDATE machine_requisitions SET store_checked_by=?,store_checked_at=NOW() WHERE id=?')->execute(['System (Store role is off)', $reqId]);
+        $toHod = !empty($b['submitToHod']) && !$ctx['bypassStore'];
+        if ($toHod) {
+            // V1030: from Service Parts - the store balance is read from the store automatically and the request goes straight to the HOD.
+            $its = $pdo->prepare('SELECT id,quantity,store_balance FROM machine_requisition_items WHERE requisition_id=?'); $its->execute([$reqId]);
+            foreach ($its->fetchAll() as $row) {
+                $bal = (float)($row['store_balance'] ?? 0);
+                $pdo->prepare("UPDATE machine_requisition_items SET store_balance=?,store_status=?,store_note='Auto-read from store stock',selected=1 WHERE id=?")->execute([$bal, mr_stock_status($bal, (float)$row['quantity']), $row['id']]);
+            }
+            $pdo->prepare("UPDATE machine_requisitions SET store_checked_by='System (auto stock check)',store_checked_at=NOW(),approval_requested_at=NOW(),approval_note=? WHERE id=?")->execute([trim((string)($b['note'] ?? '')) ?: null, $reqId]);
+        }
         mr_event($pdo, $reqId, null, 'REQUESTED', count($clean) . ' item(s) requested from machine card' . (trim((string)($b['note'] ?? '')) !== '' ? ' - ' . trim((string)$b['note']) : ''), $user, $role);
         $pdo->commit();
     } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); error_log('mr create: ' . $e->getMessage()); json_error('Request could not be saved.', 500); }
     mr_recompute_status($pdo, $reqId);
+    if (!empty($b['submitToHod']) && !$ctx['bypassStore']) {
+        mr_event($pdo, $reqId, null, 'APPROVAL_REQUESTED', count($clean) . ' item(s) submitted from Service Parts and sent to HOD for approval', $user, $role);
+        mr_recompute_status($pdo, $reqId);
+        $rr = ['id' => $reqId, 'ref_no' => $ref, 'machine_id' => $machineId, 'customer_id' => $m['customer_id'], 'scope' => $ctx['scope'], 'requested_by_name' => mr_actor($user)];
+        $lines = []; foreach ($clean as [$k2, $p2, $d2, $q2, $u2]) $lines[] = '- ' . $d2 . ($p2 ? ' (P/N ' . $p2 . ')' : '') . ' x ' . $q2 . ' ' . $u2;
+        $txt = mr_actor($user) . " submitted a service-parts request:\n" . implode("\n", $lines) . (trim((string)($b['note'] ?? '')) !== '' ? "\nNote: " . trim((string)$b['note']) : '');
+        mr_handoff($rr, ['workshop_manager'], 'APPROVAL NEEDED', $txt . "\nWhy you: HOD approves, then the Store Keeper issues (or Procurement buys what is not in store).");
+        mr_handoff($rr, array_merge(['store_keeper'], $ctx['scope'] === 'BELM' ? ['super_admin'] : []), 'NEW SERVICE PARTS REQUEST', $txt . "\nFor your information. The Store Keeper will issue after the HOD approves.");
+        json_out(['ok' => true, 'id' => $reqId, 'refNo' => $ref], 201);
+    }
     $rr = ['id' => $reqId, 'ref_no' => $ref, 'machine_id' => $machineId, 'customer_id' => $m['customer_id'], 'scope' => $ctx['scope'], 'requested_by_name' => mr_actor($user)];
     mr_handoff($rr, [$ctx['bypassStore'] ? 'workshop_manager' : 'store_keeper'], 'NEW MACHINE REQUEST', mr_actor($user) . ' requested ' . count($clean) . " item(s).\n" . ($ctx['bypassStore'] ? 'Store role is off, so it comes to you for the next step.' : 'Why you: please check stock and confirm balances so the Technician can ask the HOD for approval.') . (trim((string)($b['note'] ?? '')) !== '' ? "\nNote: " . trim((string)$b['note']) : ''));
     json_out(['ok' => true, 'id' => $reqId, 'refNo' => $ref], 201);
+}
+
+// V1030: which of these spares / oils are in the store now? { items:[{partNumber,description,quantity}] } -> inStock, stockQty per item
+if ($method === 'POST' && $action === 'stock-lookup') {
+    $b = body(); $out = [];
+    foreach (array_slice((array)($b['items'] ?? []), 0, 100) as $it) {
+        $pn = trim((string)($it['partNumber'] ?? '')); $ds = trim((string)($it['description'] ?? '')); $need = (float)($it['quantity'] ?? 0);
+        $st = mr_stock_lookup($pdo, $pn, $ds, $ctx['scope'], $ctx['customerId']);
+        $q = $st ? (float)$st['stock_qty'] : 0.0;
+        $out[] = ['partNumber' => $pn, 'description' => $ds, 'found' => (bool)$st, 'stockQty' => $q, 'inStock' => $st !== null && $q >= $need && $q > 0];
+    }
+    json_out(['items' => $out]);
 }
 
 // All remaining actions work on one requisition.

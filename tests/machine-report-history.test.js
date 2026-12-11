@@ -257,3 +257,16 @@ test('V1029d Operator palette is the portal-wide dark theme and default', () => 
   assert.match(tm, /belm_palette_v1029d/);
   assert.match(tm, /legacyTheme\(identity, session\.payload\) \|\| "dark"/);
 });
+
+test('V1030 service parts: litres for oil, password to remove, store status, select + submit request to HOD', () => {
+  const fe = fs.readFileSync('frontend/machine-profile/index.html', 'utf8');
+  assert.match(fe, /id="spSubmit"/);
+  assert.match(fe, /!=='1234'/);
+  assert.match(fe, /class="spsel"/);
+  assert.match(fe, /action=stock-lookup/);
+  assert.match(fe, /submitToHod:true/);
+  const be = fs.readFileSync('backend/api/machine_requisitions.php', 'utf8');
+  assert.match(be, /action === 'stock-lookup'/);
+  assert.match(be, /submitToHod/);
+  assert.match(be, /NEW SERVICE PARTS REQUEST/);
+});

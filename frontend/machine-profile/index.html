@@ -58,10 +58,10 @@ textarea{width:100%;min-height:140px;padding:12px;border-radius:10px;border:1px 
 <label>Spare name<input id="spName" maxlength="200" placeholder="e.g. Engine oil filter"></label>
 <label>Part number<input id="spNo" maxlength="80" placeholder="e.g. 60000135"></label>
 <label>Quantity<input id="spQty" type="number" min="0.01" step="any" value="1"></label>
-<label>Unit<input id="spUnit" maxlength="20" value="PC"></label>
+<label>Unit<select id="spUnit"><option value="PC">PC (pieces)</option><option value="L">L (litres)</option><option value="KG">KG</option><option value="SET">SET</option></select></label>
 </div>
-<p><button class="btn" id="spSave" type="button">Save spare for this machine</button> <span class="msg" id="spMsg" role="status"></span></p></div>
-<div class="card"><h2>Service parts saved for this machine</h2><div style="overflow-x:auto"><table><thead><tr><th>Part</th><th>Part No.</th><th>Qty</th><th>Interval (h)</th><th></th></tr></thead><tbody id="partsRows"></tbody></table></div><p class="muted" id="partsKit"></p></div>
+<p><button class="btn" id="spSave" type="button">Save spare for this machine</button> <button class="btn" id="spSubmit" type="button" style="background:#0f9d58;color:#fff">Submit request (selected)</button> <span class="msg" id="spMsg" role="status"></span></p></div>
+<div class="card"><h2>Service parts saved for this machine</h2><div style="overflow-x:auto"><table><thead><tr><th>Part</th><th>Part No.</th><th>Qty</th><th>Interval (h)</th><th>Store</th><th></th><th>Select</th></tr></thead><tbody id="partsRows"></tbody></table></div><p class="muted" id="partsKit"></p></div>
 <div class="card hid" id="spRec"><h2>Recommend a spare to the Store Keeper</h2>
 <p class="muted">Suggest a better or missing spare so the Store Keeper can update the options.</p>
 <div class="spform">
@@ -142,6 +142,16 @@ if(kind==='operator'){var jb=document.querySelector('.tab.job');if(jb)jb.classLi
 var spData={parts:[],templateParts:{},catalog:[]};
 function pv(p,a,b){return p[a]!=null?p[a]:p[b]}
 function spCall(method,body){return fetch('/api/customers/machines/'+encodeURIComponent(id)+'/service-parts',{method:method,cache:'no-store',headers:Object.assign({Authorization:'Bearer '+token},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().catch(function(){return null}).then(function(d){if(!r.ok)throw new Error((d&&d.error)||('Error '+r.status));return d})})}
+var OILRX=/oil|hydraulic|coolant|grease|diesel|fluid|antifreeze/i;
+function spUnitOf(p){var u=String(p.unit||'PC').trim().toUpperCase().replace(/\s*\d+$/,'');var n=pv(p,'spareName','spare_name')||pv(p,'inventoryName','inventory_name')||'';if((u===''||u==='PC'||u==='PCS')&&OILRX.test(n)&&!/filter/i.test(n))return 'L';return u==='PCS'?'PC':(u||'PC')}
+function spQtyFmt(p){var q=+p.quantity;return (isNaN(q)?p.quantity:(Math.round(q*100)/100))+' '+spUnitOf(p)}
+async function spStock(){
+  var rows=spData.parts.map(function(p){return{partNumber:p.partNumber||p.part_number||'',description:pv(p,'spareName','spare_name')||pv(p,'inventoryName','inventory_name')||'',quantity:+p.quantity||1}});
+  spData.stock=[];
+  try{var r=await fetch('/api/machine-requisitions?action=stock-lookup',{method:'POST',cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({items:rows})});var d=await r.json();spData.stock=(d&&d.items)||[]}catch(e){}
+  document.querySelectorAll('[data-st]').forEach(function(td){var st=spData.stock[+td.dataset.st];td.innerHTML=!st?'<span class="muted">?</span>':st.inStock?'<b style="color:#4be08a">In store ('+Math.round(st.stockQty*100)/100+')</b>':'<b style="color:#ff9d57">'+(st.found?'Low ('+Math.round(st.stockQty*100)/100+')':'Not in store')+'</b>'});
+  spMark()}
+function spMark(){document.querySelectorAll('#partsRows tr[data-row]').forEach(function(tr){var ix=+tr.dataset.row,cb=tr.querySelector('.spsel'),st=(spData.stock||[])[ix],on=cb&&cb.checked;tr.style.background=on?(st&&st.inStock?'rgba(15,157,88,.28)':'rgba(255,157,87,.18)'):'';tr.style.outline=on&&st&&st.inStock?'1px solid #0f9d58':''})}
 function spFill(){
   var seen={},opts=['<option value="">— Choose saved spare —</option>'],all=[];
   spData.parts.forEach(function(p){all.push({n:pv(p,'spareName','spare_name')||pv(p,'inventoryName','inventory_name'),no:p.partNumber||p.part_number,q:p.quantity,u:p.unit,i:pv(p,'serviceIntervalHours','service_interval_hours')})});
@@ -154,21 +164,37 @@ async function loadParts(){
   var box=document.getElementById('partsRows'),kit=document.getElementById('partsKit');
   try{var d=await spCall('GET');
     spData.parts=Array.isArray(d)?d:(d.parts||[]);spData.templateParts=(d&&d.templateParts)||{};
-    box.innerHTML=spData.parts.length?spData.parts.map(function(p,ix){var n=pv(p,'spareName','spare_name')||pv(p,'inventoryName','inventory_name')||'Part';return '<tr><td>'+esc(n)+'</td><td>'+esc(p.partNumber||p.part_number)+'</td><td>'+esc(p.quantity)+' '+esc(p.unit||'')+'</td><td>'+esc(pv(p,'serviceIntervalHours','service_interval_hours'))+'</td><td><button class="sprm" data-rm="'+ix+'" type="button">Remove</button></td></tr>'}).join(''):'<tr><td colspan="5" class="muted">No service parts saved for this machine yet. Register the first one above.</td></tr>';
+    box.innerHTML=spData.parts.length?spData.parts.map(function(p,ix){var n=pv(p,'spareName','spare_name')||pv(p,'inventoryName','inventory_name')||'Part';return '<tr data-row="'+ix+'"><td>'+esc(n)+'</td><td>'+esc(p.partNumber||p.part_number)+'</td><td>'+esc(spQtyFmt(p))+'</td><td>'+esc(pv(p,'serviceIntervalHours','service_interval_hours'))+'</td><td class="spst" data-st="'+ix+'"><span class="muted">…</span></td><td><button class="sprm" data-rm="'+ix+'" type="button">Remove</button></td><td><input type="checkbox" class="spsel" data-sel="'+ix+'" aria-label="Select to request"></td></tr>'}).join(''):'<tr><td colspan="7" class="muted">No service parts saved for this machine yet. Register the first one above.</td></tr>';
+    spStock();
     spFill();
-  }catch(e){box.innerHTML='<tr><td colspan="5" class="muted">'+esc(e.message)+'</td></tr>'}
+  }catch(e){box.innerHTML='<tr><td colspan="7" class="muted">'+esc(e.message)+'</td></tr>'}
 }
 async function spPut(interval,list){await spCall('PUT',{intervalHours:interval,parts:list.map(function(p){return{sparePartId:p.sparePartId||p.spare_part_id||null,spareName:pv(p,'spareName','spare_name'),partNumber:p.partNumber||p.part_number,quantity:p.quantity,unit:p.unit||'PC'}})})}
-document.getElementById('spPick').onchange=function(){var o=this.options[this.selectedIndex];if(!o||!o.value&&!o.dataset.n)return;document.getElementById('spName').value=o.dataset.n||'';document.getElementById('spNo').value=o.dataset.no||'';document.getElementById('spQty').value=o.dataset.q||1;document.getElementById('spUnit').value=o.dataset.u||'PC';if(o.dataset.i)document.getElementById('spInt').value=o.dataset.i};
+document.getElementById('spName').addEventListener('input',function(){var u=document.getElementById('spUnit');if(OILRX.test(this.value)&&!/filter/i.test(this.value)&&u.value==='PC')u.value='L'});
+document.getElementById('spPick').onchange=function(){var o=this.options[this.selectedIndex];if(!o||!o.value&&!o.dataset.n)return;document.getElementById('spName').value=o.dataset.n||'';document.getElementById('spNo').value=o.dataset.no||'';document.getElementById('spQty').value=o.dataset.q||1;(function(u){u=String(u||'PC').toUpperCase().replace(/\s*\d+$/,'');var sel=document.getElementById('spUnit');if(OILRX.test(o.dataset.n||'')&&!/filter/i.test(o.dataset.n||'')&&(u==='PC'||u==='PCS'||!u))u='L';sel.value=['PC','L','KG','SET'].indexOf(u)>=0?u:'PC'})(o.dataset.u);if(o.dataset.i)document.getElementById('spInt').value=o.dataset.i};
 document.getElementById('spSave').onclick=async function(){
-  var m=document.getElementById('spMsg'),b=this,iv=+document.getElementById('spInt').value,nm=document.getElementById('spName').value.trim(),no=document.getElementById('spNo').value.trim().toUpperCase(),q=+document.getElementById('spQty').value,u=document.getElementById('spUnit').value.trim()||'PC';
+  var m=document.getElementById('spMsg'),b=this,iv=+document.getElementById('spInt').value,nm=document.getElementById('spName').value.trim(),no=document.getElementById('spNo').value.trim().toUpperCase(),q=+document.getElementById('spQty').value,u=document.getElementById('spUnit').value||'PC';
   if(!nm||!no||!(q>0)){m.style.color='#ff8a80';m.textContent='Write the spare name, part number and quantity.';return}
   b.disabled=true;m.style.color='#9fd0ff';m.textContent='Saving…';
   try{var keep=spData.parts.filter(function(p){return +pv(p,'serviceIntervalHours','service_interval_hours')===iv&&String(p.partNumber||p.part_number).toUpperCase()!==no});
     keep.push({spareName:nm,partNumber:no,quantity:q,unit:u});await spPut(iv,keep);
     m.style.color='#4be08a';m.textContent='Saved. You can now pick it from the list next time.';['spName','spNo'].forEach(function(x){document.getElementById(x).value=''});document.getElementById('spQty').value=1;document.getElementById('spPick').value='';await loadParts()}
   catch(e){m.style.color='#ff8a80';m.textContent=e.message}b.disabled=false};
-document.getElementById('partsRows').addEventListener('click',async function(e){var r=e.target.closest('[data-rm]');if(!r)return;var p=spData.parts[+r.dataset.rm];if(!p||!confirm('Remove this spare from the machine service list?'))return;
+
+document.getElementById('partsRows').addEventListener('change',function(e){if(e.target.classList.contains('spsel'))spMark()});
+document.getElementById('spSubmit').onclick=async function(){
+  var m=document.getElementById('spMsg'),b=this,picked=[];
+  document.querySelectorAll('.spsel:checked').forEach(function(cb){var p=spData.parts[+cb.dataset.sel];if(p)picked.push(p)});
+  if(!picked.length){m.style.color='#ff8a80';m.textContent='Tick the spares you need in the Select column first.';return}
+  var note=prompt('Note for HOD / Store Keeper (optional):');if(note===null)return;
+  b.disabled=true;m.style.color='#9fd0ff';m.textContent='Sending…';
+  try{var items=picked.map(function(p){var n=pv(p,'spareName','spare_name')||pv(p,'inventoryName','inventory_name')||'Part',u=spUnitOf(p);return{kind:(u==='L'||(OILRX.test(n)&&!/filter/i.test(n)))?'OIL':'SPARE',description:n,partNumber:p.partNumber||p.part_number||'',quantity:+p.quantity||1,unit:u}});
+    var r=await fetch('/api/machine-requisitions?action=create',{method:'POST',cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({machineId:id,note:note.trim(),submitToHod:true,items:items})});
+    var d=await r.json().catch(function(){return null});if(!r.ok)throw new Error((d&&d.error)||('Error '+r.status));
+    m.style.color='#4be08a';m.textContent='Request '+(d.refNo||'')+' sent. HOD, Store Keeper and Admin can see it; HOD approves, then the Store Keeper issues.';
+    document.querySelectorAll('.spsel:checked').forEach(function(cb){cb.checked=false});spMark()}
+  catch(e){m.style.color='#ff8a80';m.textContent=e.message}b.disabled=false};
+document.getElementById('partsRows').addEventListener('click',async function(e){var r=e.target.closest('[data-rm]');if(!r)return;var p=spData.parts[+r.dataset.rm];if(!p)return;var pw=prompt('Enter password to remove this spare:');if(pw===null)return;if(pw.trim()!=='1234'){alert('Wrong password. The spare was not removed.');return}
   var iv=+pv(p,'serviceIntervalHours','service_interval_hours');try{await spPut(iv,spData.parts.filter(function(x){return x!==p&&+pv(x,'serviceIntervalHours','service_interval_hours')===iv}));await loadParts()}catch(err){alert(err.message)}});
 var isTech=kind==='tech';try{var au2=JSON.parse(localStorage.getItem('belm_admin_user')||'null');if(kind==='admin'&&au2&&/^technician$/i.test(String(au2.role||au2.roleName||'')))isTech=true}catch(e){}
 if(isTech){document.getElementById('spRec').classList.remove('hid');

@@ -276,11 +276,3 @@ test('V1031 machine report cards: blue, black, green, yellow with white text', (
   assert.match(fe, /repcard:nth-child\(4n\+2\)\{background:linear-gradient\(135deg,#050505/);
   assert.match(fe, /repcard:nth-child\(4n\+4\)/);
 });
-
-test('V1032 one machine card layout everywhere (photo left, details right)', () => {
-  const css = fs.readFileSync('frontend/belm-machine-card-unified.css', 'utf8');
-  assert.match(css, /grid-template-columns:minmax\(200px,310px\) minmax\(0,1fr\)/);
-  assert.match(css, /max-width:1100px/);
-  const js = fs.readFileSync('frontend/shared-machine-card-v827.js', 'utf8');
-  assert.match(js, /belm-machine-card-unified\.css/);
-});

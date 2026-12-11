@@ -216,6 +216,6 @@ header('Cache-Control: no-store, no-cache, must-revalidate');
   document.getElementById('sidebarToggle')?.addEventListener('click',()=>document.getElementById('belmShell')?.classList.toggle('is-sidebar-open'));bootstrap();
 })();
 </script>
-<script src="/shared-machine-card-v827.js?v=1032-one-card"></script>
+<script src="/shared-machine-card-v827.js?v=945-full-details-page"></script>
 </body>
 </html>

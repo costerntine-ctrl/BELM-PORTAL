@@ -284,3 +284,9 @@ test('V1032 one machine card layout everywhere (photo left, details right)', () 
   const js = fs.readFileSync('frontend/shared-machine-card-v827.js', 'utf8');
   assert.match(js, /belm-machine-card-unified\.css/);
 });
+
+test('V1033 customer card follows the machine card layout', () => {
+  const css = fs.readFileSync('frontend/belm-unified-cards.css', 'utf8');
+  assert.match(css, /V1033/);
+  assert.match(css, /grid-template-columns:minmax\(220px,300px\) minmax\(0,1fr\)/);
+});

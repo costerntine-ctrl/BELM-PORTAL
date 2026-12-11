@@ -337,3 +337,8 @@ test('V1045 report print layout: white page, black text, solid heading colours',
   const app = require('fs').readFileSync('frontend/technical-report-centre/app.js', 'utf8'), a = require('assert');
   a.match(app, /@media print\{@page/); a.match(app, /print-color-adjust:exact/); a.match(app, /beforeprint/); a.match(app, /\.jc-n2\{background:#c98f00!important/);
 });
+
+test('V1046 each job card row has a Download PDF button (single report)', () => {
+  const app = require('fs').readFileSync('frontend/technical-report-centre/app.js', 'utf8'), a = require('assert');
+  a.match(app, /data-jcpdf/); a.match(app, /action=report&id=/); a.match(app, /\.jc-pdf\{display:none!important\}/);
+});

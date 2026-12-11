@@ -441,7 +441,7 @@ if($method==='GET'&&$action==='report'&&$id!==''){
     $rows[]=['',''];$rows[]=['COMPLETE PROCESS / ACTIVITY HISTORY',''];
     foreach($eventRows as $e){$rows[]=[display_date_billing($e['created_at']).' · '.($e['department']?:$e['stage']),($e['action']?:'Activity').(!empty($e['note'])?' — '.$e['note']:'').' · '.($e['actor_name']?:'System')];}
     $internal=!empty($job['is_machinery_admin'])&&strtoupper((string)($job['source_type']??''))!=='SERVICE_REQUEST';
-    $watermark=$internal&&function_exists('pdf_customer_watermark')?pdf_customer_watermark((string)$job['customer_id']):null;
+    $watermark=function_exists('pdf_customer_watermark')?pdf_customer_watermark((string)$job['customer_id']):null; // V1046: the customer's card logo is the watermark of every job card PDF
     output_table_pdf('BELM-'.$job['job_card_no'].'-FINAL-REPORT.pdf','DIGITAL JOB CARD - FINAL PROCESS REPORT',[
         'Generated: '.date('d/m/Y H:i'),'Process: Create/Assign -> Receive -> Diagnosis/Inspection -> Manager Review -> Maintenance/Spare -> Testing -> Final Result -> Report','Grounded days: '.$grounded
     ],$rows,$watermark);

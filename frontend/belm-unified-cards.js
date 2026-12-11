@@ -22,7 +22,7 @@
   if (!document.querySelector('link[href^="/belm-unified-cards.css"]')) {
     const link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = '/belm-unified-cards.css?v=1033-card-layout';
+    link.href = '/belm-unified-cards.css?v=1000-labels';
     document.head.appendChild(link);
   }
 

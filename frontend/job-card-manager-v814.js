@@ -259,6 +259,17 @@
     box.innerHTML=`<button type="button" data-jc-back>← Active Job Cards</button><article data-job="${esc(item.id)}"><h2>${esc(item.jobCardNo)} · ${esc(item.title||'Job Card')}</h2><p>${esc(item.processLabel||'Awaiting next action')}</p>${rowProcess(item)}<dl class="jcm92-facts">${fields.map(([label,value])=>`<div><dt>${esc(label)}</dt><dd>${esc(value||'Not recorded')}</dd></div>`).join('')}</dl><div class="jcm814-row-actions">${up(item.status)==='REPORT_REVIEW'?'<button class="approve" data-review="approve">Approve Maintenance</button><button class="return" data-review="return">Return for Correction</button>':''}${hasFinalReport(item)?'<button data-report>Download Report PDF</button>':''}</div></article>`;
   }
 
+  /* V1047: HOD comment box (optional on Approve, required on Return) instead of a browser prompt */
+  function reviewDialog(item,approve){return new Promise(resolve=>{
+    const d=childDoc;d.getElementById('jcHodDlg')?.remove();
+    const o=d.createElement('div');o.id='jcHodDlg';o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:99999;display:flex;align-items:center;justify-content:center;padding:14px';
+    o.innerHTML=`<div style="background:#0f1b2d;color:#eaf0ff;border:1px solid #2b4a7a;border-radius:14px;padding:18px;width:min(520px,100%);font:14px system-ui,sans-serif"><h3 style="margin:0 0 6px">${approve?'HOD - WORKSHOP comment (optional)':'Return report to Technician'}</h3><p style="margin:0 0 10px;opacity:.8">${esc(item.jobCardNo)} · ${esc(item.machineLabel||'')}${approve?'<br>You may add a comment on the Technician inspection report before approving. Leave empty to approve without a comment.':'<br>Write what the Technician must correct.'}</p><textarea id="jcHodTxt" rows="4" style="width:100%;box-sizing:border-box;border-radius:9px;border:1px solid #2b4a7a;background:#0a1322;color:#fff;padding:10px;font:inherit" placeholder="${approve?'Comment (optional)':'Reason / correction required (required)'}"></textarea><p id="jcHodErr" style="color:#ff8a8a;margin:6px 0 0;min-height:16px"></p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button type="button" id="jcHodNo" style="padding:9px 16px;border-radius:9px;border:1px solid #4b6a9a;background:transparent;color:#fff;cursor:pointer">Cancel</button><button type="button" id="jcHodYes" style="padding:9px 16px;border-radius:9px;border:0;background:${approve?'#17a34a':'#c2410c'};color:#fff;font-weight:800;cursor:pointer">${approve?'Approve'+(item.requiredSpare?' + Spare':''):'Return Report'}</button></div></div>`;
+    d.body.appendChild(o);const t=d.getElementById('jcHodTxt');t.focus();
+    const done=v=>{o.remove();resolve(v)};
+    d.getElementById('jcHodNo').onclick=()=>done(null);
+    d.getElementById('jcHodYes').onclick=()=>{const v=t.value.trim();if(!approve&&!v){d.getElementById('jcHodErr').textContent='Enter the reason first.';return}done(v)};
+  })}
+
   async function rowAction(event){
     const button=event.target.closest('button');if(!button)return;const row=button.closest('[data-job]');const id=row?.dataset.job;if(!id)return;const item=items.find(x=>String(x.id)===String(id));if(!item)return;
     if(button.dataset.stage){await openProcessStage(item,Number(button.dataset.stage),childDoc);return}
@@ -266,8 +277,8 @@
     if(button.hasAttribute('data-view')){navigateWorkspace('detail',item.id);return}
     const type=button.dataset.review;if(!type)return;
     const approve=type==='approve';let noteText='';
-    if(approve){noteText=childWin.prompt(`Review note for ${item.jobCardNo} (optional):`,'')||'';if(!childWin.confirm(`Approve Technician Report and maintenance${item.requiredSpare?' / required spare':''}?`))return}
-    else{noteText=childWin.prompt('Reason / correction required from Technician:','')||'';if(!noteText.trim())return}
+    if(approve){const r=await reviewDialog(item,true);if(r===null)return;noteText=r}
+    else{const r=await reviewDialog(item,false);if(r===null||!r.trim())return;noteText=r}
     button.disabled=true;
     try{const result=await processApi('review-report',{id,fetch:{method:'PUT',body:JSON.stringify({approve,note:noteText.trim()})}});note(result.message||'Review updated.','ok');await refresh();childDoc.getElementById('refreshButton')?.click()}
     catch(e){note(e.message,'error')}

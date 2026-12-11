@@ -342,3 +342,8 @@ test('V1046 each job card row has a Download PDF button (single report)', () => 
   const app = require('fs').readFileSync('frontend/technical-report-centre/app.js', 'utf8'), a = require('assert');
   a.match(app, /data-jcpdf/); a.match(app, /action=report&id=/); a.match(app, /\.jc-pdf\{display:none!important\}/);
 });
+
+test('V1047 HOD review uses a comment box (optional on approve)', () => {
+  const s = require('fs').readFileSync('frontend/job-card-manager-v814.js', 'utf8'), a = require('assert');
+  a.match(s, /function reviewDialog/); a.match(s, /comment \(optional\)/i); a.doesNotMatch(s, /prompt\(`Review note for/);
+});

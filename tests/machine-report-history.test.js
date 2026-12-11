@@ -353,3 +353,12 @@ test('V1048 workshop schedule cards: 3 per row, location shown', () => {
   const h = f.readFileSync('frontend/workshop-schedule/index.html', 'utf8'), b = f.readFileSync('backend/api/workshop_schedule.php', 'utf8');
   a.match(h, /repeat\(3,minmax\(0,1fr\)\)/); a.match(h, /c\.location/); a.match(b, /'location' =>/);
 });
+
+test('V1049 Delivery Notes menu only for BELM admin / HOD', () => {
+  const f = require('fs'), a = require('assert');
+  const side = f.readFileSync('frontend/persistent-role-sidebar.js', 'utf8').split('\n');
+  const tech = side.find(l => /^\s*technician:\[\['My Job Cards','\/technician-job-cards\/'\]/.test(l));
+  a.ok(tech && !/Delivery Notes/.test(tech));
+  a.doesNotMatch(f.readFileSync('frontend/concept-dashboards/02-technician/index.html', 'utf8'), /delivery-notes/);
+  a.doesNotMatch(f.readFileSync('frontend/technician-job-cards/index.html', 'utf8'), /Delivery Notes/);
+});

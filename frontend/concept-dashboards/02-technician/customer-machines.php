@@ -125,10 +125,6 @@ header('Cache-Control: no-store, no-cache, must-revalidate');
       <a href="index.html" class="belm-nav__item" data-nav="home">⌂ <span>Home</span></a>
       <a href="my-job-cards.php" class="belm-nav__item" id="myJobCardsNav">▤ <span>My Job Cards</span></a>
       <a href="customer-machines.php" class="belm-nav__item is-active" data-nav="machines">🚜 <span>Customer Machines</span></a>
-      <a href="/delivery-notes/?actor=tech" class="belm-nav__item">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg>
-        Delivery Notes
-      </a>
       <a href="diagnosis-repair.php" class="belm-nav__item">🔧 <span>Diagnosis Report</span></a>
       <a href="spare-requests.php" class="belm-nav__item">⬡ <span>Spare Requests</span></a>
       <a href="testing-completion.php" class="belm-nav__item">✓ <span>Testing &amp; Completion</span></a>

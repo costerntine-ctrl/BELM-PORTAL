@@ -9,7 +9,7 @@ html[data-theme="dark"]{
   --belm-dashboard-bg:var(--op-bg);--belm-dashboard-surface:var(--op-surface);--belm-dashboard-ink:var(--op-text);--belm-dashboard-muted:var(--op-muted);--belm-dashboard-border:var(--op-line);
   --belm-canvas:var(--op-bg);--belm-ink:var(--op-text);--belm-line:var(--op-line);
 }
-html[data-theme="dark"] body{background:var(--op-bg)!important;color:var(--op-text)!important}
+html[data-theme="dark"] body:not(#belmx),html[data-theme="dark"] body[class]:not(#belmx){background-color:var(--op-bg)!important;color:var(--op-text)!important}
 html[data-theme="dark"] body::before{opacity:.9}
 /* hero / page headers: blue gradient with the yellow rule */
 html[data-theme="dark"] :is(.hero,.page-hero,.rc-hero,.sm-head,.wm-hero,.dash-hero,[class$="-hero"],[class*="hero-card"]){

@@ -302,3 +302,16 @@ test('V1037 logo and machine photo are set at registration; no Change/Remove but
   a.match(mgr, /canEditLogo && !customer\.logoData/); a.doesNotMatch(mgr, /Change Photo/);
   a.match(ph, /data\.canUpload&&!data\.photoData/); a.match(ph, /save:async\(id,file\)/);
 });
+
+test('V1038 Spare Parts Request Report: requested / issued / bought with automatic cost', () => {
+  const fs2 = require('fs'), a = require('assert');
+  const api = fs2.readFileSync('backend/api/spare_usage_report.php', 'utf8');
+  const app = fs2.readFileSync('frontend/technical-report-centre/app.js', 'utf8');
+  const idx = fs2.readFileSync('backend/index.php', 'utf8');
+  a.match(idx, /case 'spare-usage-report'/);
+  a.match(api, /machine_requisition_items/); a.match(api, /belm_workshop_petty_cash_entries/); a.match(api, /breakdown_spare_requests/);
+  a.match(api, /fromProcurement/); a.match(api, /fromPettyCash/); a.match(api, /grandTotal/);
+  a.match(api, /\$role === 'technician'/);
+  a.match(app, /Requested by technician/); a.match(app, /Issued for job \/ service/); a.match(app, /Total cost of spares used/);
+  a.match(app, /actor\.type!=='customer'/);
+});

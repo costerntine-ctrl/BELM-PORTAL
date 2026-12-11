@@ -107,7 +107,7 @@
    const technicalCards=[
      c('JOB CARDS','Job Card & Maintenance Reports','Assigned work, diagnosis, testing and completed maintenance.','/technical-report-centre/?type=jobs'),
      c('CHECKLIST','Machine Checklist Reports','Original machine inspection records.',isCustomer?'/general-report/report/?type=checklist':role==='technician'&&!preview?'/tech?view=machines&reportCategory=checklists':'/coordinator/general-report/checklist-report/'),
-     c('SPARES','Spare Parts Request Reports','Spare requests linked to Job Cards and their status.','/technical-report-centre/?type=spares'),
+     c('SPARES','Spare Parts Request Reports','Requested by the technician, issued for the job or service, and bought; total cost calculated automatically.','/technical-report-centre/?type=spares'),
      c('WEEKLY','Weekly Maintenance Accomplishment Reports','Completed work during the selected period and current outstanding jobs.','/technical-report-centre/?type=weekly')
    ];
    const other=groups.filter(g=>!/technician|technical|supporting departments/i.test(g.title));

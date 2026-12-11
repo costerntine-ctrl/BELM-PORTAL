@@ -192,6 +192,7 @@ switch($resource){
     case 'maintenance-alerts': dispatch('maintenance_alerts.php');
     case 'workshop-schedule': dispatch('workshop_schedule.php');
     case 'machine-requisitions': dispatch('machine_requisitions.php');
+    case 'spare-usage-report': dispatch('spare_usage_report.php');
     case 'operator-basic-check': dispatch('operator_basic_check.php');
     case 'store-overview': dispatch('store_overview.php');
     case 'malfunction-reports': dispatch('malfunction_reports.php',['action'=>$segments[1]??'']);

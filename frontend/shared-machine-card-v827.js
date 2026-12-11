@@ -188,6 +188,8 @@
     .belm-shared-machine-card-v827 :is(button,a,select):focus-visible{outline:3px solid #5298ed;outline-offset:2px}
   `;
   document.head.appendChild(style);
+  // V1032: one layout for every machine card (photo left, details right).
+  if (!document.getElementById('belm-machine-card-unified-css')) { const l = document.createElement('link'); l.id = 'belm-machine-card-unified-css'; l.rel = 'stylesheet'; l.href = '/belm-machine-card-unified.css?v=1032'; (document.head || document.documentElement).appendChild(l); }
 
   const text = (element) => String(element?.textContent || '').replace(/\s+/g, ' ').trim();
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);

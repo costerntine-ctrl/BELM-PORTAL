@@ -319,5 +319,5 @@ test('V1038 Spare Parts Request Report: requested / issued / bought with automat
 test('V1039 job card report: Diagnosis / Findings / Solution / Testing use the four branding colours', () => {
   const app = require('fs').readFileSync('frontend/technical-report-centre/app.js', 'utf8'), a = require('assert');
   ['jc-n1', 'jc-n2', 'jc-n3', 'jc-n4'].forEach(c => a.match(app, new RegExp(c)));
-  a.match(app, /#123f93/); a.match(app, /#050505/); a.match(app, /#0b7a35/); a.match(app, /#b07d00/);
+  a.match(app, /\.jc-n1\{background:linear-gradient\(135deg,#050505/); a.match(app, /\.jc-n2\{background:linear-gradient\(135deg,#b07d00/); a.match(app, /\.jc-n3\{background:linear-gradient\(135deg,#0b7a35/); a.match(app, /\.jc-n4\{background:linear-gradient\(135deg,#123f93/);
 });

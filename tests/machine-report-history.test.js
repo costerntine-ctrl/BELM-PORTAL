@@ -327,3 +327,8 @@ test('V1043 job card report shows the Spares step (requested / fitted on the mac
   a.match(app, /function jobSpares/); a.match(app, /fitted on the machine/); a.match(app, /jc-h jc-n5">Spares:/);
   a.match(app, /all\('all',true,true\)/);
 });
+
+test('V1044 job card report shows the text next to each heading, or Not recorded yet', () => {
+  const app = require('fs').readFileSync('frontend/technical-report-centre/app.js', 'utf8'), a = require('assert');
+  a.match(app, /function jv\(/); a.match(app, /Not recorded yet/); a.match(app, /jv\(j\.diagnosis\)/); a.match(app, /jv\(j\.testNotes\)/);
+});

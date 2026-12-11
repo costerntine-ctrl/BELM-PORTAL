@@ -4,6 +4,8 @@
   if(document.body?.dataset.belmHome==='welcome'||/^\/portal-v2(?:\/index\.html|\/)?$/.test(location.pathname)||window.top!==window.self||document.querySelector('script[src^="/persistent-role-sidebar.js"]'))return;
   const script=document.createElement('script');script.src='/persistent-role-sidebar.js?v=1029-spare-merge';document.head.appendChild(script);
 })();
+// V1029d: one portal palette (Operator look) on every page.
+try{if(!document.getElementById('belmOperatorPalette')){const l=document.createElement('link');l.id='belmOperatorPalette';l.rel='stylesheet';l.href='/belm-operator-palette.css?v=1029d';document.head.appendChild(l)}}catch(_){}
 // V485 embedded-module fit: Workshop modules use one outer WM shell.
 try{if(new URLSearchParams(location.search).get('embed')==='1')document.documentElement.classList.add('belm-embedded')}catch(_){}
 (function () {
@@ -365,8 +367,16 @@ try{if(new URLSearchParams(location.search).get('embed')==='1')document.document
     activeIdentity = identity;
     activeToken = session.token;
     const generation = ++syncGeneration;
-    const local = legacyTheme(identity, session.payload) || "light";
+    const local = legacyTheme(identity, session.payload) || "dark";
     apply(local, true);
+    if (!localStorage.getItem('belm_palette_v1029d')) {
+      // One-time switch: everybody starts on the new Operator palette; the toggle still lets them go back.
+      localStorage.setItem('belm_palette_v1029d', '1');
+      apply('dark', true);
+      saveRemote('dark');
+      injectPersonalToggle();
+      return;
+    }
 
     try {
       const response = await fetch("/api/preferences", {

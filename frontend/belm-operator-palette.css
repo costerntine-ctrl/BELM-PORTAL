@@ -1,0 +1,36 @@
+/* V1029d - one portal palette = the Operator look (dark navy, blue gradient hero, yellow rule, light-blue links). */
+html[data-theme="dark"]{
+  color-scheme:dark;
+  --op-bg:#070c16;--op-surface:#0d1626;--op-surface2:#111d31;--op-line:#22334f;--op-text:#e8eef8;--op-muted:#9fb0c8;
+  --op-b1:#0a2a63;--op-b2:#184ca7;--op-b3:#1f63c8;--op-yellow:#ffe400;--op-link:#7fb0ff;--op-green:#4ddc55;
+  --bg:var(--op-bg);--panel:var(--op-surface);--text:var(--op-text);--muted:var(--op-muted);--line:var(--op-line);
+  --canvas:var(--op-bg);--navy:#0a2a63;--navy2:#103a82;
+  --bs-bg:var(--op-bg);--bs-card:var(--op-surface);--bs-line:var(--op-line);--bs-text:var(--op-text);--bs-muted:var(--op-muted);--bs-input:#0a1423;--bs-soft:var(--op-surface2);
+  --belm-dashboard-bg:var(--op-bg);--belm-dashboard-surface:var(--op-surface);--belm-dashboard-ink:var(--op-text);--belm-dashboard-muted:var(--op-muted);--belm-dashboard-border:var(--op-line);
+  --belm-canvas:var(--op-bg);--belm-ink:var(--op-text);--belm-line:var(--op-line);
+}
+html[data-theme="dark"] body{background:var(--op-bg)!important;color:var(--op-text)!important}
+html[data-theme="dark"] body::before{opacity:.9}
+/* hero / page headers: blue gradient with the yellow rule */
+html[data-theme="dark"] :is(.hero,.page-hero,.rc-hero,.sm-head,.wm-hero,.dash-hero,[class$="-hero"],[class*="hero-card"]){
+  background:linear-gradient(120deg,var(--op-b1) 0%,var(--op-b2) 70%,var(--op-b3) 100%)!important;color:#fff!important;border-color:rgba(255,255,255,.25)!important;border-bottom:3px solid var(--op-yellow)!important}
+html[data-theme="dark"] :is(.hero,.page-hero,.rc-hero,.sm-head,[class$="-hero"]) :is(h1,h2,p,small,span,strong){color:#fff}
+/* top bars */
+html[data-theme="dark"] :is(header.top,.bs-topbar,.topbar,.top-bar,.app-header,.portal-header){
+  background:#003577!important;color:#fff!important;border-bottom:3px solid var(--op-yellow)!important}
+/* cards and panels */
+html[data-theme="dark"] :is(.card,.panel,.box,.tile,.kpi,.stat-card,.section-card,.mm-card,.mp-card,[class$="-card"],[class$="-panel"]):not(button):not(a.btn){
+  background:var(--op-surface)!important;border-color:var(--op-line)!important;color:var(--op-text)}
+html[data-theme="dark"] :is(.card,.panel,[class$="-card"]) :is(h1,h2,h3,h4,b,strong){color:#f4f7fb}
+html[data-theme="dark"] :is(.card,.panel,[class$="-card"]) :is(p,small,.muted,.sub){color:var(--op-muted)}
+html[data-theme="dark"] .card .tag,html[data-theme="dark"] .tag{color:var(--op-link)}
+html[data-theme="dark"] a:not(.btn):not([class*="button"]):not(.card):not([class*="menu"]):not([class*="tab"]){color:var(--op-link)}
+/* tables, inputs, dialogs */
+html[data-theme="dark"] table{background:transparent;color:var(--op-text)}
+html[data-theme="dark"] th{background:var(--op-surface2)!important;color:#c8d6ea!important;border-color:var(--op-line)!important}
+html[data-theme="dark"] td{border-color:var(--op-line)!important}
+html[data-theme="dark"] :is(input,select,textarea):not([type=checkbox]):not([type=radio]):not([type=range]){background:#0a1423!important;color:var(--op-text)!important;border-color:var(--op-line)!important}
+html[data-theme="dark"] :is(dialog,.modal,.modal-card,.rv-box,.dialog){background:var(--op-surface)!important;color:var(--op-text)!important;border-color:var(--op-line)!important}
+/* sidebar */
+html[data-theme="dark"] :is(#belmAdminSidebar,.prs-sidebar,.persistent-role-sidebar,aside.sidebar,nav.sidebar){background:#071a3a!important;border-color:var(--op-line)!important}
+html[data-theme="dark"] .belm-global-theme-toggle{background:#0d1626;color:#fff;border-color:var(--op-line)}

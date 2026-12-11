@@ -247,3 +247,13 @@ test('V1029b machine requests hand off to the next role and show who has it now'
   assert.match(fe, /Now with: /);
   assert.match(fe, /function viewAll/);
 });
+
+test('V1029d Operator palette is the portal-wide dark theme and default', () => {
+  const css = fs.readFileSync('frontend/belm-operator-palette.css', 'utf8');
+  assert.match(css, /--op-bg:#070c16/);
+  assert.match(css, /var\(--op-yellow\)/);
+  const tm = fs.readFileSync('frontend/theme-manager.js', 'utf8');
+  assert.match(tm, /belm-operator-palette\.css/);
+  assert.match(tm, /belm_palette_v1029d/);
+  assert.match(tm, /legacyTheme\(identity, session\.payload\) \|\| "dark"/);
+});

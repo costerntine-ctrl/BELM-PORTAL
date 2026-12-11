@@ -96,6 +96,27 @@ td{font-size:14px}
  .rv-tbl td.ev{grid-column:2;grid-row:2/4;align-self:center;text-align:right}
  .why{max-width:60vw}
 }
+
+/* V1035 - compact report history: one short row per report, View / Download / Extract side by side */
+.mh-tw table th,.mh-tw table td{padding:6px 10px;vertical-align:middle}
+.mh-tw table td{font-size:13px;line-height:1.25}
+.mh-tw table td .fl{font-size:11px;margin-top:1px;max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mh-tw table td.fd .why{max-width:340px;font-size:13px}
+.mh-tw table td.act{white-space:nowrap;min-width:0;width:1%}
+.mh-tw table td.act .rb{margin:0 4px 0 0;padding:5px 10px;display:inline-block;font-size:12px}
+.mh-tw table td.act .rb:last-child{margin-right:0}
+.mh-tw table .pill{padding:2px 9px}
+@media(max-width:700px){
+ .mh-tw{overflow:visible;border:0;background:transparent;box-shadow:none}
+ .mh-tw table,.mh-tw tbody{display:block}.mh-tw thead{display:none}
+ .mh-tw tr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:0 0 8px;padding:8px 10px;border:1px solid var(--bs-line);border-radius:10px;background:var(--bs-card)}
+ .mh-tw table td{display:block;padding:0;border:0}
+ .mh-tw table td.fd,.mh-tw table td.act{grid-column:1/-1}
+ .mh-tw table td.fd .why{max-width:100%}
+ .mh-tw table td.ck{min-width:0;text-align:right}.mh-tw table td.ck .fl{max-width:46vw;margin-left:auto}
+ .mh-tw table td[data-l="Hrs"]::before{content:"Hrs: ";color:var(--bs-muted);font-size:11px}
+ .mh-tw table td.act{width:auto;margin-top:4px}
+}
 </style></head><body>
 <div class="mh-top"><div><b>BELM OPERATIONS PORTAL</b><small>Machine Report History</small></div><span class="mh-sp"></span>
  <a class="mh-btn" id="mhBack" href="/coordinator/general-report/checklist-report/">← Checked Reports</a>
@@ -107,7 +128,7 @@ td{font-size:14px}
   <select id="mhStatus"><option value="">All status</option><option value="GREEN">Normal</option><option value="YELLOW">Attention</option><option value="RED">Don't operate</option></select>
   <select id="mhOrder"><option value="asc">Oldest first (day one → last)</option><option value="desc">Newest first</option></select>
   <button id="mhClear" type="button">Reset</button><button id="mhDl" class="dl" type="button" title="Machine condition report for the dates chosen (blank = all time)">Download Report</button><span id="mhCount" style="color:var(--bs-muted)"></span></section>
- <section class="mh-tw"><table><thead><tr><th>#</th><th>Date</th><th>Checklist No.</th><th>Technician</th><th>Hour meter</th><th>Status</th><th>Findings</th><th>Actions</th></tr></thead><tbody id="mhRows"></tbody></table><div class="mh-empty" id="mhEmpty" style="display:none">No reports for this selection.</div></section>
+ <section class="mh-tw"><table><thead><tr><th>Date</th><th>Check No.</th><th>Hrs</th><th>Status</th><th>Findings</th><th>Actions</th></tr></thead><tbody id="mhRows"></tbody></table><div class="mh-empty" id="mhEmpty" style="display:none">No reports for this selection.</div></section>
 </div>
 <div id="rvOvl"><div class="rv-card"><div class="rv-head"><div style="flex:1"><p>Checklist Report</p><h2 id="rvTitle"></h2></div><a class="rb g" id="rvPdf" href="#">Download PDF</a><button class="rb" id="rvClose" type="button">✕</button></div><div id="rvBody"></div></div></div>
 <div id="xr"><div class="xr-bar"><b id="xrTitle">Extract Report</b><span class="mh-sp"></span>
@@ -178,7 +199,7 @@ function apply(){
  $('mhRows').innerHTML=view.map((r,i)=>{
   const fl=flagged(r);
   const fh=whyHtml(r);
-  return '<tr id="r-'+esc(r.id)+'"><td>'+(i+1)+'</td><td class="nw">'+esc(dt(r.createdAt))+'</td><td class="nw"><b>'+esc(r.checklistNo||'-')+'</b><span class="fl">'+esc(r.templateName||'')+'</span></td><td>'+esc(r.filledBy||'Not recorded')+'</td><td>'+esc(hm(r)==null?'-':hm(r))+'</td><td><span class="pill '+st(r)+'">'+esc(lb(st(r)))+'</span></td><td>'+fh+'</td><td class="act"><button class="rb" data-v="'+esc(r.id)+'">View Report</button><button class="rb g" data-d="'+esc(r.id)+'">Download PDF</button><button class="rb p" data-x="'+esc(r.id)+'">Extract</button></td></tr>';
+  return '<tr id="r-'+esc(r.id)+'"><td class="nw" data-l="Date">'+esc(dt(r.createdAt))+'<span class="fl">'+esc(r.filledBy||'Not recorded')+'</span></td><td class="nw ck" data-l="Check No."><b>'+esc(r.checklistNo||'-')+'</b><span class="fl" title="'+esc(r.templateName||'')+'">'+esc(r.templateName||'')+'</span></td><td data-l="Hrs">'+esc(hm(r)==null?'-':hm(r))+'</td><td data-l="Status"><span class="pill '+st(r)+'">'+esc(lb(st(r)))+'</span></td><td class="fd" data-l="Findings">'+fh+'</td><td class="act"><button class="rb" data-v="'+esc(r.id)+'">View</button><button class="rb g" data-d="'+esc(r.id)+'">Download</button><button class="rb p" data-x="'+esc(r.id)+'">Extract</button></td></tr>';
  }).join('');
  if(focusId){const el=$('r-'+focusId);if(el){el.style.outline='3px solid #ffe400';}}
 }

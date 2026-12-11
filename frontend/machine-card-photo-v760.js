@@ -78,7 +78,8 @@
     actionState.set(box,data);
     box.querySelector(':scope > .belm-machine-photo-actions')?.remove();
     box.classList.remove('is-saving');
-    if(data.canUpload){
+    // V1037: the photo is set when the machine is registered; once saved there is no Change/Remove button on the card.
+    if(data.canUpload&&!data.photoData){
       const actions=document.createElement('div');actions.className='belm-machine-photo-actions';
       const upload=document.createElement('button');upload.type='button';{const t=data.photoData?'Change Photo':'Upload Photo';upload.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="belm-pa-label">'+t+'</span>';upload.title=t;upload.setAttribute('aria-label',t);}
       const input=document.createElement('input');input.type='file';input.accept='image/*';input.hidden=true;
@@ -93,7 +94,7 @@
       box.appendChild(actions);
     }
   }
-  window.BELMMachinePhotos={get:card=>photoState.get(card),mount:(card,host)=>{const data=photoState.get(card);if(data)renderActions(card,host,machineId(card),data)}};
+  window.BELMMachinePhotos={save:async(id,file)=>request(id,{method:'PUT',body:JSON.stringify({photoData:await fileToSmallJpeg(file)})}),get:card=>photoState.get(card),mount:(card,host)=>{const data=photoState.get(card);if(data)renderActions(card,host,machineId(card),data)}};
   if(!window.BelmMachineTypes&&!document.querySelector('script[data-belm-type-catalog]')){const c=document.createElement('script');c.src='/machine-types/catalog.js?v=1';c.dataset.belmTypeCatalog='1';c.onload=()=>window.dispatchEvent(new CustomEvent('belm:machine-photo-changed'));document.head.appendChild(c)}
   function typePlaceholder(card){
     const name=card.dataset.machineType||card.querySelector('[data-machine-type]')?.getAttribute('data-machine-type')||'';

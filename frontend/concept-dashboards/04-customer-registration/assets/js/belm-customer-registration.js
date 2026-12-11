@@ -24,6 +24,36 @@ document.addEventListener('DOMContentLoaded', function () {
       return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c];
     });
   }
+
+  // V1037: the logo is set once at registration. PNG copy (card) + faded JPEG copy (PDF watermark).
+  function readLogo(file) {
+    return new Promise(function (resolve, reject) {
+      if (!file || String(file.type || '').indexOf('image/') !== 0) return reject(new Error('Select an image file.'));
+      var reader = new FileReader();
+      reader.onerror = function () { reject(new Error('Could not read the image.')); };
+      reader.onload = function () {
+        var img = new Image();
+        img.onerror = function () { reject(new Error('Could not open the image.')); };
+        img.onload = function () {
+          var scale = Math.min(1, 320 / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+          var w = Math.max(1, Math.round(img.naturalWidth * scale)), h = Math.max(1, Math.round(img.naturalHeight * scale));
+          var c = document.createElement('canvas'); c.width = w; c.height = h;
+          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          var png = c.toDataURL('image/png');
+          var big = document.createElement('canvas'); big.width = Math.max(1, img.naturalWidth); big.height = Math.max(1, img.naturalHeight);
+          var g = big.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, big.width, big.height); g.globalAlpha = 0.13; g.drawImage(img, 0, 0);
+          resolve({ logoData: png, watermarkData: big.toDataURL('image/jpeg', 0.9).replace(/^data:image\/jpeg;base64,/, '') });
+        };
+        img.src = String(reader.result || '');
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+  async function saveLogo(customerId, file) {
+    var data = await readLogo(file);
+    await api('/api/customers/' + encodeURIComponent(customerId) + '/logo', { method:'PUT', body:JSON.stringify(data) });
+  }
+
   async function api(path, options) {
     options = options || {};
     var headers = Object.assign({}, options.headers || {});
@@ -180,6 +210,12 @@ document.addEventListener('DOMContentLoaded', function () {
             contractNote = '\nIMPORTANT: Customer was created, but contract creation needs attention: ' + (contractError.message || 'contract could not be saved');
           }
         }
+        var logoNote = '';
+        var logoInput = document.getElementById('companyLogo');
+        if (logoInput && logoInput.files && logoInput.files[0] && result && result.id) {
+          try { await saveLogo(result.id, logoInput.files[0]); logoNote = '\nLogo: saved'; }
+          catch (logoError) { logoNote = '\nIMPORTANT: Customer was created, but the logo was not saved: ' + (logoError.message || 'try again from Customers'); }
+        }
         var info = result.portalLoginInfo || {};
         var modeLabel = registrationMode === 'PORTAL_CWM' ? 'Customer Workshop Portal' : 'BELM Managed';
         var message = 'CUSTOMER REGISTERED SUCCESSFULLY\n\n' +
@@ -188,7 +224,7 @@ document.addEventListener('DOMContentLoaded', function () {
           'Portal ID: ' + (info.portalId || '—') + '\n' +
           'Temporary Password: ' + (info.temporaryPassword || '—') + '\n' +
           'Recovery Code: ' + (info.recoveryCode || '—') + '\n' +
-          'Portal URL: ' + (info.portalUrl || info.portalLink || '—') + contractNote;
+          'Portal URL: ' + (info.portalUrl || info.portalLink || '—') + contractNote + logoNote;
         try { await navigator.clipboard.writeText(message); } catch (_) {}
         alert(message + '\n\nCredentials were also copied where browser permission allows.');
         form.reset();

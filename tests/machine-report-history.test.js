@@ -289,3 +289,16 @@ test('V1036 customer logo is protected by the Edit PIN and becomes the PDF water
   a.ok((rep.match(/pdf_customer_watermark\(\(string\)\(\$machine\['customer_id'\]/g) || []).length >= 3);
   a.match(fs2.readFileSync('backend/schema.sql', 'utf8'), /logo_watermark TEXT/);
 });
+
+test('V1037 logo and machine photo are set at registration; no Change/Remove buttons on cards', () => {
+  const fs2 = require('fs'), a = require('assert');
+  const reg = fs2.readFileSync('frontend/concept-dashboards/04-customer-registration/index.html', 'utf8');
+  const regJs = fs2.readFileSync('frontend/concept-dashboards/04-customer-registration/assets/js/belm-customer-registration.js', 'utf8');
+  const mgr = fs2.readFileSync('frontend/customers-manager/manager.js', 'utf8');
+  const idx = fs2.readFileSync('frontend/customers-manager/index.html', 'utf8');
+  const ph = fs2.readFileSync('frontend/machine-card-photo-v760.js', 'utf8');
+  a.match(reg, /id="companyLogo"/); a.match(regJs, /saveLogo\(result\.id/);
+  a.match(idx, /id="customerLogoFile"/); a.match(idx, /id="machinePhotoFile"/);
+  a.match(mgr, /canEditLogo && !customer\.logoData/); a.doesNotMatch(mgr, /Change Photo/);
+  a.match(ph, /data\.canUpload&&!data\.photoData/); a.match(ph, /save:async\(id,file\)/);
+});

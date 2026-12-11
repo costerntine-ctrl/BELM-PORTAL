@@ -568,8 +568,9 @@
       ? `<img src="${escapeHtml(customer.logoData)}" alt="${escapeHtml(name)} logo">`
       : `<span class="fleet-customer-initials">${initials}</span>`;
     const canEditLogo = !isTechnicianRole;
-    const logoActions = canEditLogo
-      ? `<div class="fleet-customer-logo-actions"><button type="button" data-customer-logo-pick="${escapeHtml(customer.id)}">${customer.logoData ? "Change Photo" : "Upload Photo"}</button>${customer.logoData ? `<button type="button" data-customer-logo-remove="${escapeHtml(customer.id)}">Remove</button>` : ""}<input type="file" accept="image/*" hidden data-customer-logo-input="${escapeHtml(customer.id)}"></div>`
+    // V1037: the logo is set when the customer is registered; once saved the card shows no Change/Remove buttons.
+    const logoActions = canEditLogo && !customer.logoData
+      ? `<div class="fleet-customer-logo-actions"><button type="button" data-customer-logo-pick="${escapeHtml(customer.id)}">Upload Photo</button><input type="file" accept="image/*" hidden data-customer-logo-input="${escapeHtml(customer.id)}"></div>`
       : "";
     return `<article class="fleet-customer-card" data-customer-id="${escapeHtml(customer.id)}">
       <header class="machine-card-top fleet-card-heading">
@@ -1029,6 +1030,7 @@
     document.getElementById("customerVrn").value = customer?.vrn || "";
     document.getElementById("customerActive").checked = customer ? Number(customer.isActive) === 1 : true;
     document.getElementById("customerActiveField").classList.toggle("hidden", !customer);
+    document.getElementById("customerLogoLabel").textContent = customer?.logoData ? "Change logo (the Edit PIN is asked)" : "Company logo";
     document.getElementById("customerFormAlert").className = "alert error hidden";
     document.getElementById("customerDialog").showModal();
   }
@@ -1082,8 +1084,9 @@
       vrn: document.getElementById("customerVrn").value.trim(),
       isActive: document.getElementById("customerActive").checked,
     };
+    let confirmation = null;
     if (id) {
-      const confirmation = await ensurePendingConfirmation(
+      confirmation = await ensurePendingConfirmation(
         "Save customer changes?",
         `Confirm the customer and login email changes for ${payload.name}.`,
         { allowPassword: true }
@@ -1102,6 +1105,14 @@
       await showButtonSuccess(button);
       document.getElementById("customerDialog").close();
       pendingEditPin = null;
+      const logoFile = document.getElementById("customerLogoFile").files?.[0];
+      if (logoFile) {
+        try {
+          const existing = customers.find(entry => entry.id === (id || result.id));
+          const pin = existing && existing.logoData ? (confirmation && confirmation.editPin) || askLogoPin("change") : "";
+          if (pin !== null) await saveCustomerLogo(id || result.id, await customerLogoFile(logoFile), pin);
+        } catch (logoError) { showAlert("Customer saved, but the logo was not saved: " + logoError.message, true); }
+      }
       await load();
       const savedCustomer = customers.find((customer) => customer.id === (id || result.id));
       if (!id && savedCustomer) showCredentials(savedCustomer, result.portalLoginInfo);
@@ -1321,6 +1332,7 @@
     document.getElementById("machineLocation").value = machine?.location || "";
     document.getElementById("machineSerialNumber").value = machine?.serialNumber || "";
     document.getElementById("machineServiceKit").value = machine?.serviceKit || "OK";
+    document.getElementById("machinePhotoLabel").textContent = machine ? "Machine photo (choose a file only to replace it)" : "Machine photo";
     document.getElementById("machineFormAlert").className = "alert error hidden";
     const moveWrap = document.getElementById("machineMoveCustomerWrap");
     if (machine) {
@@ -1390,13 +1402,18 @@
     button.dataset.originalText = "Save machine";
     button.textContent = "Saving…";
     try {
-      await api(id ? `/customers/machines/${id}` : `/customers/${customerId}/machines`, {
+      const machineResult = await api(id ? `/customers/machines/${id}` : `/customers/${customerId}/machines`, {
         method: id ? "PUT" : "POST",
         body: JSON.stringify(payload),
       });
       await showButtonSuccess(button);
       document.getElementById("machineDialog").close();
       pendingEditPin = null;
+      const photoFile = document.getElementById("machinePhotoFile").files?.[0];
+      if (photoFile && window.BELMMachinePhotos && window.BELMMachinePhotos.save) {
+        try { await window.BELMMachinePhotos.save(id || (machineResult && machineResult.id), photoFile); }
+        catch (photoError) { showAlert("Machine saved, but the photo was not saved: " + photoError.message, true); }
+      }
       await load();
       if (document.getElementById("machineListDialog").open) {
         openMachineList(customers.find((customer) => customer.id === targetCustomerId));

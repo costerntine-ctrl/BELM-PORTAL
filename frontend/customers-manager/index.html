@@ -102,6 +102,7 @@
           <label>Company address<input id="customerAddress" maxlength="500"></label>
           <label>TIN number<input id="customerTin" maxlength="50"></label>
           <label>VRN number<input id="customerVrn" maxlength="50"></label>
+          <label id="customerLogoField" class="full"><span id="customerLogoLabel">Company logo</span> <small>(set it once here - it is also used as the watermark of this customer's PDF files)</small><input id="customerLogoFile" type="file" accept="image/*"></label>
           <label id="customerActiveField" class="full hidden"><span class="check-option"><input id="customerActive" type="checkbox" checked> Customer account is active</span></label>
         </div>
         <div class="dialog-actions">
@@ -146,6 +147,7 @@
           <label>Capacity (include unit)<input id="machineCapacity" maxlength="100" placeholder="e.g. 45 tons"></label>
           <label>Location<input id="machineLocation" maxlength="255" placeholder="e.g. Yard – Berth 3"></label>
           <label>Service kit<select id="machineServiceKit"><option value="OK">OK</option><option value="ATTENTION">Attention</option><option value="CRITICAL">Critical</option></select></label>
+          <label id="machinePhotoField" class="full"><span id="machinePhotoLabel">Machine photo</span> <small>(set it once here)</small><input id="machinePhotoFile" type="file" accept="image/*"></label>
         </div>
         <div class="dialog-actions">
           <button type="button" id="machineSendMessageButton" class="ghost">✉ Send Message to Customer</button>
@@ -275,8 +277,8 @@
     <script src="/admin-access.js?v=20261203-back-session"></script>
     <script src="/admin-sidebar.js?v=950-dn-sidebar"></script>
     <script src="/machine-types/catalog.js?v=1"></script>
-    <script src="/customers-manager/app.js?v=1036-logo-safe"></script>
-    <script src="/machine-card-photo-v760.js?v=933-icons"></script>
+    <script src="/customers-manager/app.js?v=1037-logo-reg"></script>
+    <script src="/machine-card-photo-v760.js?v=1037-photo-once"></script>
     <script src="/shared-machine-card-v827.js?v=945-full-details-page"></script>
   </body>
 </html>

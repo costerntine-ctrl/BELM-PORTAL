@@ -321,3 +321,9 @@ test('V1039 job card report: Diagnosis / Findings / Solution / Testing use the f
   ['jc-n1', 'jc-n2', 'jc-n3', 'jc-n4'].forEach(c => a.match(app, new RegExp(c))); a.match(app, /<b class="jc-h jc-n2">Findings:/);
   a.match(app, /\.jc-n1\{background:linear-gradient\(135deg,#050505/); a.match(app, /\.jc-n2\{background:linear-gradient\(135deg,#b07d00/); a.match(app, /\.jc-n3\{background:linear-gradient\(135deg,#0b7a35/); a.match(app, /\.jc-n4\{background:linear-gradient\(135deg,#123f93/);
 });
+
+test('V1043 job card report shows the Spares step (requested / fitted on the machine)', () => {
+  const app = require('fs').readFileSync('frontend/technical-report-centre/app.js', 'utf8'), a = require('assert');
+  a.match(app, /function jobSpares/); a.match(app, /fitted on the machine/); a.match(app, /jc-h jc-n5">Spares:/);
+  a.match(app, /all\('all',true,true\)/);
+});

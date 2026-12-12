@@ -1938,6 +1938,9 @@
         <label><span data-i18n>Capacity (include unit)</span><input name="capacity" maxlength="100" placeholder="e.g. 45 tons" value="${escapeHtml(values.capacity)}"></label>
         <label><span data-i18n>Location</span><input name="location" maxlength="255" value="${escapeHtml(values.location)}"></label>
         <label><span>Service Kit</span><select name="serviceKit"><option value="OK" ${values.serviceKit === "OK" ? "selected" : ""}>OK</option><option value="NEW" ${values.serviceKit === "NEW" ? "selected" : ""}>NEW</option></select></label>
+        <label class="belm-machine-photo-field" style="grid-column:1/-1"><span>Machine Photo</span><input type="file" name="machinePhotoFile" accept="image/png,image/jpeg,image/webp">
+          <img data-machine-photo-preview alt="Machine photo" hidden style="max-height:110px;margin-top:8px;border-radius:10px;object-fit:cover;max-width:100%">
+          <small style="display:block;opacity:.75">${editing ? "Choose a new picture to change the current photo." : "Optional - shown on the machine card."}</small></label>
         <div class="belm-customer-machine-editor-error" data-customer-machine-editor-error hidden></div>
         <div class="belm-customer-machine-editor-actions"><button type="button" data-close-customer-machine-editor>Cancel</button><button type="submit" class="primary">${editing ? "Save Machine" : "Add Machine"}</button></div>
       </form>
@@ -1951,6 +1954,8 @@
       const submit = form.querySelector('button[type="submit"]');
       const errorBox = form.querySelector("[data-customer-machine-editor-error]");
       const data = Object.fromEntries(new FormData(form).entries());
+      const photoFile = form.querySelector('input[name="machinePhotoFile"]')?.files?.[0] || null;
+      delete data.machinePhotoFile;
       submit.disabled = true;
       submit.textContent = editing ? "Saving…" : "Adding…";
       errorBox.hidden = true;
@@ -1962,6 +1967,21 @@
         });
         const result = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(result.error || `Could not ${editing ? "edit" : "add"} machine.`);
+        // V1058: the machine photo is saved with the machine (add) or changed from the edit form.
+        if (photoFile) {
+          const machineId = editing ? machine.id : result.id;
+          try {
+            const photoData = await customerMachinePhotoJpeg(photoFile);
+            const photoResponse = await fetch(`/api/machine-card-photo/${encodeURIComponent(machineId)}`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+              body: JSON.stringify({ photoData }),
+            });
+            if (!photoResponse.ok) throw new Error((await photoResponse.json().catch(() => ({}))).error || "Photo was not saved.");
+          } catch (photoError) {
+            window.alert(`The machine was saved, but the photo was not: ${photoError.message || photoError}`);
+          }
+        }
         window.location.reload();
       } catch (error) {
         errorBox.textContent = error.message || "Could not save machine.";
@@ -1972,6 +1992,40 @@
     });
     document.body.appendChild(modal);
     modal.querySelector('input[name="machineType"]')?.focus();
+    const photoPreview = modal.querySelector("[data-machine-photo-preview]");
+    const photoInput = modal.querySelector('input[name="machinePhotoFile"]');
+    photoInput?.addEventListener("change", () => {
+      const f = photoInput.files?.[0];
+      if (f) { photoPreview.src = URL.createObjectURL(f); photoPreview.hidden = false; }
+    });
+    if (editing) {
+      fetch(`/api/machine-card-photo/${encodeURIComponent(machine.id)}`, { headers: { Authorization: `Bearer ${token}` } })
+        .then((r) => r.ok ? r.json() : null)
+        .then((d) => { if (d?.photoData && photoPreview.hidden) { photoPreview.src = d.photoData; photoPreview.hidden = false; } })
+        .catch(() => {});
+    }
+  }
+
+  function customerMachinePhotoJpeg(file) {
+    return new Promise((resolve, reject) => {
+      if (!file || !String(file.type || "").startsWith("image/")) return reject(new Error("Select an image file."));
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Could not read the image."));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("Could not open the image."));
+        img.onload = () => {
+          const scale = Math.min(1, 640 / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
+          canvas.height = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL("image/jpeg", 0.72));
+        };
+        img.src = String(reader.result || "");
+      };
+      reader.readAsDataURL(file);
+    });
   }
 
   async function customerDeleteMachine(machine, permanent = false) {

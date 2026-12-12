@@ -38,7 +38,7 @@
 
   async function bootNonCritical(){
     if(!technician){
-      await loadScript('/portal-tools.js?v=87-machine-facts');
+      await loadScript('/portal-tools.js?v=1058-machine-photo');
     }
     await loadScript('/v520-upgrades.js?v=658-lazy');
 

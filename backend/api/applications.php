@@ -202,14 +202,26 @@ if ($method === 'POST' && !$id) {
         $vrn = clean_required($body, 'vrn', 'VRN number', 50);
         $registrationMode = in_array($body['registrationMode'] ?? '', ['TECHNICAL_DEP', 'PORTAL_CWM'], true)
             ? $body['registrationMode'] : 'TECHNICAL_DEP';
+        // V1057: the company logo is uploaded with the request. After approval it is the customer card logo
+        // and (as a faded JPEG made by the browser) the watermark of every PDF made for this customer.
+        $logo = trim((string)($body['logoData'] ?? ''));
+        $wm = trim((string)($body['watermarkData'] ?? ''));
+        if ($logo === '') json_error('Upload your company logo.', 422);
+        if (!preg_match('#^data:image/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$#', $logo)) json_error('Select a PNG, JPG or WebP logo.', 422);
+        if (strlen($logo) > 400000) json_error('The logo is too large. Use a smaller image.', 422);
+        if ($wm !== '') {
+            $bin = base64_decode($wm, true);
+            $sz = $bin === false ? false : @getimagesizefromstring($bin);
+            if ($sz === false || ($sz['mime'] ?? '') !== 'image/jpeg' || strlen($wm) > 400000) { $wm = ''; }
+        }
         // The real password is generated only after administrator approval.
         // This placeholder preserves compatibility with existing databases.
         $pendingSecret = password_hash(secure_account_secret(24), PASSWORD_BCRYPT);
         db()->prepare(
             'INSERT INTO customer_applications
              (id, reference_no, company_name, email, address, phone, tin_number, vrn,
-              machine_type, brand, model, reg_number, password_hash, status, registration_mode, submitted_at)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,? ,?,?,NOW())'
+              machine_type, brand, model, reg_number, password_hash, status, registration_mode, logo_data, logo_watermark, submitted_at)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,? ,?,?,?,?,NOW())'
         )->execute([
             $applicationId,
             $reference,
@@ -226,6 +238,8 @@ if ($method === 'POST' && !$id) {
             $pendingSecret,
             'PENDING',
             $registrationMode,
+            $logo,
+            $wm !== '' ? $wm : null,
         ]);
     }
 
@@ -271,6 +285,7 @@ if ($method === 'GET' && !$id) {
     foreach ($stmt->fetchAll() as $row) {
         $row['application_type'] = 'CUSTOMER';
         $row['display_name'] = $row['company_name'];
+        unset($row['logo_watermark']);
         $applications[] = $row;
     }
 
@@ -339,8 +354,8 @@ if ($method === 'PUT' && $id && $action === 'approve') {
                 'INSERT INTO customers
                  (id, name, tin_number, vrn, email, phone, address, portal_link,
                   password, recovery_code_hash, customer_code, is_active, is_machinery_admin,
-                  workshop_module_active, created_at)
-                 VALUES (?,?,?,?,?,?,?,?,?,?,?,1,?,?,NOW())'
+                  workshop_module_active, logo_data, logo_watermark, created_at)
+                 VALUES (?,?,?,?,?,?,?,?,?,?,?,1,?,?,?,?,NOW())'
             )->execute([
                 $customerId,
                 $application['company_name'],
@@ -355,6 +370,8 @@ if ($method === 'PUT' && $id && $action === 'approve') {
                 $customerCode,
                 $registration['isMachineryAdmin'],
                 $registration['workshopModuleActive'],
+                ($application['logo_data'] ?? '') !== '' ? $application['logo_data'] : null,
+                ($application['logo_watermark'] ?? '') !== '' ? $application['logo_watermark'] : null,
             ]);
 
             // Registration approval creates the customer account only. Machines are

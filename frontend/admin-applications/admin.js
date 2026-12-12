@@ -163,6 +163,12 @@ function renderCard(application) {
     element("div", "reference", `${application.referenceNo} · ${applicationType}${cwmTag} · Submitted ${formatDate(application.submittedAt)}`)
   );
   head.append(title, element("span", `status ${application.status}`, application.status));
+  if (application.logoData) {
+    const logo = document.createElement("img");
+    logo.src = application.logoData; logo.alt = "Company logo";
+    logo.style.cssText = "height:44px;max-width:120px;object-fit:contain;background:#fff;border-radius:8px;padding:3px;margin-left:auto;margin-right:10px";
+    head.insertBefore(logo, head.lastElementChild);
+  }
 
   const details = element("div", "details");
   const detailRows = application.applicationType === "SYSTEM_USER"

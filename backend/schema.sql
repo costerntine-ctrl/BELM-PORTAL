@@ -897,6 +897,8 @@ CREATE TABLE IF NOT EXISTS customer_applications (
 -- BELM Admin can still change either setting afterwards from PORTAL-CWM or
 -- Customers & Machines - this only sets the starting point.
 ALTER TABLE customer_applications ADD COLUMN IF NOT EXISTS registration_mode VARCHAR(20) NOT NULL DEFAULT 'TECHNICAL_DEP';
+ALTER TABLE customer_applications ADD COLUMN IF NOT EXISTS logo_data TEXT NULL;
+ALTER TABLE customer_applications ADD COLUMN IF NOT EXISTS logo_watermark TEXT NULL;
 
 CREATE TABLE IF NOT EXISTS user_applications (
   id VARCHAR(36) PRIMARY KEY,

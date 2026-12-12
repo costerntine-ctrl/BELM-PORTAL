@@ -22,6 +22,42 @@ function updateRegistrationType() {
 applicationType.addEventListener("change", updateRegistrationType);
 updateRegistrationType();
 
+// V1057: logo (small PNG for the card) + faded JPEG copy used as the watermark of PDF reports.
+function readLogo(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || String(file.type || "").indexOf("image/") !== 0) return reject(new Error("Upload your company logo (an image file)."));
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Could not read the logo."));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Could not open the logo image."));
+      img.onload = () => {
+        const draw = (max, fill, alpha) => {
+          const scale = Math.min(1, max / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+          const c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round(img.naturalWidth * scale)); c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+          const g = c.getContext("2d");
+          if (fill) { g.fillStyle = "#ffffff"; g.fillRect(0, 0, c.width, c.height); }
+          g.globalAlpha = alpha; g.drawImage(img, 0, 0, c.width, c.height);
+          return c;
+        };
+        resolve({
+          logoData: draw(320, false, 1).toDataURL("image/png"),
+          watermarkData: draw(1000, true, 0.13).toDataURL("image/jpeg", 0.85).replace(/^data:image\/jpeg;base64,/, "")
+        });
+      };
+      img.src = String(reader.result || "");
+    };
+    reader.readAsDataURL(file);
+  });
+}
+const logoInput = document.getElementById("companyLogo"), logoPreview = document.getElementById("logoPreview");
+logoInput.addEventListener("change", () => {
+  const f = logoInput.files[0];
+  if (!f) { logoPreview.hidden = true; return; }
+  logoPreview.src = URL.createObjectURL(f); logoPreview.hidden = false;
+});
+
 function showError(message) {
   errorBox.textContent = message;
   errorBox.classList.remove("hidden");
@@ -34,7 +70,11 @@ form.addEventListener("submit", async event => {
   if (!form.reportValidity()) return;
 
   const data = Object.fromEntries(new FormData(form).entries());
-  delete data.consent;
+  delete data.consent; delete data.companyLogo;
+  if (applicationType.value === "CUSTOMER") {
+    try { Object.assign(data, await readLogo(document.getElementById("companyLogo").files[0])); }
+    catch (error) { return showError(error.message || "Upload your company logo."); }
+  }
 
   submitButton.disabled = true;
   submitButton.textContent = "Submitting registration…";

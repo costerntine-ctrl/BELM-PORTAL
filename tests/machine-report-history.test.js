@@ -386,3 +386,11 @@ test('V1056 BELM admin sidebar: own work first, then Interact Roles', () => {
   const order = ['Dashboard', 'Customer Registration & Management', 'Customers & Machines', 'Roles & Users', 'Bank Account Management', 'General Report', 'Operational Communication', "'Interact Roles'"];
   let at = -1; for (const o of order) { const n = seg.indexOf(o, at + 1); a.ok(n > at, o); at = n; }
 });
+
+test('V1057 customer request form uploads the logo; approval copies it to the customer (card + PDF watermark)', () => {
+  const f = require('fs'), a = require('assert');
+  const form = f.readFileSync('frontend/apply/index.html', 'utf8'), js = f.readFileSync('frontend/apply/app.js', 'utf8'), api = f.readFileSync('backend/api/applications.php', 'utf8'), sql = f.readFileSync('backend/schema.sql', 'utf8');
+  a.match(form, /id="companyLogo"/); a.match(js, /watermarkData/); a.match(api, /Upload your company logo/);
+  a.match(api, /logo_data, logo_watermark, created_at/); a.match(sql, /customer_applications ADD COLUMN IF NOT EXISTS logo_watermark/);
+  a.doesNotMatch(form, /choose company|Select company/i);
+});

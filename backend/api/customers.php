@@ -869,7 +869,9 @@ if ($method === 'POST' && !$action) {
         'customerCode' => $customerCode,
         'workshopModuleActive' => (bool)$registration['workshopModuleActive'],
     ]);
+    $linkDelivery = belm_send_customer_link((string)$details['name'], (string)$portalLink, (string)$details['email'], (string)($details['phone'] ?? ''));
     json_out([
+        'linkDelivery' => $linkDelivery,
         'id' => $newId,
         'customerCode' => $customerCode,
         'registrationMode' => $registration['mode'],

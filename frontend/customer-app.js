@@ -117,7 +117,18 @@
     password.focus({preventScroll:true});
   });
 
-  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;installButton.hidden=false});
+  // V1061: the company link installs as that company's own app.
+  if(slug){
+    const mf=document.querySelector('link[rel=manifest]'); if(mf)mf.href='/api/app-manifest?slug='+encodeURIComponent(slug);
+    if(!isBelm){const sl=document.getElementById('staffRequestLink'); if(sl){sl.href='/apply/staff/?c='+encodeURIComponent(slug); sl.hidden=false}}
+    const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.navigator.standalone;
+    const standalone=window.matchMedia&&matchMedia('(display-mode: standalone)').matches;
+    const tip=document.getElementById('installTip');
+    if(ios&&tip&&!standalone){tip.textContent='To install: tap Share, then "Add to Home Screen".';tip.hidden=false}
+  }
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;installButton.hidden=false;installButton.textContent='Install app';
+    // Browsers only allow the install window after a tap: the first tap anywhere opens it.
+    if(slug)document.addEventListener('pointerup',()=>{if(installPrompt)installButton.click()},{once:true});});
   installButton.addEventListener('click',async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installButton.hidden=true});
   if('serviceWorker' in navigator){window.addEventListener('load',()=>{
     navigator.serviceWorker.controller?.postMessage({type:'CLEAR_BELM_CACHES'});

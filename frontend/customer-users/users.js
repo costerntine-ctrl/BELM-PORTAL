@@ -693,23 +693,12 @@ Customer Dashboard access follows Role Manager permissions.`);
     const section = document.getElementById("staffInviteSection");
     if (!section) return;
     try {
-      const t = await api("/staff-invite");
-      document.getElementById("staffInviteUrl").textContent = staffLink(t.token);
       const r = await api("/staff-requests");
       const box = document.getElementById("staffRequests");
       box.innerHTML = (r.requests || []).length ? r.requests.map((q) => `<div class="user-card"><div><b>${escapeHtml(q.fullName)}</b><small>${escapeHtml(STAFF_ROLE_LABELS[q.requestedRole] || q.requestedRole)} · ${escapeHtml(q.email)} · ${escapeHtml(q.phone)}</small></div><div class="actions"><button class="primary" type="button" data-staff-ok="${escapeHtml(q.id)}">Approve &amp; create login</button><button class="secondary" type="button" data-staff-no="${escapeHtml(q.id)}">Cancel</button></div></div>`).join("") : '<p class="muted">No staff requests waiting.</p>';
       box._reqs = r.requests || [];
     } catch (e) { section.classList.add("hidden"); }
   }
-  document.getElementById("copyStaffLink")?.addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(document.getElementById("staffInviteUrl").textContent); showAlert("Staff registration link copied. Share it with your people.", false); }
-    catch (_) { showAlert("Could not copy automatically — select the link and copy it.", true); }
-  });
-  document.getElementById("resetStaffLink")?.addEventListener("click", async () => {
-    if (!confirm("Create a new staff link? The old link will stop working.")) return;
-    try { const t = await api("/staff-invite/reset", { method: "PUT", body: "{}" }); document.getElementById("staffInviteUrl").textContent = staffLink(t.token); showAlert("New staff link created.", false); }
-    catch (e) { showAlert(e.message, true); }
-  });
   document.getElementById("staffRequests")?.addEventListener("click", async (ev) => {
     const ok = ev.target.closest("[data-staff-ok]"), no = ev.target.closest("[data-staff-no]");
     const box = document.getElementById("staffRequests");

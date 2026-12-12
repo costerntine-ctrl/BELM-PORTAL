@@ -8,9 +8,11 @@ const STAFF_INVITE_ROLES = ['workshop_manager', 'store_keeper', 'accounts', 'pro
 
 function staff_invite_customer(string $token): array {
     $token = trim($token);
-    if (!preg_match('/^[a-f0-9]{32}$/', $token)) json_error('This invite link is not valid.', 404);
-    $stmt = db()->prepare('SELECT id, name FROM customers WHERE staff_invite_token = ? AND deleted_at IS NULL AND is_active = 1');
-    $stmt->execute([$token]);
+    // V1061: the company's single link /app/<company> is the invite; the old random token still works.
+    $isSlug = (bool)preg_match('/^[a-z0-9][a-z0-9-]{0,35}$/', strtolower($token));
+    if (!$isSlug && !preg_match('/^[a-f0-9]{32}$/', $token)) json_error('This invite link is not valid.', 404);
+    $stmt = db()->prepare('SELECT id, name FROM customers WHERE (portal_link = ? OR staff_invite_token = ?) AND deleted_at IS NULL AND is_active = 1');
+    $stmt->execute([strtolower($token), $token]);
     $c = $stmt->fetch();
     if (!$c) json_error('This invite link is not valid or was replaced. Ask your company Admin for the new link.', 404);
     return $c;

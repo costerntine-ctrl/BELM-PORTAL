@@ -408,8 +408,10 @@ if ($method === 'PUT' && $id && $action === 'approve') {
             ]);
 
             $pdo->commit();
+            $linkDelivery = belm_send_customer_link((string)$application['company_name'], (string)$portalLink, (string)$application['email'], (string)$application['phone']);
             json_out([
                 'ok' => true,
+                'linkDelivery' => $linkDelivery,
                 'status' => 'APPROVED',
                 'applicationType' => 'CUSTOMER',
                 'customerId' => $customerId,

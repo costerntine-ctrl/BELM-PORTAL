@@ -411,3 +411,13 @@ test('V1060 requests separated: /apply is companies only, staff use the company 
   a.match(f.readFileSync('backend/index.php', 'utf8'), /case 'staff-invite'/);
   a.match(f.readFileSync('frontend/customer-users/users.js', 'utf8'), /loadStaffInvite/); a.match(f.readFileSync('frontend/apply/staff/staff.js', 'utf8'), /api\/staff-invite/);
 });
+
+test('V1061 one company link: /app/<company> branded, installable, auto-sent on approval', () => {
+  const f = require('fs'), a = require('assert');
+  a.match(f.readFileSync('docker/belm-apache.conf', 'utf8'), /\^app\/\[a-zA-Z0-9@-\]\+\/\?\$ \/customer-app\.html \[END\]/);
+  const h = f.readFileSync('backend/config/helpers.php', 'utf8');
+  a.match(h, /portal_base_url\(\) \. '\/app\/' \. \$slug/); a.match(h, /function belm_send_customer_link/);
+  a.match(f.readFileSync('backend/api/applications.php', 'utf8'), /belm_send_customer_link\(/);
+  a.match(f.readFileSync('backend/api/app_manifest.php', 'utf8'), /'start_url' => '\/app\/'/);
+  a.match(f.readFileSync('frontend/customer-app.js', 'utf8'), /api\/app-manifest\?slug=/);
+});

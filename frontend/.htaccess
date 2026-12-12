@@ -26,7 +26,9 @@
   # V303 one canonical login for all email/password portal accounts.
   RewriteRule ^login/?$ /customer-app.html [END]
   # Old friendly and role-specific login bookmarks converge on /login.
-  RewriteRule ^app(?:/[a-zA-Z0-9@-]+)?/?$ /login [R=302,L]
+  # V1061: each company has its own link /app/<company> (own branding + own installable app).
+  RewriteRule ^app/[a-zA-Z0-9@-]+/?$ /customer-app.html [END]
+  RewriteRule ^app/?$ /login [R=302,L]
   RewriteRule ^(?:admin/login|portal/login)/?$ /login [R=302,L]
   # /tech remains the authenticated Technician workspace.
   RewriteRule ^tech(?:/.*)?$ /index.html [END]

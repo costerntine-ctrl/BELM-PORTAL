@@ -353,10 +353,30 @@ function public_login_url(): string {
 }
 
 function customer_portal_url(string $portalSlug, ?string $email = null): string {
-    // Keep the customer portal slug in the database for identity, scoping and
-    // compatibility with legacy /app/<company> bookmarks, but new credentials
-    // always publish the same canonical login link.
-    return public_login_url();
+    // V1061: every company owns ONE link, /app/<company>: it brands the login,
+    // is the app people install, and is where its staff ask for access.
+    $slug = strtolower(trim($portalSlug));
+    if ($slug === '' || !preg_match('/^[a-z0-9][a-z0-9-]{0,35}$/', $slug)) return public_login_url();
+    return portal_base_url() . '/app/' . $slug;
+}
+
+/**
+ * V1061: send the company its single link automatically (email always; WhatsApp when a provider is configured).
+ * Never throws: a failed send must not undo an approval.
+ */
+function belm_send_customer_link(string $companyName, string $portalSlug, string $email, string $phone): array {
+    $url = customer_portal_url($portalSlug);
+    $result = ['url' => $url, 'email' => 'SKIPPED', 'whatsapp' => 'SKIPPED'];
+    $subject = 'Your ' . $companyName . ' portal is ready';
+    $text = "Hello,\n\n{$companyName} is now registered on the BELM Portal.\n\nYour company link (open it on your phone or computer):\n{$url}\n\n"
+          . "Open the link and tap \"Install app\" to add it to your phone like a normal app. Share this same link with your company people: staff can ask for access from the login page.\n\n"
+          . "Your login email is {$email}. BELM will give you your first password; you can change it with Forgot password.\n\nBELM General Tech Service Limited";
+    try { $result['email'] = send_email($email, $subject, $text) ? 'SENT' : 'FAILED'; } catch (Throwable $e) { $result['email'] = 'FAILED'; }
+    try {
+        $w = belm_send_whatsapp_text($phone, "{$companyName} is registered on the BELM Portal. Your company link: {$url}\nOpen it and tap Install app. Share the same link with your staff.");
+        $result['whatsapp'] = !empty($w['sent']) ? 'SENT' : (string)($w['status'] ?? 'NOT_SENT');
+    } catch (Throwable $e) { $result['whatsapp'] = 'FAILED'; }
+    return $result;
 }
 
 

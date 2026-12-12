@@ -73,6 +73,12 @@
    const entries=[['System Settings','/settings-manager/','settings'],['Users & Roles','/roles-manager/?module=settings','roles'],['Checklist Templates','/checklist-manager/?module=settings','checklist-templates'],['Notification Configuration','/coordinator/notifications/?module=settings','settings'],['Activity Log','/reports-manager/?view=activity&module=settings','activity-log']];
    return [...entries.filter(([, ,page])=>accountRole==='admin'||!grantedPages||grantedPages.includes(page)).map(([label,href])=>entry(label,href,'System Settings')),entry(rolePreview?'← Admin Dashboard':'Back to Main Menu',rolePreview?adminHome:'/portal-v2/','Navigation')];
   }
+  // V1056: BELM Admin menu - the admin's own work first, then "Interact Roles" (open each role's dashboard and menu).
+  if(!customer&&role==='admin'){
+   const own=[entry('Dashboard',home,'Admin'),entry('Customer Registration & Management','/concept-dashboards/04-customer-registration/','Admin'),entry('Customers & Machines','/customers-manager/?module=customer-overview','Admin'),entry('Roles & Users','/roles-manager/','Admin'),entry('Bank Account Management','/bank-controller/','Admin'),entry('General Report',report,'Admin'),entry('Operational Communication','/role-communications/','Admin')];
+   const roleRows=[['Emergency Contact','/emergency-contact/'],['Technician','/concept-dashboards/02-technician/'],['Machine Operator','/concept-dashboards/07-operator/'],['HOD - WORKSHOP','/concept-dashboards/11-workshop-manager/'],['Job Cards','/concept-dashboards/11-workshop-manager/job-cards.html'],['Store & Inventory','/concept-dashboards/06-storekeeper/'],['Procurement','/concept-dashboards/03-procurement/'],['Finance','/concept-dashboards/09-finance-accounts/']].map(([l,h])=>entry(l,h,'Interact Roles'));
+   return [...own,...roleRows,entry('System Settings','/settings-manager/','System'),entry('System Analysis','/reports-manager/?module=reports&section=analysis','System'),entry('My Profile','/my-profile/','Account')];
+  }
   const rows=[...(rolePreview?[entry('← Admin Dashboard',adminHome,'Navigation')]:[]),entry('Dashboard',home)];
   if(role==='technician')rows.push(entry('My Job Cards','/technician-job-cards/'));
   for(const [label,href,page,department,modeRole] of menus[customer?'customer':'belm'][role]||[]){

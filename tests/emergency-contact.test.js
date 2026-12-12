@@ -6,7 +6,7 @@ assert(/case 'emergency-contact': dispatch\('emergency_contact.php'\)/.test(fs.r
 const page=fs.readFileSync('frontend/emergency-contact/index.html','utf8');
 assert(/BELM default contact/.test(page)&&/Our company emergency contact/.test(page),'admin page for BELM and customer');
 const side=fs.readFileSync('frontend/persistent-role-sidebar.js','utf8');
-assert((side.match(/\['Emergency Contact','\/emergency-contact\/'\]/g)||[]).length===2,'sidebar entries for BELM and customer admin');
+assert((side.match(/\['Emergency Contact','\/emergency-contact\/'\]/g)||[]).length>=2,'sidebar entries for BELM and customer admin');
 assert(/opEmergency/.test(fs.readFileSync('frontend/operator/operator.js','utf8')),'operator dashboard shows contact');
 assert(/belmEmergencyLink/.test(fs.readFileSync('frontend/concept-dashboards/07-operator/index.html','utf8')),'operator concept dashboard link');
 console.log('emergency contact tests passed');

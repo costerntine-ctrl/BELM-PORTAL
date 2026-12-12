@@ -379,3 +379,10 @@ test('V1054 Customer Registration & Management keeps the Admin menu (no role rai
   const side = f.readFileSync('frontend/persistent-role-sidebar.js', 'utf8'), reg = f.readFileSync('frontend/concept-dashboards/04-customer-registration/index.html', 'utf8');
   a.match(side, /04-customer-registration[^\n]*\?'admin':rolePaths/); a.match(reg, /\.belm-sidebar,#sidebarToggle/);
 });
+
+test('V1056 BELM admin sidebar: own work first, then Interact Roles', () => {
+  const s = require('fs').readFileSync('frontend/persistent-role-sidebar.js', 'utf8'), a = require('assert');
+  const i = s.indexOf("const own=[entry('Dashboard'"), seg = s.slice(i, i + 1600);
+  const order = ['Dashboard', 'Customer Registration & Management', 'Customers & Machines', 'Roles & Users', 'Bank Account Management', 'General Report', 'Operational Communication', "'Interact Roles'"];
+  let at = -1; for (const o of order) { const n = seg.indexOf(o, at + 1); a.ok(n > at, o); at = n; }
+});

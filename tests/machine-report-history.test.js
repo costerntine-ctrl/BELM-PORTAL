@@ -373,3 +373,9 @@ test('V1053 Pending Applications live inside Customer Registration & Management'
   a.match(reg, /id="pendingFrame"/); a.match(reg, /data-tab="pending"/); a.match(apps, /location\.replace\('\/concept-dashboards\/04-customer-registration\/\?tab=pending/);
   a.doesNotMatch(side, /Pending Applications/); a.doesNotMatch(adm, /label:"Pending Approvals"/); a.match(side, /Customer Registration & Management/);
 });
+
+test('V1054 Customer Registration & Management has no sidebar for admin', () => {
+  const f = require('fs'), a = require('assert');
+  const side = f.readFileSync('frontend/persistent-role-sidebar.js', 'utf8'), reg = f.readFileSync('frontend/concept-dashboards/04-customer-registration/index.html', 'utf8');
+  a.match(side, /04-customer-registration\(\?:\\\/\|\$\)\/\.test\(location\.pathname\)\)return/); a.match(reg, /\.belm-sidebar,#sidebarToggle/); a.match(reg, /id="regBack"/);
+});

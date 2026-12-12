@@ -18,6 +18,8 @@
  if(!accountRole)return;
  // Workspace navigation follows the selected role; authentication remains the Admin account.
  const adminWorkspace=accountRole==='admin';
+ // V1054: Customer Registration & Management is a full-width admin page - no role rail.
+ if(adminWorkspace&&/^\/concept-dashboards\/04-customer-registration(?:\/|$)/.test(location.pathname))return;
  const adminHome=customer?'/customer-admin-dashboard/':'/concept-dashboards/01-admin-home/';
  const rolePaths=customer?[
  ['admin',adminHome],['workshop','/customer-workshop-manager/'],['technician','/customer-technician-dashboard/'],['operator','/customer-operator-dashboard/'],['procurement','/customer-procurement-dashboard/'],['store','/customer-store-dashboard/'],['finance','/customer-finance/']

@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BELM Data Clean-up</title>
+<style>
+body{margin:0;background:#07101f;color:#eaf0ff;font:15px system-ui,sans-serif}main{max-width:980px;margin:0 auto;padding:22px}
+h1{margin:0 0 6px}a{color:#8fb7ff}.card{background:#0f1b2d;border:1px solid #2b4a7a;border-radius:14px;padding:16px;margin:14px 0}
+.keep{border-color:#17a34a}.del{border-color:#c2410c}table{width:100%;border-collapse:collapse}td,th{padding:7px 8px;border-bottom:1px solid #22385c;text-align:left}
+button{padding:11px 18px;border-radius:10px;border:0;font-weight:800;cursor:pointer;color:#fff;background:#c2410c}button:disabled{opacity:.5;cursor:not-allowed}
+input{padding:10px;border-radius:9px;border:1px solid #2b4a7a;background:#0a1322;color:#fff;font:inherit;margin-right:8px}
+.warn{background:#3a1a0b;border:1px solid #c2410c;border-radius:10px;padding:10px 12px}.ok{color:#4ade80}.bad{color:#ff8a8a}
+</style></head><body><main>
+<a href="/">← Back</a><h1>Data Clean-up (new start)</h1>
+<p>Keeps <b>ECL(S) ICD</b>, <b>METL CFS</b> and the BELM internal account. Every other customer is deleted with its machines, job cards, reports and all related data.</p>
+<div class="warn"><b>This cannot be undone.</b> Take a database backup in Render first. Super Admin only.</div>
+<div id="msg" class="card">Loading…</div>
+<div class="card keep"><h3>These STAY</h3><table id="keep"></table></div>
+<div class="card del"><h3>These will be DELETED (<span id="dn">0</span>)</h3><table id="del"></table></div>
+<div class="card"><p>1. I have taken a backup. 2. Type <b>FUTA</b> and the Edit PIN, then press the button.</p>
+<input id="cf" placeholder="Type FUTA" autocomplete="off"><input id="pin" type="password" placeholder="Edit PIN" autocomplete="off"><button id="go" disabled>Delete now</button><p id="res"></p></div>
+</main><script>
+const tk=()=>localStorage.getItem('belm_admin_token')||'';let n=0,ok=false;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function api(opts){const r=await fetch('/api/data-cleanup',Object.assign({headers:{'Authorization':'Bearer '+tk(),'Content-Type':'application/json'}},opts));const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Request failed');return d}
+const rows=a=>'<tr><th>Customer</th><th>Machines</th></tr>'+(a.length?a.map(c=>'<tr><td>'+esc(c.name)+'</td><td>'+c.machines+'</td></tr>').join(''):'<tr><td colspan=2>None</td></tr>');
+async function load(){try{const d=await api({});n=d.delete.length;ok=d.ok;keep.innerHTML=rows(d.keep);del.innerHTML=rows(d.delete);dn.textContent=n;
+msg.innerHTML=ok?'<span class="ok">Ready: ECL ICD and METL CFS were found. Review both lists below.</span>':'<span class="bad">Stopped: ECL ICD or METL CFS was not found exactly once ('+d.eclCount+' / '+d.metlCount+'). Fix the customer names first.</span>';upd()}catch(e){msg.innerHTML='<span class="bad">'+esc(e.message)+'</span>'}}
+function upd(){go.disabled=!(ok&&n>0&&cf.value.trim()==='FUTA'&&pin.value.trim())}
+cf.oninput=pin.oninput=upd;
+go.onclick=async()=>{go.disabled=true;res.textContent='Deleting…';try{const d=await api({method:'POST',body:JSON.stringify({editPin:pin.value,confirm:cf.value.trim(),expectedDelete:n})});res.innerHTML='<span class="ok">'+esc(d.message)+'</span>';pin.value='';cf.value='';await load()}catch(e){res.innerHTML='<span class="bad">'+esc(e.message)+'</span>';upd()}};
+load();
+</script></body></html>

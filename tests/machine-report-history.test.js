@@ -358,3 +358,9 @@ test('V1051 Job Card Process has count-only Assigned Job Card step after Active'
   const h = require('fs').readFileSync('frontend/concept-dashboards/11-workshop-manager/job-card-process.html', 'utf8'), a = require('assert');
   a.match(h, /Assigned Job Card<\/b>/); a.match(h, /assignedN=jobs\.filter/); a.match(h, /repeat\(9,minmax/);
 });
+
+test('V1052 Data Clean-up: Super Admin only, PIN + FUTA, keeps ECL ICD / METL CFS', () => {
+  const f = require('fs'), a = require('assert');
+  const b = f.readFileSync('backend/api/data_cleanup.php', 'utf8'), h = f.readFileSync('frontend/data-cleanup/index.html', 'utf8'), r = f.readFileSync('backend/index.php', 'utf8');
+  a.match(b, /!== 'super admin'/); a.match(b, /confirm'\] \?\? ''\)\) !== 'FUTA'/); a.match(b, /ECL%ICD/); a.match(b, /expectedDelete/); a.match(r, /'data-cleanup'/); a.match(h, /Type FUTA|FUTA/);
+});

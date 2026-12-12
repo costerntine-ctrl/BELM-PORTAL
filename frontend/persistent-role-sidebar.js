@@ -18,8 +18,6 @@
  if(!accountRole)return;
  // Workspace navigation follows the selected role; authentication remains the Admin account.
  const adminWorkspace=accountRole==='admin';
- // V1054: Customer Registration & Management is a full-width admin page - no role rail.
- if(adminWorkspace&&/^\/concept-dashboards\/04-customer-registration(?:\/|$)/.test(location.pathname))return;
  const adminHome=customer?'/customer-admin-dashboard/':'/concept-dashboards/01-admin-home/';
  const rolePaths=customer?[
  ['admin',adminHome],['workshop','/customer-workshop-manager/'],['technician','/customer-technician-dashboard/'],['operator','/customer-operator-dashboard/'],['procurement','/customer-procurement-dashboard/'],['store','/customer-store-dashboard/'],['finance','/customer-finance/']
@@ -32,7 +30,8 @@
  ];
  const workspaceParams=new URLSearchParams(location.search);
  const requestedRole=workspaceParams.get('roleContext');
- const routeRole=rolePaths.find(([,path])=>(location.pathname===path.slice(0,-1)||location.pathname.startsWith(path)))?.[0];
+ // V1054: for the BELM admin, Customer Registration & Management keeps the Admin menu (it is not a role of its own)
+ const routeRole=(adminWorkspace&&/^\/concept-dashboards\/04-customer-registration(?:\/|$)/.test(location.pathname))?'admin':rolePaths.find(([,path])=>(location.pathname===path.slice(0,-1)||location.pathname.startsWith(path)))?.[0];
  const role=adminWorkspace?(routeRole||(rolePaths.some(([key])=>key===requestedRole)?requestedRole:'admin')):accountRole;
  const rolePreview=adminWorkspace&&role!=='admin';
  const home=customer?{admin:'/customer-admin-dashboard/',workshop:'/customer-workshop-manager/',technician:'/customer-technician-dashboard/',operator:'/customer-operator-dashboard/',procurement:'/customer-procurement-dashboard/',store:'/customer-store-dashboard/',finance:'/customer-finance/'}[role]:{admin:'/concept-dashboards/01-admin-home/',workshop:'/concept-dashboards/11-workshop-manager/',technician:'/concept-dashboards/02-technician/',operator:'/concept-dashboards/07-operator/',procurement:'/concept-dashboards/03-procurement/',store:'/concept-dashboards/06-storekeeper/',registration:'/concept-dashboards/04-customer-registration/',finance:'/concept-dashboards/09-finance-accounts/',bank:'/bank-controller/',system:'/settings-manager/'}[role];

@@ -120,15 +120,8 @@
             <label>Phone number
               <input name="phone" data-required required autocomplete="tel">
             </label>
-            <label>Requested role
-              <select name="requestedRole" data-required required>
-                <option value="">Select requested role</option>
-                <option value="Technician">Technician</option>
-                <option value="Administrator">Administrator</option>
-                <option value="Finance / Accounts">Finance / Accounts</option>
-                <option value="Operations">Operations</option>
-                <option value="Other">Other</option>
-              </select>
+            <label>Your role (if you know it)
+              <select name="requestedRole" data-required required id="requestedRole"><option value="">Loading roles…</option></select>
             </label>
             <label class="wide">Work responsibility or reason
               <textarea name="reason" rows="3" placeholder="Explain the work access you need"></textarea>

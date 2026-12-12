@@ -179,6 +179,9 @@ if ($method === 'POST' && !$id) {
         $fullName = clean_required($body, 'fullName', 'Full name');
         $phone = clean_required($body, 'phone', 'Phone number', 50);
         $requestedRole = clean_required($body, 'requestedRole', 'Requested role', 100);
+        $roleCheck = db()->prepare("SELECT 1 FROM roles WHERE name = ? AND deleted_at IS NULL AND name NOT IN ('Super Admin','Customer')");
+        $roleCheck->execute([$requestedRole]);
+        if (!$roleCheck->fetch()) json_error('Choose your role from the list.', 422);
         $reason = trim((string)($body['reason'] ?? ''));
         db()->prepare(
             'INSERT INTO user_applications
@@ -250,6 +253,12 @@ if ($method === 'POST' && !$id) {
         'applicationType' => $applicationType,
         'message' => 'Registration request received. No dashboard access is available until an administrator assigns and approves the correct role.',
     ], 201);
+}
+
+// V1059: public list of the roles a staff member may ask for (the real BELM roles; Super Admin is never requestable).
+if ($method === 'GET' && $action === 'staff-roles') {
+    $rows = db()->query("SELECT name FROM roles WHERE deleted_at IS NULL AND name NOT IN ('Super Admin','Customer') ORDER BY name")->fetchAll();
+    json_out(['roles' => array_values(array_map(static fn($r) => $r['name'], $rows))]);
 }
 
 // Every operation below is admin-only.

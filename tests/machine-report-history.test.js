@@ -402,10 +402,12 @@ test('V1058 customer admin Add/Edit Machine form has Machine Photo (add + change
   a.match(f.readFileSync('frontend/runtime-loader-v647.js', 'utf8'), /portal-tools\.js\?v=1058-machine-photo/);
 });
 
-test('V1059 staff registration: staff pick a real role, admin accepts, extra roles via Roles & Users', () => {
+test('V1060 requests separated: /apply is companies only, staff use the company invite link', () => {
   const f = require('fs'), a = require('assert');
-  const api = f.readFileSync('backend/api/applications.php', 'utf8'), js = f.readFileSync('frontend/apply/app.js', 'utf8'), html = f.readFileSync('frontend/apply/index.html', 'utf8');
-  a.match(api, /action === 'staff-roles'/); a.match(api, /Choose your role from the list/); a.match(js, /action=staff-roles/); a.match(html, /id="requestedRole"/);
-  a.match(f.readFileSync('frontend/admin-applications/admin.js', 'utf8'), /role\.name === application\.requestedRole \? "selected"/);
-  a.match(f.readFileSync('frontend/roles-manager/manager.js', 'utf8'), /roleIds: selectedUserRoleIds\(\)/);
+  const api = f.readFileSync('backend/api/applications.php', 'utf8'), html = f.readFileSync('frontend/apply/index.html', 'utf8');
+  a.match(api, /Staff requests are sent through your company invite link/); a.doesNotMatch(html, /id="requestedRole"|id="userFields"/);
+  const inv = f.readFileSync('backend/api/staff_invite.php', 'utf8'), cp = f.readFileSync('backend/api/customer_portal.php', 'utf8');
+  a.match(inv, /customer_staff_requests/); a.match(inv, /honeypot/); a.match(cp, /sub === 'staff-requests'/); a.match(cp, /require_customer_owner_or_admin\(\$customer\);\n    \$status/);
+  a.match(f.readFileSync('backend/index.php', 'utf8'), /case 'staff-invite'/);
+  a.match(f.readFileSync('frontend/customer-users/users.js', 'utf8'), /loadStaffInvite/); a.match(f.readFileSync('frontend/apply/staff/staff.js', 'utf8'), /api\/staff-invite/);
 });

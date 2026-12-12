@@ -63,6 +63,7 @@ switch($resource){
     case 'auth': dispatch('auth.php',['action'=>$segments[1]??'']);
     case 'activity-log': dispatch('activity_log.php');
     case 'backup': dispatch('backup.php');
+    case 'staff-invite': dispatch('staff_invite.php');
     case 'applications': dispatch('applications.php',['id'=>$segments[1]??null,'action'=>$segments[2]??'']);
     case 'customer-overview': dispatch('customer_overview.php',['id'=>$segments[1]??($_GET['id']??null)]);
     case 'contracts': dispatch('contracts.php',['id'=>$segments[1]??($_GET['id']??null),'action'=>$segments[2]??($_GET['action']??'')]);

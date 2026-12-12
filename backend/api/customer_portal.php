@@ -19,7 +19,7 @@ if ($sub === 'job-cards') $sub = 'service-requests';
 // V_SYNC_AUDIT: Coordinator department settings are backend permissions, not UI decoration.
 // Removing a department hides its tools while preserving all existing data/history for later re-enable.
 $departmentRouteMap = [
-    'administration' => ['users','technicians','privacy','company-logo','saved-emails','activity-logs'],
+    'administration' => ['users','staff-invite','staff-requests','technicians','privacy','company-logo','saved-emails','activity-logs'],
     'technical' => ['service-options','tool-issues','service-requests','belm-support'],
     'operator' => ['machine-operators','operator-reports','fuel-usage'],
     'procurement' => ['procurement-belm-supply','procurement-requests','procurement-summary','procurement-suppliers','machine-expenses'],
@@ -6103,6 +6103,43 @@ if ($sub === 'users' && $sub2 === 'limit' && $method === 'GET') {
 // reset subordinate company users from Manage Users.
 if ($sub === 'change-password' && $method === 'PUT') {
     json_error('Use Forgot Password on the login page. A 6-digit OTP will be sent to your account email.', 410);
+}
+
+// V1060: the company's private staff-invite link and the staff requests that arrive through it.
+if ($sub === 'staff-invite' && $method === 'GET') {
+    require_customer_owner_or_admin($customer);
+    $stmt = db()->prepare('SELECT staff_invite_token FROM customers WHERE id = ?');
+    $stmt->execute([$customer['id']]);
+    $tok = (string)$stmt->fetchColumn();
+    if ($tok === '') {
+        $tok = bin2hex(random_bytes(16));
+        db()->prepare('UPDATE customers SET staff_invite_token = ? WHERE id = ?')->execute([$tok, $customer['id']]);
+    }
+    json_out(['token' => $tok]);
+}
+if ($sub === 'staff-invite' && $sub2 === 'reset' && $method === 'PUT') {
+    require_customer_owner_or_admin($customer);
+    $tok = bin2hex(random_bytes(16));
+    db()->prepare('UPDATE customers SET staff_invite_token = ? WHERE id = ?')->execute([$tok, $customer['id']]);
+    log_customer_activity($customer, 'Created a new staff invite link (the old link no longer works).');
+    json_out(['token' => $tok]);
+}
+if ($sub === 'staff-requests' && !$sub2 && $method === 'GET') {
+    require_customer_owner_or_admin($customer);
+    $stmt = db()->prepare("SELECT id, full_name AS \"fullName\", email, phone, requested_role AS \"requestedRole\", status, submitted_at AS \"submittedAt\"
+                           FROM customer_staff_requests WHERE customer_id = ? AND status = 'PENDING' ORDER BY submitted_at DESC LIMIT 200");
+    $stmt->execute([$customer['id']]);
+    json_out(['requests' => $stmt->fetchAll()]);
+}
+if ($sub === 'staff-requests' && $sub2 && $method === 'PUT') {
+    require_customer_owner_or_admin($customer);
+    $status = strtoupper(trim((string)(body()['status'] ?? '')));
+    if (!in_array($status, ['APPROVED', 'CANCELLED'], true)) json_error('Invalid status.', 422);
+    $stmt = db()->prepare("UPDATE customer_staff_requests SET status = ?, reviewed_at = NOW() WHERE id = ? AND customer_id = ? AND status = 'PENDING'");
+    $stmt->execute([$status, $sub2, $customer['id']]);
+    if ($stmt->rowCount() < 1) json_error('Request not found or already handled.', 404);
+    log_customer_activity($customer, ($status === 'APPROVED' ? 'Approved' : 'Cancelled') . ' a staff request.');
+    json_out(['ok' => true, 'status' => $status]);
 }
 
 if ($sub === 'users' && $method === 'POST') {

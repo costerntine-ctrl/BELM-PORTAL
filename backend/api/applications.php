@@ -162,7 +162,10 @@ if ($method === 'POST' && !$id) {
     }
 
     $applicationType = strtoupper(trim((string)($body['applicationType'] ?? 'CUSTOMER')));
-    if (!in_array($applicationType, ['CUSTOMER', 'SYSTEM_USER'], true)) {
+    // V1060: this public request is for companies only. Staff use their company's invite link;
+    // BELM employees are added by the Super Admin in Roles & Users.
+    if ($applicationType === 'SYSTEM_USER') json_error('Staff requests are sent through your company invite link. BELM employees are added by the administrator.', 403);
+    if (!in_array($applicationType, ['CUSTOMER'], true)) {
         json_error('Select Customer or Staff / Technician registration.');
     }
     $email = strtolower(clean_required($body, 'email', 'Email'));

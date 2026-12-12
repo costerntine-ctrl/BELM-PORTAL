@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staff Registration — BELM Portal</title>
+<link rel="stylesheet" href="/apply/app.css">
+<link rel="stylesheet" href="/theme-global.css?v=917-unified">
+<script defer src="/theme-manager.js?v=917-unified"></script>
+</head><body>
+<header class="topbar"><a class="brand" href="/"><span class="mark">B</span><span><b>BELM GENERAL TECH</b><small>Staff Registration</small></span></a></header>
+<main class="page">
+<section class="intro"><p class="eyebrow">STAFF REGISTRATION</p><h1 id="title">Staff registration</h1>
+<p id="lead">Fill in your own details. Your company Admin will review the request and give you your login details.</p></section>
+<form id="staffForm" class="card" novalidate style="display:none">
+<div class="field"><label for="fullName">Full name</label><input id="fullName" maxlength="255" required autocomplete="name"></div>
+<div class="field"><label for="email">Email</label><input id="email" type="email" maxlength="255" required autocomplete="email"></div>
+<div class="field"><label for="phone">Phone number</label><input id="phone" maxlength="50" required autocomplete="tel"></div>
+<div class="field"><label for="requestedRole">Your role</label><select id="requestedRole" required></select></div>
+<input type="text" id="website" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+<div id="msg" class="alert hidden" role="status"></div>
+<button class="primary" id="send" type="submit">Send request</button>
+</form>
+<div id="done" class="alert hidden"></div>
+<div id="bad" class="alert error hidden"></div>
+</main>
+<script src="/apply/staff/staff.js?v=1060-staff-invite"></script>
+</body></html>

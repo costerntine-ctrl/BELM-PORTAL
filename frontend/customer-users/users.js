@@ -396,6 +396,7 @@
     document.getElementById("statusWrap").classList.add("hidden");
     document.getElementById("formError").className = "alert error hidden";
     document.querySelectorAll("#role option[data-legacy='1']").forEach((option) => option.remove());
+    delete form.dataset.staffRequestId;
     document.getElementById("role").value = "workshop_manager";
     applyRolePreset("workshop_manager");
     toggleFieldsForRole();
@@ -544,6 +545,11 @@ Customer Dashboard access follows Role Manager permissions.`);
       });
       dialog.close();
       await loadUsers();
+      if (!id && form.dataset.staffRequestId) {
+        try { await api(`/staff-requests/${encodeURIComponent(form.dataset.staffRequestId)}`, { method: "PUT", body: JSON.stringify({ status: "APPROVED" }) }); } catch (_) {}
+        delete form.dataset.staffRequestId;
+        loadStaffInvite();
+      }
       showAlert(
         id
           ? "User account updated. The user can recover their password on the login page using Forgot Password + email OTP."
@@ -679,7 +685,54 @@ Customer Dashboard access follows Role Manager permissions.`);
       showAlert("Could not copy automatically. Temporary password is selected.", true);
     }
   });
+
+  // V1060: staff invite link + staff requests waiting for this company's Admin.
+  const STAFF_ROLE_LABELS = { workshop_manager: "Workshop Manager", store_keeper: "Store Keeper", accounts: "Accountant", procurement: "Procurement", operator: "Machine Operator", technician: "Technician" };
+  function staffLink(tok) { return `${location.origin}/apply/staff/?c=${tok}`; }
+  async function loadStaffInvite() {
+    const section = document.getElementById("staffInviteSection");
+    if (!section) return;
+    try {
+      const t = await api("/staff-invite");
+      document.getElementById("staffInviteUrl").textContent = staffLink(t.token);
+      const r = await api("/staff-requests");
+      const box = document.getElementById("staffRequests");
+      box.innerHTML = (r.requests || []).length ? r.requests.map((q) => `<div class="user-card"><div><b>${escapeHtml(q.fullName)}</b><small>${escapeHtml(STAFF_ROLE_LABELS[q.requestedRole] || q.requestedRole)} · ${escapeHtml(q.email)} · ${escapeHtml(q.phone)}</small></div><div class="actions"><button class="primary" type="button" data-staff-ok="${escapeHtml(q.id)}">Approve &amp; create login</button><button class="secondary" type="button" data-staff-no="${escapeHtml(q.id)}">Cancel</button></div></div>`).join("") : '<p class="muted">No staff requests waiting.</p>';
+      box._reqs = r.requests || [];
+    } catch (e) { section.classList.add("hidden"); }
+  }
+  document.getElementById("copyStaffLink")?.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(document.getElementById("staffInviteUrl").textContent); showAlert("Staff registration link copied. Share it with your people.", false); }
+    catch (_) { showAlert("Could not copy automatically — select the link and copy it.", true); }
+  });
+  document.getElementById("resetStaffLink")?.addEventListener("click", async () => {
+    if (!confirm("Create a new staff link? The old link will stop working.")) return;
+    try { const t = await api("/staff-invite/reset", { method: "PUT", body: "{}" }); document.getElementById("staffInviteUrl").textContent = staffLink(t.token); showAlert("New staff link created.", false); }
+    catch (e) { showAlert(e.message, true); }
+  });
+  document.getElementById("staffRequests")?.addEventListener("click", async (ev) => {
+    const ok = ev.target.closest("[data-staff-ok]"), no = ev.target.closest("[data-staff-no]");
+    const box = document.getElementById("staffRequests");
+    try {
+      if (no) {
+        await api(`/staff-requests/${encodeURIComponent(no.dataset.staffNo)}`, { method: "PUT", body: JSON.stringify({ status: "CANCELLED" }) });
+        await loadStaffInvite();
+      } else if (ok) {
+        const q = (box._reqs || []).find((x) => x.id === ok.dataset.staffOk);
+        if (!q) return;
+        // Approving opens the normal Add user form, pre-filled, so the Admin sets password, access and extra roles there.
+        openCreate();
+        document.getElementById("name").value = q.fullName;
+        document.getElementById("email").value = q.email;
+        document.getElementById("phone").value = q.phone;
+        const roleSel = document.getElementById("role");
+        if ([...roleSel.options].some((o) => o.value === q.requestedRole && !o.disabled)) { roleSel.value = q.requestedRole; applyRolePreset(q.requestedRole); toggleFieldsForRole(); }
+        form.dataset.staffRequestId = q.id;
+      }
+    } catch (e) { showAlert(e.message, true); }
+  });
   form.addEventListener("submit", saveUser);
+  loadStaffInvite();
   document.getElementById("rosterMachineSelect").addEventListener("change", (event) => {
     const machineId = event.target.value;
     document.getElementById("rosterAddRow").classList.toggle("hidden", !machineId);

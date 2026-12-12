@@ -59,6 +59,12 @@
     <button class="secondary" id="copyLinkButton" type="button">Copy link</button>
   </section>
 
+  <section class="panel" id="staffInviteSection">
+    <div class="panel-head"><div><h2>Staff registration link &amp; requests</h2><p>Share this link with your people. They fill in their own details; you approve them here and then create their login.</p></div></div>
+    <div class="portal-access-bar"><code id="staffInviteUrl">Loading link…</code><button class="secondary" id="copyStaffLink" type="button">Copy link</button><button class="secondary" id="resetStaffLink" type="button">New link</button></div>
+    <div id="staffRequests" class="user-list"></div>
+  </section>
+
   <section id="rolesSection">
     <div class="roles-heading"><div><h2>Roles &amp; permissions</h2><small>Customer operational roles and current members.</small></div></div>
     <div id="roleCards" class="role-grid"></div>
@@ -97,7 +103,7 @@
 
 <dialog id="passwordResetDialog" class="password-reset-dialog"><div class="dialog-card"><div class="dialog-head"><div><p class="eyebrow">LOGIN GENERATED</p><h2>Password reset complete</h2></div><button class="icon-button" id="closePasswordResetDialog" type="button">×</button></div><div class="reset-credentials"><p><strong id="resetAccountName">Portal user</strong> now has a new temporary password.</p><label>Temporary password<input id="resetTemporaryPassword" type="text" readonly></label><label>Recovery code<input id="resetRecoveryCode" type="text" readonly></label><label>Login URL<input id="resetLoginUrl" type="text" readonly></label><small>The temporary password and recovery code are shown here only after this reset.</small></div><div class="dialog-actions reset-dialog-actions"><button class="ghost" id="donePasswordResetDialog" type="button">Done</button><button class="secondary" id="copyResetCredentials" type="button">Copy Credentials</button></div></div></dialog>
 
-<script src="/customer-users/users.js?v=84-employee-operator"></script>
+<script src="/customer-users/users.js?v=1060-staff-invite"></script>
 <script src="/customer-users/settings-cleanup.js?v=788-customer-access-mirror"></script>
 <script src="/customer-users/roles-users-belm-v788.js?v=84-employee-operator"></script>
 </body>

@@ -29,10 +29,10 @@
     <section class="intro">
       <p class="eyebrow">REQUEST REGISTRATION</p>
       <h1>Request access to the BELM Portal</h1>
-      <p>Complete the correct form below. You cannot enter a dashboard until a BELM administrator reviews your request, assigns your role and approves it.</p>
+      <p>This form is for <b>companies</b> that want to use the BELM Portal. Staff of a registered company do not use this page: they use the invite link their company Admin shares with them.</p>
       <ol class="steps">
-        <li><b>1</b><span>Submit your customer or staff details.</span></li>
-        <li><b>2</b><span>BELM Operations Portal reviews and assigns access.</span></li>
+        <li><b>1</b><span>Submit your company details and logo.</span></li>
+        <li><b>2</b><span>The BELM administrator reviews and approves your company.</span></li>
         <li><b>3</b><span>Approval generates your private login link, temporary password and recovery code.</span></li>
         <li><b>4</b><span>Use that link for future Login or Forgot Password.</span></li>
       </ol>
@@ -40,21 +40,12 @@
 
     <section class="form-card" id="applicationCard">
       <form id="applicationForm">
-        <div class="section-title">
-          <span>1</span>
-          <div><b>Choose registration type</b><small>Admin assigns final access after review</small></div>
-        </div>
-        <label class="wide">I am registering as
-          <select id="applicationType" name="applicationType" required>
-            <option value="CUSTOMER">Customer / Company</option>
-            <option value="SYSTEM_USER">Staff / Technician</option>
-          </select>
-        </label>
+        <input type="hidden" id="applicationType" name="applicationType" value="CUSTOMER">
 
         <section id="customerFields" class="application-fields">
           <div class="section-title">
-            <span>2</span>
-            <div><b>Customer and company details</b><small>These details will create the customer account after approval</small></div>
+            <span>1</span>
+            <div><b>Company details</b><small>These details will create the customer account after approval</small></div>
           </div>
           <div class="form-grid">
             <label>Company name
@@ -83,7 +74,7 @@
           </div>
 
           <div class="section-title">
-            <span>3</span>
+            <span>2</span>
             <div><b>How will you use the Portal?</b><small>BELM Operations Portal can change this later if needed</small></div>
           </div>
           <div class="registration-mode-choice" role="radiogroup" aria-label="How will you use the Portal?">
@@ -105,29 +96,7 @@
 
         </section>
 
-        <section id="userFields" class="application-fields hidden">
-          <div class="section-title">
-            <span>2</span>
-            <div><b>Staff or Technician details</b><small>Admin will assign the exact role and permitted dashboard</small></div>
-          </div>
-          <div class="form-grid">
-            <label>Full name
-              <input name="fullName" data-required required autocomplete="name">
-            </label>
-            <label>Email address
-              <input name="email" type="email" data-required required autocomplete="email">
-            </label>
-            <label>Phone number
-              <input name="phone" data-required required autocomplete="tel">
-            </label>
-            <label>Your role (if you know it)
-              <select name="requestedRole" data-required required id="requestedRole"><option value="">Loading roles…</option></select>
-            </label>
-            <label class="wide">Work responsibility or reason
-              <textarea name="reason" rows="3" placeholder="Explain the work access you need"></textarea>
-            </label>
-          </div>
-        </section>
+        
 
         <label class="bot-field" aria-hidden="true">Website
           <input name="website" tabindex="-1" autocomplete="off">

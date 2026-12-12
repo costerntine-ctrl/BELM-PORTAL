@@ -1,7 +1,6 @@
 const form = document.getElementById("applicationForm");
 const applicationType = document.getElementById("applicationType");
 const customerFields = document.getElementById("customerFields");
-const userFields = document.getElementById("userFields");
 const errorBox = document.getElementById("formError");
 const submitButton = document.getElementById("submitButton");
 
@@ -16,7 +15,6 @@ function setSectionEnabled(section, enabled) {
 function updateRegistrationType() {
   const isCustomer = applicationType.value === "CUSTOMER";
   setSectionEnabled(customerFields, isCustomer);
-  setSectionEnabled(userFields, !isCustomer);
 }
 
 applicationType.addEventListener("change", updateRegistrationType);
@@ -98,18 +96,3 @@ form.addEventListener("submit", async event => {
     submitButton.textContent = "Submit registration request";
   }
 });
-
-// V1059: staff choose their real role; the administrator only accepts (and can add more roles in Roles & Users).
-(async function loadStaffRoles() {
-  const select = document.getElementById("requestedRole");
-  if (!select) return;
-  const label = name => name === "Workshop Manager" ? "HOD - WORKSHOP" : name;
-  try {
-    const response = await fetch("/api/applications?action=staff-roles");
-    const result = await response.json();
-    if (!response.ok || !Array.isArray(result.roles) || !result.roles.length) throw new Error("none");
-    select.innerHTML = '<option value="">Select your role</option>' + result.roles.map(name => `<option value="${name.replace(/"/g, "&quot;")}">${label(name)}</option>`).join("");
-  } catch (_) {
-    select.innerHTML = '<option value="">Roles could not be loaded - refresh the page</option>';
-  }
-})();

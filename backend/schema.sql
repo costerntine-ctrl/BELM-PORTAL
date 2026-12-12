@@ -1959,3 +1959,19 @@ END $$;
 -- V960: Machine hour meter recorded when the Operator receives the machine and after finishing work.
 ALTER TABLE machine_operator_shifts ADD COLUMN IF NOT EXISTS start_hours NUMERIC(12,1) NULL;
 ALTER TABLE machine_operator_shifts ADD COLUMN IF NOT EXISTS end_hours NUMERIC(12,1) NULL;
+
+-- V1060: each customer has a private invite link; its staff send their own registration request to the customer Admin.
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS staff_invite_token VARCHAR(48) NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_customers_staff_invite_token ON customers(staff_invite_token) WHERE staff_invite_token IS NOT NULL;
+CREATE TABLE IF NOT EXISTS customer_staff_requests (
+  id VARCHAR(36) PRIMARY KEY,
+  customer_id VARCHAR(36) NOT NULL REFERENCES customers(id),
+  full_name VARCHAR(255) NOT NULL,
+  email VARCHAR(255) NOT NULL,
+  phone VARCHAR(50) NOT NULL,
+  requested_role VARCHAR(30) NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+  submitted_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  reviewed_at TIMESTAMPTZ NULL
+);
+CREATE INDEX IF NOT EXISTS idx_customer_staff_requests_customer ON customer_staff_requests(customer_id, status, submitted_at DESC);

@@ -79,7 +79,7 @@
       eyebrow: "REGISTRATION & SALES",
       title: "Registration & Sales Analysis",
       description: "Customer growth, pending approvals, machine coverage and invoiced sales.",
-      href: "/admin-applications/",
+      href: "/concept-dashboards/04-customer-registration/?tab=pending",
       action: "Open Registrations →",
       secondary: "/billing-manager/",
       secondaryLabel: "Open sales documents →",
@@ -148,7 +148,7 @@
       menu: [
         { code: "CU", label: "Customer Overview", note: "Customers, machines and service controls", href: "/customers-manager/", tone: "blue" },
         { code: "CO", label: "Company Overview", note: "Live business position", href: "/overview-manager/", tone: "blue" },
-        { code: "AP", label: "Approvals", note: "Customer and access requests", href: "/admin-applications/", tone: "yellow" },
+        { code: "AP", label: "Approvals", note: "Customer and access requests", href: "/concept-dashboards/04-customer-registration/?tab=pending", tone: "yellow" },
         { code: "UR", label: "Users & Roles", note: "People, permissions and access", href: "/roles-manager/", tone: "green" },
         { code: "GR", label: "General Reports", note: "Company reports and comparisons", href: "/reports-manager/", tone: "cyan" },
         { code: "AN", label: "General Analysis", note: "Super Admin performance analysis", analysis: true, tone: "purple" },
@@ -211,7 +211,7 @@
       menuTitle: "REGISTRATION & SALES",
       module: "registration",
       menu: [
-        { code: "AP", label: "Customer Applications", note: "New registrations and approvals", href: "/admin-applications/", tone: "yellow" },
+        { code: "AP", label: "Customer Applications", note: "New registrations and approvals", href: "/concept-dashboards/04-customer-registration/?tab=pending", tone: "yellow" },
         { code: "CM", label: "Customer Records", note: "Companies, contacts and machines", href: "/customers-manager/", tone: "blue" },
         { code: "SR", label: "Service Requests", note: "Customer work enquiries", href: "/service-request-manager/", tone: "green" },
         { code: "QT", label: "Quotations & Proformas", note: "Commercial offers to customers", href: "/billing-manager/?tab=proformas", tone: "purple" },
@@ -475,7 +475,7 @@
     ]);
     setPrimary("ROLE PERFORMANCE", "Responsibilities by role", roleCards(data.roles || []), `${n((data.roles || []).length)} ROLES`);
     setAttention([
-      { code: "RG", label: "Registration approvals", note: "Waiting for an Administration decision", value: n(totals.pendingApplications), tone: totals.pendingApplications ? "warning" : "", href: "/admin-applications/" },
+      { code: "RG", label: "Registration approvals", note: "Waiting for an Administration decision", value: n(totals.pendingApplications), tone: totals.pendingApplications ? "warning" : "", href: "/concept-dashboards/04-customer-registration/?tab=pending" },
       { code: "JC", label: "Open Job Cards", note: "Workshop work not yet completed", value: n(totals.openRequests), tone: totals.openRequests ? "warning" : "", href: "/belm-workshop/#job-cards" },
       { code: "TK", label: "Pending tasks", note: "Assigned work awaiting completion", value: n(totals.pendingTasks), tone: totals.pendingTasks ? "warning" : "", href: "/roles-manager/" },
       { code: "SP", label: "Low stock parts", note: `${n(inventory.outOfStockParts)} out of stock`, value: n(inventory.lowStockParts), tone: inventory.outOfStockParts ? "danger" : inventory.lowStockParts ? "warning" : "", href: "/spare-parts-manager/" },
@@ -566,12 +566,12 @@
       { label: "Sales invoiced", value: m(finance.sales), note: data.period?.label || "Selected period", tone: "cyan" },
     ]);
     setPrimary("CUSTOMER GROWTH", "Registration and sales workspaces", workspaceCards([
-      { title: "Registration approvals", note: "Approve customer and BELM staff requests.", href: "/admin-applications/" },
+      { title: "Registration approvals", note: "Approve customer and BELM staff requests.", href: "/concept-dashboards/04-customer-registration/?tab=pending" },
       { title: "Customer overview", note: "Open companies, machines and connection status.", href: "/customers-manager/" },
       { title: "Billing & sales", note: "Prepare Proforma, invoice and receipt records.", href: "/billing-manager/" },
     ]), "LIVE TOTALS");
     setAttention([
-      { code: "RG", label: "Applications waiting", note: "Approval is required before first login", value: n(totals.pendingApplications), tone: totals.pendingApplications ? "warning" : "", href: "/admin-applications/" },
+      { code: "RG", label: "Applications waiting", note: "Approval is required before first login", value: n(totals.pendingApplications), tone: totals.pendingApplications ? "warning" : "", href: "/concept-dashboards/04-customer-registration/?tab=pending" },
       { code: "AR", label: "Accounts receivable", note: "Outstanding invoiced balance", value: m(finance.outstanding), tone: finance.outstanding ? "warning" : "", href: "/billing-manager/" },
       { code: "CM", label: "Customer machines", note: "Registered machine coverage", value: n(totals.machines), href: "/customers-manager/" },
     ]);
@@ -686,7 +686,7 @@
       { title: "Activity Log", note: "Review recent system and user actions.", href: "/admin/activity-log" },
     ]), "SYSTEM CONTROL");
     setAttention([
-      { code: "AP", label: "Pending applications", note: "Customer access awaiting approval", value: n(totals.pendingApplications), tone: totals.pendingApplications ? "warning" : "", href: "/admin-applications/" },
+      { code: "AP", label: "Pending applications", note: "Customer access awaiting approval", value: n(totals.pendingApplications), tone: totals.pendingApplications ? "warning" : "", href: "/concept-dashboards/04-customer-registration/?tab=pending" },
       { code: "US", label: "Active BELM users", note: "Enabled system accounts", value: n(totals.activeEmployees), href: "/roles-manager/" },
       { code: "ST", label: "Portal settings", note: "Service-provider and system configuration", value: "›", href: "/settings-manager/" },
     ]);

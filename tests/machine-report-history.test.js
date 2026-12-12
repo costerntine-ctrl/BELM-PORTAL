@@ -364,3 +364,12 @@ test('V1052 Data Clean-up: Super Admin only, PIN + FUTA, keeps ECL ICD / METL CF
   const b = f.readFileSync('backend/api/data_cleanup.php', 'utf8'), h = f.readFileSync('frontend/data-cleanup/index.html', 'utf8'), r = f.readFileSync('backend/index.php', 'utf8');
   a.match(b, /!== 'super admin'/); a.match(b, /confirm'\] \?\? ''\)\) !== 'FUTA'/); a.match(b, /ECL%ICD/); a.match(b, /expectedDelete/); a.match(r, /'data-cleanup'/); a.match(h, /Type FUTA|FUTA/);
 });
+
+test('V1053 Pending Applications live inside Customer Registration & Management', () => {
+  const f = require('fs'), a = require('assert');
+  const reg = f.readFileSync('frontend/concept-dashboards/04-customer-registration/index.html', 'utf8');
+  const apps = f.readFileSync('frontend/admin-applications/index.html', 'utf8');
+  const side = f.readFileSync('frontend/persistent-role-sidebar.js', 'utf8'), adm = f.readFileSync('frontend/admin-sidebar.js', 'utf8');
+  a.match(reg, /id="pendingFrame"/); a.match(reg, /data-tab="pending"/); a.match(apps, /location\.replace\('\/concept-dashboards\/04-customer-registration\/\?tab=pending/);
+  a.doesNotMatch(side, /Pending Applications/); a.doesNotMatch(adm, /label:"Pending Approvals"/); a.match(side, /Customer Registration & Management/);
+});

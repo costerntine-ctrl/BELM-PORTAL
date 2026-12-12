@@ -43,10 +43,6 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="9" r="2.6"/><path d="M2.5 20c0-3.3 2.5-5.6 5.5-5.6s5.5 2.3 5.5 5.6M14.5 20c0-2.4-1-4.3-2.6-5.3.7-.5 1.6-.7 2.6-.7 2.7 0 5 2.1 5 4.9"/></svg>
         All Customers
       </a>
-      <a href="pending-approvals.php" class="belm-nav__item">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
-        Pending Approvals
-      </a>
       <a href="portal-access.php" class="belm-nav__item">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="14" r="4"/><path d="M11 11l8-8M16 3l3 3M13 8l2 2"/></svg>
         Portal Access
@@ -137,6 +133,14 @@
         <div class="belm-hero__kicker">POWERING<br/>A STRONGER<br/>TOMORROW</div>
       </section>
 
+      <!-- V1053 tabs: Customers | Pending Applications -->
+      <div class="belm-tabs" id="regTabs" role="tablist">
+        <button type="button" class="belm-tab is-on" data-tab="customers" role="tab">Register &amp; Customers</button>
+        <button type="button" class="belm-tab" data-tab="pending" role="tab">Pending Applications</button>
+      </div>
+      <section class="belm-panel" id="pendingTab" hidden style="padding:0;overflow:hidden">
+        <iframe id="pendingFrame" title="Pending Applications" data-src="/admin-applications/?embed=1" style="width:100%;height:calc(100vh - 150px);min-height:620px;border:0;background:transparent"></iframe>
+      </section>
       <!-- Stat cards -->
       <section class="belm-stats">
         <div class="belm-stat-card">
@@ -340,5 +344,19 @@
 
 <script src="assets/js/belm-customer-registration.js?v=1037-logo-reg"></script>
 <script src="/dashboard-live-v710.js?v=712-workshop-manager-role"></script>
+<style>.belm-tabs{display:flex;gap:8px;margin:14px 0}.belm-tab{padding:10px 18px;border-radius:11px;border:1px solid #2b4a7a;background:transparent;color:inherit;font-weight:800;cursor:pointer}.belm-tab.is-on{background:#f5c518;border-color:#f5c518;color:#0a1322}</style>
+<script>
+(function(){
+  var tabs=document.getElementById('regTabs'),pend=document.getElementById('pendingTab'),fr=document.getElementById('pendingFrame');if(!tabs)return;
+  var others=[].slice.call(tabs.parentNode.children).filter(function(e){return e!==tabs&&e!==pend&&!e.classList.contains('belm-hero')&&e.tagName!=='SCRIPT'&&e.tagName!=='STYLE'});
+  function show(t){var p=t==='pending';pend.hidden=!p;others.forEach(function(e){e.style.display=p?'none':''});
+    [].forEach.call(tabs.children,function(b){b.classList.toggle('is-on',b.dataset.tab===t)});
+    if(p&&!fr.src)fr.src=fr.dataset.src;
+    try{var u=new URL(location.href);if(p)u.searchParams.set('tab','pending');else u.searchParams.delete('tab');history.replaceState(null,'',u)}catch(e){}}
+  tabs.addEventListener('click',function(e){var b=e.target.closest('[data-tab]');if(b)show(b.dataset.tab)});
+  document.addEventListener('click',function(e){var a=e.target.closest('[data-open-tab]');if(a){e.preventDefault();show(a.dataset.openTab)}});
+  show(new URLSearchParams(location.search).get('tab')==='pending'?'pending':'customers');
+})();
+</script>
 </body>
 </html>

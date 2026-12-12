@@ -27,7 +27,7 @@
   };
   const NAV_ITEMS = [
     { label: "Home", icon: "home", href: "/home-dashboard/" },
-    { label: "Customer Registration", icon: "personPlus", href: "/admin-applications/" },
+    { label: "Customer Registration", icon: "personPlus", href: "/concept-dashboards/04-customer-registration/?tab=pending" },
     { label: "Customers", icon: "users", href: "/customers-manager/" },
     { label: "Machines", icon: "truck", href: "/customers-manager/" },
     { label: "Roles & Users", icon: "shield", href: "/roles-manager/" },
@@ -131,7 +131,7 @@
 
   function renderAttention(totals) {
     const items = [
-      { label: "Registration approvals", note: "Waiting for a decision", value: totals.pendingApplications || 0, href: "/admin-applications/" },
+      { label: "Registration approvals", note: "Waiting for a decision", value: totals.pendingApplications || 0, href: "/concept-dashboards/04-customer-registration/?tab=pending" },
       { label: "Open Job Cards", note: "Workshop work not yet completed", value: totals.openRequests || 0, href: "/breakdown-workflow/?actor=admin&view=job-cards" },
       { label: "Low stock parts", note: "At or below reorder point", value: totals.lowStockParts || 0, href: "/spare-parts-manager/" },
     ];

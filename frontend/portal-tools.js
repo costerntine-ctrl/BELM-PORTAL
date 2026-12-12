@@ -983,7 +983,7 @@
 
     const link = document.createElement("a");
     link.id = buttonId;
-    link.href = "/admin-applications/";
+    link.href = "/concept-dashboards/04-customer-registration/?tab=pending";
     link.textContent = "Access Applications";
     Object.assign(link.style, {
       position: "fixed",

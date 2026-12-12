@@ -154,7 +154,6 @@
         { label:"Registration Dashboard", short:"DB", href:"/concept-dashboards/04-customer-registration/" },
         { label:"Register Customer", short:"RC", href:"/concept-dashboards/04-customer-registration/" },
         { label:"All Customers", short:"AC", href:"/customers-manager/?module=registration", paths:["/customers-manager/"], noView:true },
-        { label:"Pending Approvals", short:"PA", href:"/admin-applications/?module=registration", paths:["/admin-applications/"] },
         { label:"Portal Access", short:"PO", href:"/customers-manager/?module=registration", paths:["/customers-manager/"] },
         { label:"Customer Users", short:"CU", href:"/roles-manager/?module=registration", paths:["/roles-manager/"] },
         { label:"Customers & Services", short:"CS", href:"/contracts-workshops/?module=registration", paths:["/contracts-workshops/"] },
@@ -171,7 +170,6 @@
         {label:"Customers & Machines",short:"CM",href:"/customers-manager/?module=customer-overview",paths:["/customers-manager/"]},
         {label:"Service / Job Cards",short:"JC",href:"/breakdown-workflow/?actor=admin&module=customer-overview",paths:["/breakdown-workflow/"]},
         {label:"Customer Reports",short:"RP",href:"/reports-manager/?module=customer-overview",paths:["/reports-manager/"]},
-        {label:"Registration",short:"RG",href:"/admin-applications/?module=customer-overview",paths:["/admin-applications/"]},
         {label:"Refresh Customers",short:"RF",targetId:"refreshCustomersButton",href:"/customers-manager/?module=customer-overview",refresh:true},
       ]
     },

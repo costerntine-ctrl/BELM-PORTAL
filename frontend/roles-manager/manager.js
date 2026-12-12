@@ -106,7 +106,9 @@
   }
 
   function renderCustomerOptions(selected = "") {
-    return `<option value="">Select customer…</option>${customers.map((customer) =>
+    // V1063: only customers where BELM is the Service Provider (plus the one already assigned).
+    const eligible = customers.filter((customer) => customer.id === selected || (Number(customer.is_active ?? 1) !== 0 && !customer.isMachineryAdmin));
+    return `<option value="">Select customer (BELM is Service Provider)…</option>${eligible.map((customer) =>
       `<option value="${escapeHtml(customer.id)}" ${customer.id === selected ? "selected" : ""}>${escapeHtml(customer.name)}</option>`
     ).join("")}`;
   }
@@ -114,7 +116,7 @@
   function updateMetrics() {
     document.getElementById("roleCount").textContent = roles.length.toLocaleString();
     document.getElementById("userCount").textContent = users.length.toLocaleString();
-    document.getElementById("technicianCount").textContent = users.filter((user) => user.role?.name === "Technician").length.toLocaleString();
+    document.getElementById("technicianCount").textContent = users.filter((user) => (user.roleNames || [user.role?.name]).includes("Technician")).length.toLocaleString();
     document.getElementById("activeCount").textContent = users.filter((user) => Number(user.isActive) === 1).length.toLocaleString();
   }
 
@@ -176,7 +178,7 @@
           <td><div class="user-cell"><span class="user-avatar" aria-hidden="true">${escapeHtml(String(user.name || "?").trim().charAt(0).toUpperCase())}</span><strong>${escapeHtml(user.name)}</strong>${isSelf ? ' <span class="badge">You</span>' : ""}</div></td>
           <td><div>${escapeHtml(user.email)}</div><div class="muted">${escapeHtml(user.phone || "—")}</div></td>
           <td><span class="role-pills">${roleLabel.split(", ").map((r) => `<span class="role-pill">${escapeHtml(r)}</span>`).join("")}</span></td>
-          <td>${escapeHtml(user.assignedCustomer?.name || (user.role?.name === "Technician" ? "Not assigned" : "All customers"))}</td>
+          <td>${escapeHtml(user.assignedCustomer?.name || ((user.roleNames || [user.role?.name]).includes("Technician") ? "Not assigned" : "BELM staff"))}</td>
           <td><span class="badge ${Number(user.isActive) === 1 ? "" : "off"}">${Number(user.isActive) === 1 ? "Active" : "Inactive"}</span></td>
           <td><div class="row-actions">
             <button data-edit-user="${escapeHtml(user.id)}">Edit login / role</button>

@@ -7,13 +7,21 @@ $method = $_SERVER['REQUEST_METHOD'];
 $action = $_GET['action'] ?? '';
 $id = $_GET['id'] ?? null;
 
-function assigned_customer_for_role(string $roleId, ?string $assignedCustomerId, ?string $currentAssignedCustomerId = null): ?string {
-    $stmt = db()->prepare('SELECT name FROM roles WHERE id = ? AND deleted_at IS NULL');
-    $stmt->execute([$roleId]);
-    $roleName = $stmt->fetchColumn();
-    if (!$roleName) json_error('Selected role was not found.', 404);
-
-    if ($roleName !== 'Technician') return null;
+/**
+ * V1063: users added in Roles & Users are BELM staff. Only a Technician (alone or together with other
+ * roles) may be assigned to a customer, and only to a customer for which BELM is the Service Provider.
+ * $roleIds is every role of the user, so a Technician who also holds another role keeps the assignment.
+ */
+function assigned_customer_for_role(array $roleIds, ?string $assignedCustomerId, ?string $currentAssignedCustomerId = null): ?string {
+    $isTechnician = false;
+    foreach ($roleIds as $roleId) {
+        $stmt = db()->prepare('SELECT name FROM roles WHERE id = ? AND deleted_at IS NULL');
+        $stmt->execute([$roleId]);
+        $roleName = $stmt->fetchColumn();
+        if (!$roleName) json_error('Selected role was not found.', 404);
+        if ($roleName === 'Technician') $isTechnician = true;
+    }
+    if (!$isTechnician) return null;
     if (!$assignedCustomerId) {
         json_error('Select the customer this Technician will serve.', 422);
     }
@@ -28,10 +36,12 @@ function assigned_customer_for_role(string $roleId, ?string $assignedCustomerId,
     if (!$customerRow || !$customerRow['is_active']) {
         json_error('The selected customer is not active or does not exist.', 422);
     }
-    // Self-Service means the customer normally manages their own Technician
-    // accounts. It must NOT hard-block BELM from assigning a Technician when
-    // the customer has explicitly asked BELM for technical support. The
-    // support/request workflow controls when BELM should get involved.
+    // is_machinery_admin = 1 means the customer runs maintenance itself (Independent).
+    // A BELM Technician can only serve customers where BELM is the Service Provider.
+    // Keeping an assignment that already exists is allowed so other edits are never blocked.
+    if (!empty($customerRow['is_machinery_admin']) && $assignedCustomerId !== $currentAssignedCustomerId) {
+        json_error('This customer is Independent (it manages its own system). A BELM Technician can only be assigned to customers where BELM is the Service Provider.', 422);
+    }
     return $assignedCustomerId;
 }
 
@@ -269,7 +279,7 @@ if ($method === 'POST' && !$action) {
 
     $newId = uuid();
     $assignedCustomerId = assigned_customer_for_role(
-        $roleId,
+        $roleIds,
         $b['assignedCustomerId'] ?? null
     );
     $recoveryCode = account_recovery_code();
@@ -331,7 +341,7 @@ if ($method === 'PUT' && !$action) {
 
     $currentAssignedCustomerId = $existingUser['assigned_customer_id'] ?: null;
     $assignedCustomerId = assigned_customer_for_role(
-        $roleId,
+        $roleIds,
         $b['assignedCustomerId'] ?? null,
         $currentAssignedCustomerId
     );

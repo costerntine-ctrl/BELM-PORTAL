@@ -421,3 +421,10 @@ test('V1061 one company link: /app/<company> branded, installable, auto-sent on 
   a.match(f.readFileSync('backend/api/app_manifest.php', 'utf8'), /'start_url' => '\/app\/'/);
   a.match(f.readFileSync('frontend/customer-app.js', 'utf8'), /api\/app-manifest\?slug=/);
 });
+
+test('V1063 Roles & Users: Technician (also with other roles) only for customers where BELM is provider', () => {
+  const f = require('fs'), a = require('assert');
+  const api = f.readFileSync('backend/api/users.php', 'utf8'), js = f.readFileSync('frontend/roles-manager/manager.js', 'utf8');
+  a.match(api, /assigned_customer_for_role\(array \$roleIds/); a.match(api, /assigned_customer_for_role\(\s*\$roleIds,/); a.match(api, /A BELM Technician can only be assigned to customers where BELM is the Service Provider/);
+  a.match(js, /!customer\.isMachineryAdmin/); a.match(js, /"BELM staff"/);
+});

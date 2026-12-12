@@ -7,18 +7,39 @@
   let roles = [];
   let customers = [];
 
-  const pageOptions = [
-    ["customers", "Customers"],
-    ["overview", "All Overview"],
-    ["roles", "Roles & system users"],
-    ["job-cards", "Job Cards"],
-    ["spare-parts", "Spare parts"],
-    ["billing", "Billing"],
-    ["reports", "Reports & comparisons"],
-    ["settings", "System settings"],
-    ["checklist-templates", "Checklist templates"],
-    ["suppliers", "Suppliers"],
-    ["activity-log", "Activity log"],
+  // V1064: grouped, explained pages. Keys are unchanged (backend + menus use them).
+  const pageGroups = [
+    ["Work", [
+      ["customers", "Customers & machines", "Customer records, machines and their cards."],
+      ["job-cards", "Job Cards", "Job cards, workshop schedule, service & maintenance."],
+      ["spare-parts", "Spare parts (Store)", "Inventory, stock in/out, tools register, spare requests."],
+      ["suppliers", "Suppliers & Procurement", "Supplier list, purchase records, proforma, purchase orders, delivery tracking."],
+    ]],
+    ["Money", [
+      ["billing", "Billing & Finance", "Proforma, invoices, payments, receipts, expenses."],
+      ["bank-manager", "Bank management", "Bank withdrawals and bank audit."],
+    ]],
+    ["Reports", [
+      ["reports", "My Reports & comparisons", "Opens My Reports (only this role's own reports) and the reports & comparisons pages."],
+      ["overview", "All Overview", "Company-wide overview across all departments."],
+      ["activity-log", "Activity log", "Who did what in the system."],
+    ]],
+    ["Administration", [
+      ["roles", "Roles & system users", "Add users, change roles. Keep for admin only."],
+      ["settings", "System settings", "System and notification settings. Keep for admin only."],
+      ["checklist-templates", "Checklist templates", "Edit the inspection checklist templates (not the operator's daily check)."],
+    ]],
+  ];
+  const pageOptions = pageGroups.flatMap(([, items]) => items.map(([key, label]) => [key, label]));
+  const sensitivePages = ["roles", "settings", "billing", "bank-manager", "overview", "activity-log", "reports", "suppliers"];
+  const rolePresets = [
+    ["HOD - Workshop", ["customers", "job-cards", "spare-parts", "reports", "checklist-templates"]],
+    ["Technician", ["customers", "job-cards", "spare-parts", "checklist-templates"]],
+    ["Store Keeper", ["spare-parts"]],
+    ["Procurement", ["job-cards", "suppliers", "spare-parts"]],
+    ["Finance", ["billing", "reports"]],
+    ["Registration", ["customers"]],
+    ["Machine Operator", []],
   ];
 
   // Dark/light mode is handled centrally by admin-sidebar.js (per-admin
@@ -325,9 +346,29 @@
   }
 
   function renderAllowedPages(selected = []) {
-    document.getElementById("allowedPages").innerHTML = pageOptions.map(([key, label]) =>
-      `<label class="check-option"><input type="checkbox" value="${escapeHtml(key)}" ${(selected.includes(key) || (key === "job-cards" && selected.includes("service-requests"))) ? "checked" : ""}> ${escapeHtml(label)}</label>`
+    const has = (key) => selected.includes(key) || (key === "job-cards" && selected.includes("service-requests"));
+    const presets = `<div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center"><small>Quick setup:</small>${rolePresets.map(([label], index) =>
+      `<button type="button" class="ghost" data-role-preset="${index}" style="padding:4px 10px;font-size:12px;min-height:0">${escapeHtml(label)}</button>`).join("")}</div>`;
+    const groups = pageGroups.map(([title, items]) =>
+      `<div style="grid-column:1/-1;margin-top:8px"><b>${escapeHtml(title)}</b></div>` + items.map(([key, label, hint]) =>
+        `<label class="check-option" title="${escapeHtml(hint)}"><input type="checkbox" value="${escapeHtml(key)}" ${has(key) ? "checked" : ""}> <span>${escapeHtml(label)}<small style="display:block;opacity:.7;font-weight:400">${escapeHtml(hint)}</small></span></label>`).join("")
     ).join("");
+    document.getElementById("allowedPages").innerHTML = presets + groups + '<p id="roleAccessWarning" class="alert error hidden" style="grid-column:1/-1"></p>';
+    updateRoleWarning();
+  }
+
+  function updateRoleWarning() {
+    const box = document.getElementById("roleAccessWarning");
+    if (!box) return;
+    const name = document.getElementById("roleName").value.toLowerCase();
+    const checked = [...document.querySelectorAll("#allowedPages input:checked")].map((input) => input.value);
+    const risky = checked.filter((key) => sensitivePages.includes(key));
+    const operatorLike = /operator|driver/.test(name);
+    const lines = [];
+    if (operatorLike && risky.length) lines.push("A Machine Operator normally needs no admin pages: his work is in the Operator dashboard (daily checklist, fuel, reports, machine). Remove: " + risky.map((key) => pageOptions.find(([k]) => k === key)?.[1] || key).join(", ") + ".");
+    if (checked.some((key) => ["roles", "settings"].includes(key)) && !/admin|coordinator|system/.test(name)) lines.push("Roles & system users / System settings let this role change other users and system settings.");
+    box.textContent = lines.join(" ");
+    box.classList.toggle("hidden", lines.length === 0);
   }
 
   function openRole(role = null) {
@@ -412,6 +453,15 @@
   }
 
   document.getElementById("addUserButton").addEventListener("click", () => openUser());
+  document.getElementById("allowedPages").addEventListener("click", (event) => {
+    const preset = event.target.closest("[data-role-preset]");
+    if (!preset) return;
+    const keys = rolePresets[Number(preset.dataset.rolePreset)][1];
+    document.querySelectorAll("#allowedPages input[type=checkbox]").forEach((input) => { input.checked = keys.includes(input.value); });
+    updateRoleWarning();
+  });
+  document.getElementById("allowedPages").addEventListener("change", updateRoleWarning);
+  document.getElementById("roleName").addEventListener("input", updateRoleWarning);
   document.getElementById("addRoleButton").addEventListener("click", () => openRole());
   document.getElementById("refreshButton").addEventListener("click", load);
   document.getElementById("searchInput").addEventListener("input", renderUsers);

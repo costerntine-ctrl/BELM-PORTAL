@@ -428,3 +428,10 @@ test('V1063 Roles & Users: Technician (also with other roles) only for customers
   a.match(api, /assigned_customer_for_role\(array \$roleIds/); a.match(api, /assigned_customer_for_role\(\s*\$roleIds,/); a.match(api, /A BELM Technician can only be assigned to customers where BELM is the Service Provider/);
   a.match(js, /!customer\.isMachineryAdmin/); a.match(js, /"BELM staff"/);
 });
+
+test('V1064 role editor: grouped/explained pages, presets, operator warning, job-cards alias, bank-manager grantable', () => {
+  const f = require('fs'), a = require('assert');
+  const js = f.readFileSync('frontend/roles-manager/manager.js', 'utf8'), sb = f.readFileSync('frontend/persistent-role-sidebar.js', 'utf8');
+  a.match(js, /const pageGroups = \[/); a.match(js, /data-role-preset/); a.match(js, /A Machine Operator normally needs no admin pages/); a.match(js, /"bank-manager"/);
+  a.match(sb, /'job-cards','service-requests'/); a.match(f.readFileSync('backend/api/users.php', 'utf8'), /'bank-manager',\n    \];/);
+});

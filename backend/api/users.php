@@ -64,7 +64,7 @@ function role_payload(array $body, ?string $excludeRoleId = null): array {
     $allowedPageKeys = [
         'customers', 'overview', 'roles', 'job-cards', 'service-requests', 'spare-parts',
         'billing', 'reports', 'settings', 'checklist-templates', 'suppliers',
-        'activity-log',
+        'activity-log', 'bank-manager',
     ];
     $requestedPages = is_array($body['allowedPages'] ?? null) ? $body['allowedPages'] : [];
     $allowedPages = array_values(array_unique(array_filter(

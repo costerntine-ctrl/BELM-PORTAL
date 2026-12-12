@@ -2,7 +2,7 @@
 (function(){
   if(!['belm_admin_token','belm_tech_token','belm_customer_token','belm_operator_token'].some(k=>localStorage.getItem(k)))return;
   if(document.body?.dataset.belmHome==='welcome'||/^\/portal-v2(?:\/index\.html|\/)?$/.test(location.pathname)||window.top!==window.self||document.querySelector('script[src^="/persistent-role-sidebar.js"]'))return;
-  const script=document.createElement('script');script.src='/persistent-role-sidebar.js?v=1029-spare-merge';document.head.appendChild(script);
+  const script=document.createElement('script');script.src='/persistent-role-sidebar.js?v=1064-role-pages';document.head.appendChild(script);
 })();
 // V1029d: one portal palette (Operator look) on every page.
 try{if(!document.getElementById('belmOperatorPalette')){const l=document.createElement('link');l.id='belmOperatorPalette';l.rel='stylesheet';l.href='/belm-operator-palette.css?v=1029d';document.head.appendChild(l)}}catch(_){}

@@ -65,7 +65,8 @@
  const settingsModule=!customer&&(role==='system'||/^\/(settings-manager|checklist-manager)(?:\/|$)/.test(location.pathname)||location.pathname.startsWith('/coordinator/notifications')||new URLSearchParams(location.search).get('module')==='settings');
  const report=role==='admin'?'/reports-manager/?module=reports':'/role-reports/';
  function entry(label,href,group='Workspace'){return {label,href,group};}
- const grantedPages=Array.isArray(user.allowedPages)?user.allowedPages:null;
+ // V1064: the role editor saves 'job-cards'; menus use 'service-requests'. They are the same permission.
+ const grantedPages=Array.isArray(user.allowedPages)?(user.allowedPages.some(p=>p==='job-cards'||p==='service-requests')?[...new Set([...user.allowedPages,'job-cards','service-requests'])]:user.allowedPages):null;
  let departmentStates=null,modeState=null;
  const employeeFeature={ 'Daily Checklist':'check-up','Fuel Consumption':'fuel-usage','Operator Reports':'operator-reports'};
  function rowsForRole(){

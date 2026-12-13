@@ -449,3 +449,11 @@ test('V1066 customer actions open over Customer Registration (stay there after d
   const m = f.readFileSync('backend/scripts/migrate.php', 'utf8');
   a.match(m, /deletePin0000Applied/); a.match(m, /json_encode\('0000'\)/);
 });
+
+test('V1067 System Settings: fits beside persistent sidebar, live status/alerts, re-reads after save and when idle', () => {
+  const f = require('fs'), a = require('assert');
+  const css = f.readFileSync('frontend/settings-manager/system-settings-dashboard.css', 'utf8'), js = f.readFileSync('frontend/settings-manager/app.js', 'utf8'), html = f.readFileSync('frontend/settings-manager/index.html', 'utf8');
+  a.match(css, /body\.management-page\.belm-persistent-ready\.belm-sidebar-ready \{\s*padding-left: var\(--belm-rail-width, 248px\) !important/);
+  a.match(js, /\/api\/readiness/); a.match(js, /maintenance-alerts/); a.match(js, /belm_settings_updated/); a.match(js, /await load\(\);/);
+  a.doesNotMatch(html, /settings-notification-badge">5</); a.doesNotMatch(html, /All services running/);
+});

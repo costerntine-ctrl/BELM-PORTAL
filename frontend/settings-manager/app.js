@@ -46,6 +46,9 @@
         body: JSON.stringify({ value }),
       })
     ));
+    // V1067: re-read from the server so the page shows exactly what is stored, and tell other tabs.
+    try { localStorage.setItem("belm_settings_updated", String(Date.now())); } catch (_) {}
+    await load();
   }
 
   async function load() {
@@ -570,4 +573,55 @@
       button.textContent = originalText;
     }
   });
+
+  // V1067: live system status, live alert count, and settings that stay in sync with the server.
+  async function refreshStatus() {
+    const box = document.querySelector(".settings-status");
+    if (!box) return;
+    const title = box.querySelector("strong"), sub = box.querySelector("small"), icon = box.querySelector(".settings-status-icon");
+    try {
+      const response = await fetch("/api/readiness", { cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      const ok = response.ok && data.ok !== false;
+      title.textContent = ok ? "System Online" : "Needs attention";
+      sub.textContent = ok ? `Database connected · checked ${new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : (data.message || "Database or schema check failed");
+      if (icon) icon.textContent = ok ? "✓" : "!";
+      box.style.opacity = ok ? "" : "0.9";
+      box.dataset.state = ok ? "ok" : "bad";
+    } catch (_) {
+      title.textContent = "Offline";
+      sub.textContent = "Cannot reach the server";
+      if (icon) icon.textContent = "!";
+      box.dataset.state = "bad";
+    }
+  }
+  async function refreshAlertBadge() {
+    const badge = document.querySelector(".settings-notification-badge");
+    if (!badge) return;
+    try {
+      const data = await api("/maintenance-alerts");
+      const list = Array.isArray(data) ? data : (data.alerts || data.items || data.rows || []);
+      const count = Array.isArray(list) ? list.length : Number(data.count || 0);
+      badge.textContent = count > 99 ? "99+" : String(count);
+      badge.hidden = count === 0;
+    } catch (_) { badge.hidden = true; }
+  }
+  document.querySelector('.settings-icon-button[aria-label="Notifications"]')?.addEventListener("click", () => {
+    const panel = document.querySelector("#belmMaintenanceAlerts summary");
+    if (panel) panel.click(); else window.location.href = "/coordinator/notifications/?module=settings";
+  });
+  function settingsFormBusy() {
+    const el = document.activeElement;
+    return !!(el && el.closest && el.closest(".settings-detail-body") && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+  }
+  function refreshWhenIdle() {
+    if (document.hidden || settingsFormBusy()) return;
+    load();
+  }
+  refreshStatus();
+  refreshAlertBadge();
+  setInterval(() => { if (!document.hidden) { refreshStatus(); refreshAlertBadge(); } }, 45000);
+  setInterval(refreshWhenIdle, 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { refreshStatus(); refreshAlertBadge(); refreshWhenIdle(); } });
+  window.addEventListener("storage", (event) => { if (event.key === "belm_settings_updated") refreshWhenIdle(); });
 })();

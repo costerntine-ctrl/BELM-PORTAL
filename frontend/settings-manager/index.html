@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="/management-analytics.css?v=917-unified">
   <link rel="stylesheet" href="/admin-sidebar.css?v=710-supplied-dashboards-live">
   <link rel="stylesheet" href="/theme-global.css?v=917-unified">
-  <link rel="stylesheet" href="/settings-manager/system-settings-dashboard.css?v=718-settings-structure">
+  <link rel="stylesheet" href="/settings-manager/system-settings-dashboard.css?v=1067-sidebar-fit">
   <script src="/theme-manager.js?v=917-unified"></script>
   <link rel="stylesheet" href="/password-visibility.css?v=917-unified">
   <script defer src="/password-visibility.js?v=917-unified"></script>
@@ -27,7 +27,7 @@
     <div class="settings-portal-title"><strong>BELM OPERATIONS PORTAL</strong><span>System Settings</span></div>
     <div class="settings-header-actions">
       <button class="settings-icon-button" type="button" aria-label="Notifications">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg><span class="settings-notification-badge">5</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg><span class="settings-notification-badge" hidden>0</span>
       </button>
       <button class="settings-icon-button" id="headerThemeToggle" type="button" aria-label="Toggle theme">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>
@@ -48,7 +48,7 @@
         <div><h1>System Settings</h1><p>Configure and manage your BELM Operations Portal</p></div>
       </div>
       <div class="settings-clock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><div><strong id="settingsDate">—</strong><small id="settingsTime">—</small></div></div>
-      <div class="settings-status"><span class="settings-status-icon">✓</span><div><strong>System Online</strong><small>All services running</small></div></div>
+      <div class="settings-status"><span class="settings-status-icon">✓</span><div><strong>System Online</strong><small>Checking…</small></div></div>
     </section>
 
     <div id="pageAlert" class="alert hidden"></div>
@@ -137,6 +137,6 @@
   </script>
   <script src="/admin-access.js?v=20261203-back-session"></script>
   <script src="/admin-sidebar.js?v=950-dn-sidebar"></script>
-  <script src="/settings-manager/app.js?v=706-wm-clean"></script>
+  <script src="/settings-manager/app.js?v=1067-live-settings"></script>
 </body>
 </html>

@@ -492,3 +492,21 @@ body.management-page .belm-sidebar-scrim {
     padding-left: 14px !important;
   }
 }
+
+/* V1067: the persistent role sidebar (body.belm-persistent-ready) must keep its space on this page.
+   The rule above that zeroes the old admin sidebar padding had higher specificity and made the page
+   slide under the sidebar (titles and cards cut off on the left). */
+body.management-page.belm-persistent-ready,
+body.management-page.belm-persistent-ready.belm-sidebar-ready {
+  padding-left: var(--belm-rail-width, 248px) !important;
+  box-sizing: border-box;
+}
+body.management-page.belm-persistent-ready.belm-sidebar-ready .settings-topbar,
+body.management-page.belm-persistent-ready.belm-sidebar-ready > header.settings-topbar {
+  padding-left: 24px !important;
+}
+@media (max-width: 767px) {
+  body.management-page.belm-persistent-ready,
+  body.management-page.belm-persistent-ready.belm-sidebar-ready { padding-left: 0 !important; }
+}
+.settings-notification-badge[hidden] { display: none !important; }

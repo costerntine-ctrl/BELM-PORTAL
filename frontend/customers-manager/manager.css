@@ -1985,3 +1985,19 @@ html.belm-embedded body,html.belm-embedded .shell{
 .fleet-customer-logo-actions button{border:1px solid rgba(255,255,255,.36);border-radius:8px;background:rgba(3,18,33,.88);color:#fff;padding:7px 10px;font:800 12px Inter,Arial,sans-serif;min-height:36px;cursor:pointer}
 .fleet-customer-name{margin:0;font-size:22px;letter-spacing:.02em;text-transform:uppercase}
 .fleet-customer-location{margin:4px 0 0;font-weight:800;letter-spacing:.05em;text-transform:uppercase;opacity:.8}
+
+/* V1069 - standard card size: customer cards and machine cards keep the same size whether there are
+   2 or 20 of them (they never stretch to fill the row); extra space stays empty on the right. */
+#customerGrid.customer-grid.fleet-machine-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 340px)) !important;
+  justify-content: start !important;
+  gap: 18px !important;
+}
+#customerGrid .fleet-customer-card { width: 100%; box-sizing: border-box; }
+#machineListDialog .machine-list {
+  grid-template-columns: repeat(auto-fill, minmax(min(640px, 100%), 720px)) !important;
+  justify-content: start !important;
+  justify-items: stretch !important;
+}
+#machineListDialog .machine-card.machine-card-v417 { width: 100% !important; max-width: 720px !important; }

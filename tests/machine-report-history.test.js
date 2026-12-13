@@ -462,3 +462,10 @@ test('V1068 customer window opens to the right of the persistent sidebar', () =>
   const js = require('fs').readFileSync('frontend/concept-dashboards/04-customer-registration/assets/js/belm-customer-registration.js', 'utf8');
   require('assert').match(js, /left:' \+ rail \+ 'px/); require('assert').match(js, /--belm-rail-width/);
 });
+
+test('V1069 customer and machine cards keep a standard size (auto-fill + fixed max track)', () => {
+  const f = require('fs'), a = require('assert');
+  a.match(f.readFileSync('frontend/belm-unified-cards.css', 'utf8'), /auto-fill,minmax\(min\(100%,320px\),360px\)/);
+  a.match(f.readFileSync('frontend/customers-manager/fleet-maintenance.css', 'utf8'), /auto-fill, minmax\(min\(100%, 290px\), 340px\)/);
+  a.match(f.readFileSync('frontend/customers-manager/manager.css', 'utf8'), /#customerGrid\.customer-grid\.fleet-machine-grid/);
+});

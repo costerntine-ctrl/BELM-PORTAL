@@ -18,8 +18,8 @@ html[data-theme="light"] .fleet-customer-card{background:#fff;color:#14243a;bord
 .fleet-customer-card .fleet-maintenance-link:hover{background:#1264c6}
 .fleet-customer-card .fleet-change-customer{min-height:44px;border:1px solid #315c80;border-radius:12px;background:transparent;color:inherit;font:800 12px Inter,Arial,sans-serif;cursor:pointer}
 .belm-unified-actions{display:none}
-.belm-unified-machine-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;align-items:stretch}
-.cwm-card-grid:has(.fleet-customer-card){display:grid!important;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
+.belm-unified-machine-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),360px));justify-content:start;gap:16px;align-items:stretch}
+.cwm-card-grid:has(.fleet-customer-card){display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),340px));justify-content:start;gap:18px}
 .cwm-card-grid .fleet-customer-card{width:100%;box-sizing:border-box}
 .myc-quick-actions-below{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px}
 

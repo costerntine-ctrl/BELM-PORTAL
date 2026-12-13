@@ -11,7 +11,7 @@ if ($action === 'verify-pin' && $method === 'POST') {
     $b = body();
     $provided = trim((string)($b['pin'] ?? ''));
     $currentPin = belm_read_stored_pin('adminDeletePin', '');
-    if ($currentPin === '') json_error('Delete PIN is not configured. Super Admin must set it in System Settings.', 409);
+    if ($currentPin === '') $currentPin = '0000'; // V1065 default Delete PIN
     assert_not_rate_limited('delete-pin-verify', (string)$pinUser['id'], 8, 15);
     $ok = hash_equals($currentPin, $provided);
     if (!$ok) record_failed_attempt('delete-pin-verify', (string)$pinUser['id']);

@@ -435,3 +435,9 @@ test('V1064 role editor: grouped/explained pages, presets, operator warning, job
   a.match(js, /const pageGroups = \[/); a.match(js, /data-role-preset/); a.match(js, /A Machine Operator normally needs no admin pages/); a.match(js, /"bank-manager"/);
   a.match(sb, /'job-cards','service-requests'/); a.match(f.readFileSync('backend/api/users.php', 'utf8'), /'bank-manager',\n    \];/);
 });
+
+test('V1065 Delete PIN defaults to 0000 until Super Admin sets one', () => {
+  const f = require('fs'), a = require('assert');
+  a.match(f.readFileSync('backend/config/helpers.php', 'utf8'), /\$currentPin = '0000'/);
+  a.match(f.readFileSync('backend/api/settings.php', 'utf8'), /\$currentPin = '0000'/);
+});

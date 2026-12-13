@@ -952,8 +952,9 @@ function require_delete_confirmation(array $user, array $body): string {
 
     assert_not_rate_limited('delete-pin', $user['id'], 8, 15);
 
+    // V1065: until Super Admin sets a Delete PIN in System Settings, the default is 0000.
     $currentPin = belm_read_stored_pin('adminDeletePin', '');
-    if ($currentPin === '') json_error('Delete PIN is not configured. Super Admin must set it in System Settings.', 409);
+    if ($currentPin === '') $currentPin = '0000';
     if (!hash_equals($currentPin, $pin)) {
         record_failed_attempt('delete-pin', $user['id']);
         json_error('Incorrect delete PIN.', 403);

@@ -1,6 +1,6 @@
 // BELM portal service worker — V730 canonical shared Home Dashboard.
 // API and login stay network-only. Cache only the common Home shell.
-const CACHE='belm-portal-v1067-live-settings';
+const CACHE='belm-portal-v1068-overlay-fit';
 const SHELL=[
   '/belm-watermark.jpg',
   '/portal-v2/index.html?v=730-shared-home',

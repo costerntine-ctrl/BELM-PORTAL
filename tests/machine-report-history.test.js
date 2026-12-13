@@ -457,3 +457,8 @@ test('V1067 System Settings: fits beside persistent sidebar, live status/alerts,
   a.match(js, /\/api\/readiness/); a.match(js, /maintenance-alerts/); a.match(js, /belm_settings_updated/); a.match(js, /await load\(\);/);
   a.doesNotMatch(html, /settings-notification-badge">5</); a.doesNotMatch(html, /All services running/);
 });
+
+test('V1068 customer window opens to the right of the persistent sidebar', () => {
+  const js = require('fs').readFileSync('frontend/concept-dashboards/04-customer-registration/assets/js/belm-customer-registration.js', 'utf8');
+  require('assert').match(js, /left:' \+ rail \+ 'px/); require('assert').match(js, /--belm-rail-width/);
+});

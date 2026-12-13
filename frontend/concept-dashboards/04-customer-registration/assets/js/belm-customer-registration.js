@@ -255,7 +255,12 @@ document.addEventListener('DOMContentLoaded', function () {
     var url = href + (href.indexOf('?') >= 0 ? '&' : '?') + 'embed=1';
     var o = document.createElement('div');
     o.id = 'belmCustomerOverlay';
-    o.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(5,12,24,.78);display:flex;align-items:stretch;justify-content:center;padding:18px';
+    // The persistent sidebar sits above everything: start the window to its right so nothing hides under it.
+    var rail = 0;
+    if (document.body.classList.contains('belm-persistent-ready') && window.innerWidth > 767) {
+      rail = parseInt(getComputedStyle(document.body).getPropertyValue('--belm-rail-width'), 10) || 248;
+    }
+    o.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:' + rail + 'px;z-index:99999;background:rgba(5,12,24,.78);display:flex;align-items:stretch;justify-content:center;padding:18px';
     o.innerHTML = '<div style="position:relative;flex:1;max-width:1400px;background:#0b1728;border-radius:14px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.6)">' +
       '<button type="button" id="belmCustomerOverlayClose" style="position:absolute;top:10px;right:12px;z-index:2;border:0;border-radius:10px;padding:8px 14px;font-weight:800;cursor:pointer;background:#f5b301;color:#102542">Close &#10005;</button>' +
       '<iframe title="Customer" style="width:100%;height:100%;border:0" src="' + url.replace(/"/g, '&quot;') + '"></iframe></div>';

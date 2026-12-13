@@ -223,6 +223,20 @@ try {
         }
     }
 
+    // V1066: owner asked for Delete PIN 0000. Applied ONCE (marker row); later changes in System Settings are kept.
+    if (belm_table_exists($pdo, 'system_settings')) {
+        $marker = $pdo->prepare('SELECT 1 FROM system_settings WHERE "key" = ?');
+        $marker->execute(['deletePin0000Applied']);
+        if (!$marker->fetchColumn()) {
+            $upsert = $pdo->prepare(
+                'INSERT INTO system_settings(id,"key","value",updated_at) VALUES(?,?,?::jsonb,NOW())
+                 ON CONFLICT ("key") DO UPDATE SET "value" = EXCLUDED."value", updated_at = NOW()'
+            );
+            $upsert->execute([belm_uuid(), 'adminDeletePin', json_encode('0000')]);
+            $upsert->execute([belm_uuid(), 'deletePin0000Applied', json_encode('1')]);
+        }
+    }
+
     // Verify migration itself did not delete any pre-existing ID and did not
     // reduce protected table counts. Any violation aborts/rolls back the deploy.
     $postCounts = [];

@@ -238,5 +238,33 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
+  // V1066: View / Edit / Reset / Manage (incl. Delete) open over this page, so after a delete the admin
+  // stays in Customer Registration & Management and the list refreshes, instead of landing in Customers & Machines.
+  function closeCustomerOverlay() {
+    var o = document.getElementById('belmCustomerOverlay');
+    if (o) o.remove();
+    document.body.style.overflow = '';
+    loadDashboard();
+  }
+  document.addEventListener('click', function (event) {
+    var a = event.target.closest && event.target.closest('.belm-action-group a[href^="/customers-manager/"]');
+    if (!a || event.ctrlKey || event.metaKey || event.shiftKey || event.button) return;
+    event.preventDefault();
+    var old = document.getElementById('belmCustomerOverlay'); if (old) old.remove();
+    var href = a.getAttribute('href');
+    var url = href + (href.indexOf('?') >= 0 ? '&' : '?') + 'embed=1';
+    var o = document.createElement('div');
+    o.id = 'belmCustomerOverlay';
+    o.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(5,12,24,.78);display:flex;align-items:stretch;justify-content:center;padding:18px';
+    o.innerHTML = '<div style="position:relative;flex:1;max-width:1400px;background:#0b1728;border-radius:14px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.6)">' +
+      '<button type="button" id="belmCustomerOverlayClose" style="position:absolute;top:10px;right:12px;z-index:2;border:0;border-radius:10px;padding:8px 14px;font-weight:800;cursor:pointer;background:#f5b301;color:#102542">Close &#10005;</button>' +
+      '<iframe title="Customer" style="width:100%;height:100%;border:0" src="' + url.replace(/"/g, '&quot;') + '"></iframe></div>';
+    document.body.appendChild(o);
+    document.body.style.overflow = 'hidden';
+    document.getElementById('belmCustomerOverlayClose').addEventListener('click', closeCustomerOverlay);
+    o.addEventListener('click', function (e) { if (e.target === o) closeCustomerOverlay(); });
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.getElementById('belmCustomerOverlay')) closeCustomerOverlay(); });
+
   loadDashboard();
 });

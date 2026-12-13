@@ -140,7 +140,7 @@ if ($method === 'GET' && $action === 'management-mail-directory') {
 }
 
 if ($method === 'GET') {
-    $rows = db()->query("SELECT * FROM system_settings WHERE \"key\" NOT IN ('adminEditPin','adminDeletePin')")->fetchAll();
+    $rows = db()->query("SELECT * FROM system_settings WHERE \"key\" NOT IN ('adminEditPin','adminDeletePin','deletePin0000Applied')")->fetchAll();
     $out = [];
     foreach ($rows as $r) $out[$r['key']] = json_decode($r['value'], true);
     json_out($out);

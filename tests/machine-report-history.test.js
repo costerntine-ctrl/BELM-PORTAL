@@ -441,3 +441,11 @@ test('V1065 Delete PIN defaults to 0000 until Super Admin sets one', () => {
   a.match(f.readFileSync('backend/config/helpers.php', 'utf8'), /\$currentPin = '0000'/);
   a.match(f.readFileSync('backend/api/settings.php', 'utf8'), /\$currentPin = '0000'/);
 });
+
+test('V1066 customer actions open over Customer Registration (stay there after delete); Delete PIN 0000 applied once', () => {
+  const f = require('fs'), a = require('assert');
+  const js = f.readFileSync('frontend/concept-dashboards/04-customer-registration/assets/js/belm-customer-registration.js', 'utf8');
+  a.match(js, /belmCustomerOverlay/); a.match(js, /embed=1/); a.match(js, /closeCustomerOverlay[\s\S]*loadDashboard\(\)/);
+  const m = f.readFileSync('backend/scripts/migrate.php', 'utf8');
+  a.match(m, /deletePin0000Applied/); a.match(m, /json_encode\('0000'\)/);
+});

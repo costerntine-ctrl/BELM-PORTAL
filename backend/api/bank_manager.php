@@ -442,7 +442,9 @@ if (($method === 'POST' || $method === 'PUT') && $action === 'withdrawal') {
     $chequeNumber = trim((string)($b['chequeNumber'] ?? ''));
     $description = trim((string)($b['description'] ?? ''));
     $amount = (float)($b['amount'] ?? 0);
-    $withdrawnBy = trim((string)($b['withdrawnBy'] ?? ($user['name'] ?? '')));
+    $withdrawnBy = trim((string)($b['withdrawnBy'] ?? ''));
+    if ($withdrawnBy === '') $withdrawnBy = trim((string)($user['name'] ?? ''));
+    if ($date === '') $date = date('Y-m-d');
     if ($date === '') json_error('Withdrawal date is required.');
     if ($chequeNumber === '') json_error('Cheque or transaction number is required.');
     if ($description === '') json_error('Withdrawal reason or description is required.');

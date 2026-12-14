@@ -518,3 +518,11 @@ test('V1075 Bank Controller dashboard has a jump bar and polished tables', () =>
   for (const id of ['secSnapshot', 'secAccounts', 'secVat', 'secWithdrawals', 'secAudit']) assert.ok(html.includes('id="' + id + '"'), id);
   assert.match(fs.readFileSync('frontend/bank-controller/dashboard-polish.css', 'utf8'), /position:sticky/);
 });
+
+test('V1076 withdrawal asks only cheque number, amount and purpose; finance data is automatic', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync('frontend/bank-controller/index.html', 'utf8');
+  assert.match(html, /id="withdrawalDate" type="hidden"/); assert.match(html, /id="withdrawnBy" type="hidden"/);
+  assert.match(html, /what is this withdrawal for/); assert.match(html, /vat-manual-details/);
+  assert.match(fs.readFileSync('backend/api/bank_manager.php', 'utf8'), /if \(\$withdrawnBy === ''\) \$withdrawnBy = trim/);
+});

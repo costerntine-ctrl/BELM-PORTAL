@@ -79,6 +79,8 @@
     <section class="dashboard-section" id="secVat" aria-labelledby="vatLedgerTitle">
       <div class="dashboard-section-head"><div><p class="section-kicker">TAX SUPPORTING RECORDS</p><h2 id="vatLedgerTitle">VAT &amp; TRA Ledger</h2></div></div>
       <div class="panel" style="padding:22px">
+        <p>VAT figures (output VAT, estimated balance) are collected automatically from invoices, payments and expenses. The ledger below updates by itself.</p>
+        <details class="vat-manual-details"><summary style="cursor:pointer;font-weight:800;margin:6px 0 10px">Manual VAT entry (only for a TRA payment or adjustment the system cannot see)</summary>
         <p>Record eligible Input VAT, TRA payment evidence or VAT adjustments. These are supporting records, not confirmed TRA returns. TRA payment records do not automatically debit a bank account; reconcile their bank transaction reference separately.</p>
         <form id="vatLedgerForm" class="vat-ledger-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:16px">
           <label>Entry type<select id="vatEntryType" required><option value="INPUT_VAT">Input VAT</option><option value="TRA_PAYMENT">TRA payment</option><option value="ADJUSTMENT">Adjustment</option></select></label>
@@ -91,6 +93,7 @@
           <label style="grid-column:1/-1">Description / supporting evidence<textarea id="vatDescription" required maxlength="2000" rows="2" placeholder="What is this entry for? State supplier or TRA reference."></textarea></label>
           <div style="grid-column:1/-1"><button type="submit" class="primary" id="vatSaveButton">Save VAT ledger entry</button> <button type="button" class="secondary" id="vatRefreshButton">Refresh ledger</button></div>
         </form>
+        </details>
         <p id="vatLedgerMessage" role="status" aria-live="polite"></p>
         <div style="overflow:auto"><table style="width:100%"><thead><tr><th>Tax month</th><th>Output VAT</th><th>Input VAT</th><th>TRA paid</th><th>Adjustments +/-</th><th>Estimated cumulative balance</th></tr></thead><tbody id="vatLedgerRows"><tr><td colspan="6">Loading…</td></tr></tbody></table></div>
         <p id="vatReconcileCount" aria-live="polite"></p>
@@ -237,11 +240,13 @@
         <button class="icon-close" data-close="withdrawalDialog" type="button" aria-label="Close">×</button>
       </div>
       <div id="withdrawalFormAlert" class="alert error hidden"></div>
-      <label>Date<input id="withdrawalDate" type="date" required></label>
-      <label>Cheque / transaction number<input id="chequeNumber" required maxlength="120"></label>
-      <label>Description<input id="withdrawalDescription" required maxlength="500" placeholder="e.g. Fuel purchase for site visit"></label>
-      <label>Amount (TZS)<input id="withdrawalAmount" type="number" min="0.01" max="999999999999" step="0.01" required></label>
-      <label>Withdrawn by<input id="withdrawnBy" maxlength="255" placeholder="Name of person who withdrew the funds"></label>
+      <p id="withdrawalAccountInfo" class="muted" style="margin:0 0 8px"></p>
+      <input id="withdrawalDate" type="hidden">
+      <input id="withdrawnBy" type="hidden">
+      <label>Cheque / transaction number<input id="chequeNumber" required maxlength="120" autofocus></label>
+      <label>Amount to withdraw (TZS)<input id="withdrawalAmount" type="number" min="0.01" max="999999999999" step="0.01" required></label>
+      <label>Purpose &mdash; what is this withdrawal for?<input id="withdrawalDescription" required maxlength="500" placeholder="e.g. Fuel purchase for site visit"></label>
+      <p class="muted" style="font-size:12px;margin:6px 0 0">Date and the person withdrawing are recorded automatically from your login. Balances, payments and expenses update by themselves.</p>
       <div class="dialog-actions">
         <button class="ghost" data-close="withdrawalDialog" type="button">Cancel</button>
         <button id="saveWithdrawalButton" class="primary" type="submit">Save withdrawal</button>
@@ -257,7 +262,7 @@
   </dialog>
 
   <script src="/admin-access.js?v=20261203-back-session"></script>
-  <script src="/bank-controller/app.js?v=1071-metric-buttons"></script>
+  <script src="/bank-controller/app.js?v=1076-auto-finance"></script>
   <script src="/bank-controller/metric-buttons.js?v=1071-metric-buttons"></script>
   <script src="/bank-controller/vat-sync.js?v=1-paid-invoice-vat"></script>
   <script src="/bank-controller/vat-ledger-ui.js?v=20"></script>

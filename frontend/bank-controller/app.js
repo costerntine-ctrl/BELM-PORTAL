@@ -331,6 +331,9 @@
     if (!document.getElementById("accountSelect").value) return;
     document.getElementById("withdrawalForm").reset();
     document.getElementById("withdrawalDate").value = new Date().toISOString().slice(0, 10);
+    const sel = document.getElementById("accountSelect");
+    const info = document.getElementById("withdrawalAccountInfo");
+    if (info) info.textContent = "Account: " + (sel.options[sel.selectedIndex]?.text || "");
     document.getElementById("withdrawalFormAlert").classList.add("hidden");
     document.getElementById("withdrawalDialog").showModal();
   });

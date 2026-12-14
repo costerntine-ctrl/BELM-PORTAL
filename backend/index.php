@@ -221,7 +221,6 @@ switch($resource){
     case 'saved-reports.php': dispatch('saved-reports.php');
     case 'save-report':
     case 'save-report.php': dispatch('save-report.php');
-    case 'petty-cash': dispatch('petty_cash.php',['id'=>$segments[1]??($_GET['id']??null),'action'=>$_GET['action']??'']);
     case 'role-communications': dispatch('role_communications.php',['id'=>$segments[1]??'','action'=>$segments[2]??'']);
     case 'preferences': dispatch('preferences.php');
     // V940: My Tasks (technician) and admin task assignment.

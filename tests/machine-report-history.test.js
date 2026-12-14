@@ -535,3 +535,9 @@ test('V1077 Bank report history uses the report-history design with PDF and CSV'
   assert.match(rr, /bank-report-history\/\?type=withdrawals/); assert.doesNotMatch(rr, /bank-controller\/\?module=bank#withdrawalRows/);
   assert.match(fs.readFileSync('backend/api/bank_manager.php', 'utf8'), /action === 'withdrawals-history'/);
 });
+
+test('V1078 router has no dispatch to a missing API file', () => {
+  const fs = require('fs');
+  const idx = fs.readFileSync('backend/index.php', 'utf8');
+  for (const m of idx.matchAll(/dispatch\('([a-z0-9_\-]+\.php)'/g)) assert.ok(fs.existsSync('backend/api/' + m[1]), m[1]);
+});

@@ -1,8 +1,10 @@
+// V1080: Admin read-only guard for "Interact Roles" (loaded synchronously so no write can slip through).
+try{if(!window.__belmReadOnlyGuard&&document.readyState==='loading'&&!document.querySelector('script[src^="/admin-readonly.js"]'))document.write('<script src="/admin-readonly.js?v=1080-readonly"><\/script>');else if(!window.__belmReadOnlyGuard&&!document.querySelector('script[src^="/admin-readonly.js"]')){const ro=document.createElement('script');ro.src='/admin-readonly.js?v=1080-readonly';(document.head||document.documentElement).appendChild(ro)}}catch(_){}
 // Shared entry point also covers customer dashboards without navigation-context.
 (function(){
   if(!['belm_admin_token','belm_tech_token','belm_customer_token','belm_operator_token'].some(k=>localStorage.getItem(k)))return;
   if(document.body?.dataset.belmHome==='welcome'||/^\/portal-v2(?:\/index\.html|\/)?$/.test(location.pathname)||window.top!==window.self||document.querySelector('script[src^="/persistent-role-sidebar.js"]'))return;
-  const script=document.createElement('script');script.src='/persistent-role-sidebar.js?v=1074-bank-dashboard-only';document.head.appendChild(script);
+  const script=document.createElement('script');script.src='/persistent-role-sidebar.js?v=1080-readonly';document.head.appendChild(script);
 })();
 // V1029d: one portal palette (Operator look) on every page.
 try{if(!document.getElementById('belmOperatorPalette')){const l=document.createElement('link');l.id='belmOperatorPalette';l.rel='stylesheet';l.href='/belm-operator-palette.css?v=1029d';document.head.appendChild(l)}}catch(_){}

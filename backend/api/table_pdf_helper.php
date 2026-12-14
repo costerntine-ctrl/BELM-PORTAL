@@ -38,6 +38,24 @@ function pdf_customer_watermark(string $customerId): ?array {
     }
 }
 
+/**
+ * V1082: a customer-side session (company Admin/staff, Operator, customer-managed Technician) always gets
+ * its own company logo as the PDF background, even for generators that do not pass a watermark.
+ * BELM staff sessions return null (BELM watermark stays).
+ */
+function pdf_session_customer_watermark(): ?array {
+    try {
+        $p = function_exists('current_token_payload') ? current_token_payload() : null;
+        if (!$p) return null;
+        $type = (string)($p['type'] ?? '');
+        $cid = '';
+        if ($type === 'customer') $cid = (string)($p['id'] ?? '');
+        elseif ($type === 'operator') $cid = (string)($p['customerId'] ?? '');
+        elseif ($type === 'staff' && !empty($p['isCustomerManaged'])) $cid = (string)($p['assignedCustomerId'] ?? '');
+        return $cid !== '' ? pdf_customer_watermark($cid) : null;
+    } catch (Throwable $e) { return null; }
+}
+
 function display_date_billing(?string $value): string {
     if (!$value) return '—';
     $timestamp = strtotime($value);
@@ -76,6 +94,7 @@ function output_table_pdf(string $filename, string $title, array $summaryLines, 
     $pages = array_chunk($wrapped, 33);
     if (!$pages) $pages = [[['No data recorded.', 'text']]];
 
+    if (!$watermarkOverride) $watermarkOverride = pdf_session_customer_watermark();
     if ($watermarkOverride && !empty($watermarkOverride['data']) && !empty($watermarkOverride['size'])) {
         $watermarkData = $watermarkOverride['data'];
         $watermarkSize = $watermarkOverride['size'];

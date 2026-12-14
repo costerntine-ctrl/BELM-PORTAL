@@ -34,7 +34,7 @@
   }
   if(!document.querySelector('script[src^="/customer-company-role-brand-v810.js"]')){
     const customerBrandScript=document.createElement('script');
-    customerBrandScript.src='/customer-company-role-brand-v810.js?v=810-company-role';
+    customerBrandScript.src='/customer-company-role-brand-v810.js?v=1082-company-wm';
     document.head.appendChild(customerBrandScript);
   }
 

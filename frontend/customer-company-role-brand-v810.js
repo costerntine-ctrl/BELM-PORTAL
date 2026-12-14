@@ -29,7 +29,7 @@
   function apply(){
     const found=discoverCompany();if(found)company=found;
     if(!validCompany(company))return;
-    const upper=company.toUpperCase(),companyRole=`${upper} ${role}`;
+    const upper=company.toUpperCase(),codes={'CUSTOMER ADMIN':'ADMIN','WORKSHOP MANAGER':'WM','TECHNICIAN':'TECH','MACHINE OPERATOR':'OP','PROCUREMENT':'PROC','STORE KEEPER':'STORE','FINANCE / ACCOUNTS':'FIN'},companyRole=`${company} - ${codes[role]||role}`; // V1082: e.g. "Kilimanjaro ICD - WM"
     setText('[data-company-name]:not(.belm-user__role)',company);
     setText('[data-company-name-upper]:not(.belm-user__role),[data-customer-name-upper]:not(.belm-user__role)',upper);
     setText('[data-customer-role-label],[data-company-role]',companyRole);

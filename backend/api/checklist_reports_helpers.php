@@ -46,6 +46,7 @@ function output_checklist_report_pdf(string $filename, array $lines, array $phot
     $pages = array_chunk($lines, $perPage);
     if (!$pages) $pages = [['No data recorded.']];
 
+    if (!$watermarkOverride && function_exists('pdf_session_customer_watermark')) $watermarkOverride = pdf_session_customer_watermark();
     if ($watermarkOverride && !empty($watermarkOverride['data']) && !empty($watermarkOverride['size'])) {
         $watermarkData = $watermarkOverride['data'];
         $watermarkSize = $watermarkOverride['size'];

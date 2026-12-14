@@ -561,3 +561,14 @@ test('V1081 Service Provider choice sets is_machinery_admin (Independent = 1, BE
   assert.match(h, /'isMachineryAdmin' => \$isPortalCwm \? 1 : 0/);
   assert.match(h, /'belmServiceProviderActive' => !\$isPortalCwm/);
 });
+
+test('V1082 customer display name "Company - WM" and company logo behind every customer PDF', () => {
+  const fs = require('fs');
+  const js = fs.readFileSync('frontend/customer-company-role-brand-v810.js', 'utf8');
+  assert.match(js, /'WORKSHOP MANAGER':'WM'/); assert.match(js, /\$\{company\} - \$\{codes\[role\]\|\|role\}/);
+  const h = fs.readFileSync('backend/api/table_pdf_helper.php', 'utf8');
+  assert.match(h, /function pdf_session_customer_watermark/);
+  assert.match(h, /if \(!\$watermarkOverride\) \$watermarkOverride = pdf_session_customer_watermark\(\)/);
+  assert.match(fs.readFileSync('backend/api/checklist_reports_helpers.php', 'utf8'), /pdf_session_customer_watermark/);
+  assert.match(fs.readFileSync('backend/api/customer_portal.php', 'utf8'), /pdf_session_customer_watermark/);
+});

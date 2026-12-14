@@ -871,6 +871,7 @@ function machine_expense_pdf_escape(string $value): string {
 }
 
 function output_single_receipt_pdf(string $filename, array $captionLines, string $jpegData, ?array $watermarkOverride = null): void {
+    if (!$watermarkOverride && function_exists('pdf_session_customer_watermark')) $watermarkOverride = pdf_session_customer_watermark();
     if ($watermarkOverride && !empty($watermarkOverride['data']) && !empty($watermarkOverride['size'])) {
         $watermarkData = $watermarkOverride['data'];
         $watermarkSize = $watermarkOverride['size'];
@@ -955,6 +956,7 @@ function output_machine_expense_pdf(string $filename, array $lines, ?array $wate
     $pages = array_chunk($lines, 48);
     if (!$pages) $pages = [['No procurement records recorded.']];
 
+    if (!$watermarkOverride && function_exists('pdf_session_customer_watermark')) $watermarkOverride = pdf_session_customer_watermark();
     if ($watermarkOverride && !empty($watermarkOverride['data']) && !empty($watermarkOverride['size'])) {
         $watermarkData = $watermarkOverride['data'];
         $watermarkSize = $watermarkOverride['size'];

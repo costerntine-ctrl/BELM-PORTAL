@@ -47,7 +47,7 @@
    store:[['Machine Requests (Store)','/machine-requests/?tab=store'],['Inventory','/spare-parts-manager/','spare-parts'],['Stock In','/spare-parts-manager/?view=stock-in','spare-parts'],['Stock Out & Issues','/spare-parts-manager/?view=stock-out','spare-parts'],['Spare Requests','/spare-parts-manager/?view=requests','spare-parts'],['Low Stock','/spare-parts-manager/?view=low-stock','spare-parts'],['Tools Register','/spare-parts-manager/?view=tools','spare-parts'],['Stock Audit','/store-audit-report/','spare-parts']],
    registration:[['Customers','/customers-manager/?module=registration','customers'],['Customer Machines','/customers-manager/?view=machines&module=registration','customers'],['Customers & Services','/contracts-workshops/?module=registration','customers']],
    finance:[['Proforma','/billing-manager/?tab=proformas','billing'],['Invoices','/billing-manager/?tab=invoices','billing'],['Payments','/billing-manager/?tab=payments','billing'],['Receipts','/billing-manager/?tab=receipts','billing'],['Expenses','/billing-manager/?tab=expenses','billing']],
-   bank:[['Withdrawals','/bank-controller/#withdrawalRows','bank-manager'],['Bank Audit','/bank-controller/#bankEditAuditPanel','bank-manager']],
+   bank:[],
    system:[['Users & Roles','/roles-manager/','roles'],['Checklist Templates','/checklist-manager/','checklist-templates'],['Notification Configuration','/coordinator/notifications/','settings'],['Activity Log','/reports-manager/?view=activity','activity-log']],
    operator:[['Machines','/customers-manager/?module=operator','customers']]
   },

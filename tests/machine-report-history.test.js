@@ -504,3 +504,9 @@ test('V1073 machine profile Edit/Delete/Forget work in place', () => {
   assert.match(html, /\?permanent=1/);
   assert.match(fs.readFileSync('backend/api/machine_profile.php', 'utf8'), /'serviceKit'/);
 });
+
+test('V1074 Bank Controller sidebar keeps Dashboard only (no duplicate Withdrawals / Bank Audit links)', () => {
+  const js = require('fs').readFileSync('frontend/persistent-role-sidebar.js', 'utf8');
+  assert.match(js, /^\s*bank:\[\],/m);
+  assert.doesNotMatch(js, /#withdrawalRows|#bankEditAuditPanel/);
+});

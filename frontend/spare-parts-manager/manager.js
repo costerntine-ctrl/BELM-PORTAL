@@ -64,7 +64,7 @@
   function updateMetrics() {
     document.getElementById("partCount").textContent = parts.length.toLocaleString();
     document.getElementById("unitCount").textContent = parts.reduce((sum, part) => sum + Number(part.stockQty || 0), 0).toLocaleString();
-    document.getElementById("inventoryCost").textContent = money(parts.reduce((sum, part) =>
+    document.getElementById("inventoryCost").textContent = parts.length && parts.every((part) => part.pricesVisible === false) ? "—" : money(parts.reduce((sum, part) =>
       sum + Number(part.stockQty || 0) * Number(part.purchasePrice || 0), 0));
     document.getElementById("lowStockCount").textContent = parts.filter(isLowStock).length.toLocaleString();
   }
@@ -177,9 +177,9 @@
           <td class="muted">${escapeHtml(part.category || "—")}</td>
           <td><span class="badge ${stockClass}">${escapeHtml(part.stockQty)}</span></td>
           <td>${escapeHtml(part.reorderThreshold)}</td>
-          <td class="nowrap">${money(part.purchasePrice)}</td>
+          <td class="nowrap">${part.pricesVisible === false ? '—' : money(part.purchasePrice)}</td>
           <td class="nowrap">${money(part.sellingPrice)}</td>
-          <td class="nowrap">${money(profit)}</td>
+          <td class="nowrap">${part.pricesVisible === false ? '—' : money(profit)}</td>
           <td><div class="row-actions"><button data-edit="${escapeHtml(part.id)}">Edit</button><button class="delete" data-delete="${escapeHtml(part.id)}">Delete</button></div></td>
         </tr>`;
       }).join("")}</tbody>

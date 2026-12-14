@@ -482,3 +482,15 @@ test('V1071 Bank Controller Financial Snapshot cards are buttons with targets an
   a.match(js, /setAttribute\('role', 'button'\)/); a.match(js, /MutationObserver/); a.match(js, /06-storekeeper/);
   a.match(css, /repeat\(3, minmax\(0, 1fr\)\) !important/); a.match(html, /metric-buttons\.js/); a.match(html, /metric-buttons\.css/);
 });
+
+test('V1072 purchase price is visible only to Admin, Store Keeper, Procurement and Finance', () => {
+  const fs = require('fs');
+  const api = fs.readFileSync('backend/api/spare_parts.php', 'utf8');
+  assert.match(api, /function belm_can_see_purchase_price/);
+  for (const role of ['Super Admin', 'Store Keeper', 'Procurement', 'Finance']) assert.ok(api.includes("'" + role + "'"), role);
+  assert.match(api, /if \(!\$pricesVisible\) \$part\['purchase_price'\] = null/);
+  const js = fs.readFileSync('frontend/concept-dashboards/06-storekeeper/assets/js/belm-storekeeper-dashboard.js', 'utf8');
+  assert.match(js, /Purchase Price/); assert.match(js, /Selling Price/); assert.match(js, /pricesVisible/);
+  const mgr = fs.readFileSync('frontend/spare-parts-manager/manager.js', 'utf8');
+  assert.match(mgr, /pricesVisible === false/);
+});

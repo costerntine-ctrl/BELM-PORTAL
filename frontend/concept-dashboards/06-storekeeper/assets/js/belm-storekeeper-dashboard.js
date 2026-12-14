@@ -135,6 +135,8 @@ document.addEventListener('DOMContentLoaded', function () {
       return String(a.name || '').localeCompare(String(b.name || ''));
     });
 
+    var showPrices = parts.some(function (part) { return part.pricesVisible === true; });
+    syncPriceHeaders(showPrices, body);
     body.innerHTML = rows.length ? rows.map(function (part) {
       var stock = Number(part.stockQty != null ? part.stockQty : part.stock_qty || 0);
       var reorder = Number(part.reorderThreshold != null ? part.reorderThreshold : part.reorder_threshold || 0);
@@ -148,13 +150,37 @@ document.addEventListener('DOMContentLoaded', function () {
         '<td>' + (stock <= 0 ? '<span class="belm-text-red">0</span>' : esc(stock)) + '</td>' +
         '<td>' + esc(reorder) + '</td>' +
         '<td>' + esc(locationText) + '</td>' +
+        (showPrices ? '<td class="belm-price-cell">' + moneyTzs(part.purchasePrice != null ? part.purchasePrice : part.purchase_price) + '</td><td class="belm-price-cell">' + moneyTzs(part.sellingPrice != null ? part.sellingPrice : part.selling_price) + '</td>' : '') +
         '<td><span class="belm-badge ' + s.cls + '">' + statusIcon(s) + esc(s.label) + '</span></td>' +
         '<td><div class="belm-action-group">' +
           '<a href="#" data-part-view="' + esc(part.id) + '" class="belm-btn-xs belm-btn-xs--view">View</a>' +
           '<a href="/concept-dashboards/03-procurement/?source=inventory&part=' + encodeURIComponent(part.id || '') + '&partNumber=' + encodeURIComponent(partNo) + '" class="belm-btn-xs belm-btn-xs--procure">Request Procurement</a>' +
           '<a href="#" data-stock-adjust="' + esc(part.id) + '" class="belm-btn-xs belm-btn-xs--adjust">Adjust</a>' +
         '</div></td></tr>';
-    }).join('') : '<tr><td colspan="8" style="text-align:center;padding:28px">' + (q ? 'No spare part matches this search.' : 'No spare parts have been registered yet.') + '</td></tr>';
+    }).join('') : '<tr><td colspan="' + (showPrices ? 10 : 8) + '" style="text-align:center;padding:28px">' + (q ? 'No spare part matches this search.' : 'No spare parts have been registered yet.') + '</td></tr>';
+  }
+
+
+  // V1072: Purchase and Selling price columns for Admin, Store Keeper, Procurement and Finance (server decides: pricesVisible).
+  function moneyTzs(value) {
+    var n = Number(value);
+    if (value == null || !isFinite(n)) return '—';
+    return 'TSh ' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function syncPriceHeaders(show, tbodyEl) {
+    var tbl = tbodyEl && tbodyEl.closest ? tbodyEl.closest('table') : null;
+    var head = tbl ? tbl.querySelector('thead tr') : null;
+    if (!head) return;
+    var has = head.querySelector('[data-price-head]');
+    if (show && !has) {
+      var status = Array.prototype.filter.call(head.children, function (th) { return /status/i.test(th.textContent); })[0];
+      ['Purchase Price', 'Selling Price'].forEach(function (label) {
+        var th = document.createElement('th'); th.setAttribute('data-price-head', '1'); th.textContent = label;
+        head.insertBefore(th, status || null);
+      });
+    } else if (!show && has) {
+      head.querySelectorAll('[data-price-head]').forEach(function (th) { th.remove(); });
+    }
   }
 
   function requestStatus(request) {
@@ -349,10 +375,11 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function exportInventoryCsv() {
-    var headers = ['Part Number','Spare Part','Category','In Stock','Reorder Level','Status'];
+    var withPrices = parts.some(function (p) { return p.pricesVisible === true; });
+    var headers = ['Part Number','Spare Part','Category','In Stock','Reorder Level'].concat(withPrices ? ['Purchase Price','Selling Price'] : [], ['Status']);
     var rows = parts.map(function (p) {
       var s = statusFor(p);
-      return [p.partNumber || p.part_number || '', p.name || '', normal(p.category || ''), p.stockQty != null ? p.stockQty : p.stock_qty || 0, p.reorderThreshold != null ? p.reorderThreshold : p.reorder_threshold || 0, s.label];
+      return [p.partNumber || p.part_number || '', p.name || '', normal(p.category || ''), p.stockQty != null ? p.stockQty : p.stock_qty || 0, p.reorderThreshold != null ? p.reorderThreshold : p.reorder_threshold || 0].concat(withPrices ? [p.purchasePrice != null ? p.purchasePrice : (p.purchase_price == null ? '' : p.purchase_price), p.sellingPrice != null ? p.sellingPrice : (p.selling_price == null ? '' : p.selling_price)] : [], [s.label]);
     });
     var csv = [headers].concat(rows).map(function (row) { return row.map(function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
     var blob = new Blob([csv], { type:'text/csv;charset=utf-8' });

@@ -20,6 +20,21 @@ if (($user['roleName'] ?? '') === 'Technician' && !empty($user['assignedCustomer
     }
 }
 require_page_access($user, 'spare-parts');
+
+/**
+ * V1072: BELM buys and sells spare parts, so the Purchase (cost) price is a BELM-internal figure.
+ * It is shown to Admin, Store Keeper, Procurement and Finance only. Everyone else with Inventory access
+ * (e.g. Technician, HOD) keeps the Selling price but gets purchase_price = null.
+ * Customers are buyers: they never reach this endpoint and never see BELM stock.
+ */
+function belm_can_see_purchase_price(array $user): bool {
+    return belm_user_has_named_role($user, [
+        'Super Admin', 'Admin', 'Administrator',
+        'Store Keeper', 'Storekeeper',
+        'Procurement', 'Procurement Officer', 'Procurement Manager',
+        'Finance', 'Finance Manager', 'Accounts', 'Accountant', 'Accounts Manager',
+    ]);
+}
 $method = $_SERVER['REQUEST_METHOD'];
 $id = $_GET['id'] ?? null;
 $action = $_GET['action'] ?? '';
@@ -308,7 +323,10 @@ if ($method === 'GET' && !$action) {
     if (($_GET['lowStock'] ?? '') === 'true') {
         $parts = array_values(array_filter($parts, fn($p) => (float)$p['stock_qty'] <= (float)($p['reorder_threshold'] ?? 5)));
     }
+    $pricesVisible = belm_can_see_purchase_price($user);
     foreach ($parts as &$part) {
+        $part['pricesVisible'] = $pricesVisible;
+        if (!$pricesVisible) $part['purchase_price'] = null;
         $countStmt = db()->prepare('SELECT COUNT(*) FROM spare_part_equivalents WHERE spare_part_id = ?');
         $countStmt->execute([$part['id']]);
         $part['equivalentCount'] = (int)$countStmt->fetchColumn();

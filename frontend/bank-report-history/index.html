@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bank Report History — BELM</title>
+<link rel="stylesheet" href="/theme-global.css?v=917-unified">
+<link rel="stylesheet" href="/belm-standard-theme.css?v=991-calm">
+<script src="/theme-manager.js?v=917-unified"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 Inter,system-ui,Arial,sans-serif;background:var(--bs-bg);color:var(--bs-text)}
+.mh-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 20px;background:linear-gradient(90deg,#0a2a63,#184ca7);border-bottom:4px solid #ffe400;color:#fff}
+.mh-top b{font-size:16px;letter-spacing:.03em}.mh-top small{display:block;color:#cfe0fb}.mh-sp{flex:1}
+.mh-btn{border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;border-radius:10px;padding:9px 14px;font-weight:800;cursor:pointer;text-decoration:none;font-size:13px}
+.mh-btn.y{background:#ffe400;border-color:#ffe400;color:#0a2a63}
+.mh-wrap{max-width:1250px;margin:0 auto;padding:18px 16px 70px}
+.mh-hero{background:var(--bs-card);border:1px solid var(--bs-line);border-left:6px solid #184ca7;border-radius:14px;padding:16px 18px;box-shadow:var(--bs-shadow);margin-bottom:14px}
+.mh-hero p{margin:0;color:#184ca7;font-weight:900;font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+.mh-hero h1{margin:4px 0 2px;font-size:26px}.mh-hero span{color:var(--bs-muted)}
+.mh-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.mh-card{background:var(--bs-card);border:1px solid var(--bs-line);border-left:5px solid #184ca7;border-radius:14px;padding:12px 14px;box-shadow:var(--bs-shadow)}
+.mh-card small{display:block;color:var(--bs-muted);font-weight:800;font-size:10px;letter-spacing:.06em;text-transform:uppercase}.mh-card b{font-size:22px}
+.mh-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.mh-bar input,.mh-bar select{padding:10px 12px;border-radius:10px;border:1px solid var(--bs-line);background:var(--bs-input);color:var(--bs-text);font:inherit;min-height:42px}
+.mh-bar button{padding:10px 16px;border-radius:10px;border:0;background:#184ca7;color:#fff;font-weight:800;cursor:pointer;min-height:42px}
+.mh-tw{background:var(--bs-card);border:1px solid var(--bs-line);border-radius:14px;overflow:auto;box-shadow:var(--bs-shadow)}
+table{width:100%;border-collapse:collapse}th,td{padding:10px 12px;border-bottom:1px solid var(--bs-line);text-align:left;vertical-align:top}
+th{font-size:11px;text-transform:uppercase;color:var(--bs-muted);letter-spacing:.05em;background:var(--bs-card);position:sticky;top:0}
+td.nw{white-space:nowrap}
+.pill{display:inline-block;padding:3px 11px;border-radius:99px;font-size:11px;font-weight:900}
+.pill.GREEN{background:#d9f5e5;color:#0d6b37}.pill.YELLOW{background:#fff0c2;color:#8a5b00}.pill.RED{background:#fde0e0;color:#a42424}
+.fl{display:block;font-size:12px;color:var(--bs-muted)}.fl i{font-style:normal;font-weight:800}.fl i.RED{color:#d64545}.fl i.YELLOW{color:#b27800}
+.rb{border:1px solid var(--bs-line);background:var(--bs-input);color:var(--bs-text);border-radius:8px;padding:6px 10px;font-weight:800;cursor:pointer;margin-right:4px;font-size:12px}
+.rb.p{background:#ffe400;border-color:#ffe400;color:#0a2a63}
+.mh-empty{padding:34px;text-align:center;color:var(--bs-muted)}
+/* Extract view */
+#xr{display:none;position:fixed;inset:0;z-index:2147482999;background:var(--bs-bg);overflow:auto}
+#xr.on{display:block}
+.xr-bar{position:sticky;top:0;z-index:2;display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 16px;background:linear-gradient(90deg,#0a2a63,#184ca7);border-bottom:4px solid #ffe400;color:#fff}
+.xr-doc{max-width:1000px;margin:18px auto 60px;background:#fff;color:#111;padding:28px 30px;border:1px solid #cfd8e6;border-radius:10px}
+.xr-doc h1{margin:0;font-size:22px}.xr-doc h2{font-size:15px;margin:22px 0 6px;border-bottom:2px solid #184ca7;padding-bottom:4px}
+.xr-head{display:flex;justify-content:space-between;gap:14px;border-bottom:4px solid #ffe400;padding-bottom:10px;margin-bottom:12px}
+.xr-head small{color:#555}
+.xr-doc table{font-size:12px}.xr-doc th{background:#eef3fb;color:#333;position:static}.xr-doc td,.xr-doc th{border:1px solid #cfd8e6;padding:6px 8px}
+.xr-sum{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0;font-size:13px}.xr-sum b{font-size:16px}
+.xr-rep{page-break-inside:avoid;margin-top:16px}.xr-rep+.xr-rep{page-break-before:auto}
+.xr-doc tr.RED td{background:#fde8e8}.xr-doc tr.YELLOW td{background:#fff6d6}
+
+.xr-doc,.xr-doc *{color:#111!important;text-shadow:none!important}
+.xr-doc h1,.xr-doc h2{color:#0a2a63!important}.xr-doc small{color:#555!important}
+.xr-doc table{background:#fff!important;border-collapse:collapse;width:100%}
+.xr-doc th{background:#e4ecf8!important;color:#0a2a63!important;font-weight:800}
+.xr-doc td{background:#fff!important}
+.xr-doc tr.RED td{background:#fde0e0!important}.xr-doc tr.YELLOW td{background:#fff3c4!important}
+.xr-doc td.lv{font-weight:900;white-space:nowrap}.xr-doc td.lv.GREEN{color:#0d6b37!important}.xr-doc td.lv.YELLOW{color:#8a5b00!important}.xr-doc td.lv.RED{color:#a42424!important}
+html[data-theme] #xr .xr-doc,html[data-theme] #xr .xr-doc *{color:#111!important}
+html[data-theme] #xr .xr-doc h1,html[data-theme] #xr .xr-doc h2{color:#0a2a63!important}
+html[data-theme] #xr .xr-doc small{color:#555!important}
+html[data-theme] #xr .xr-doc table{background:#fff!important;color:#111!important}
+html[data-theme] #xr .xr-doc th{background:#e4ecf8!important;color:#0a2a63!important}
+html[data-theme] #xr .xr-doc td{background:#fff!important;color:#111!important}
+html[data-theme] #xr .xr-doc tr.RED td{background:#fde0e0!important}html[data-theme] #xr .xr-doc tr.YELLOW td{background:#fff3c4!important}
+html[data-theme] #xr .xr-doc td.lv.GREEN{color:#0d6b37!important}html[data-theme] #xr .xr-doc td.lv.YELLOW{color:#8a5b00!important}html[data-theme] #xr .xr-doc td.lv.RED{color:#a42424!important}
+html[data-theme] #xr .xr-doc{background:#fff!important}
+@media(max-width:700px){.mh-wrap{padding:12px 8px 60px}.xr-doc{padding:14px}}
+@media print{
+ body>*:not(#xr){display:none!important}
+ #xr{position:static;display:block!important;background:#fff;overflow:visible}
+ .xr-bar{display:none!important}.xr-doc{margin:0;border:0;padding:0;max-width:none}
+ .xr-rep{page-break-before:always}.xr-rep.first{page-break-before:avoid}
+ .xr-doc *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+
+
+@page{size:A4 landscape;margin:12mm}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button{padding:10px 16px;border-radius:10px;border:1px solid var(--bs-line);background:var(--bs-card);color:var(--bs-text);font-weight:800;cursor:pointer}
+.tabs button.on{background:#184ca7;border-color:#184ca7;color:#fff}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.xr-doc td.num,.xr-doc th.num{text-align:right}
+.xr-doc tfoot td{font-weight:900;background:#eef3fb!important}
+.xr-sign{display:flex;gap:40px;margin-top:38px}.xr-sign div{flex:1;border-top:1px solid #333;padding-top:4px;font-size:12px}
+.xr-foot{margin-top:18px;font-size:11px;color:#555!important}
+tr{page-break-inside:avoid}thead{display:table-header-group}
+</style></head><body>
+<div class="mh-top"><div><b>BELM OPERATIONS PORTAL</b><small>Bank Report History</small></div><span class="mh-sp"></span>
+ <a class="mh-btn" id="mhBack" href="/role-reports/">← My Reports</a>
+ <button class="mh-btn y" id="mhExtract" type="button">⬇ Extract Report</button></div>
+<div class="mh-wrap">
+ <section class="mh-hero"><p>Report history · day one to last day</p><h1 id="mhTitle">Loading…</h1><span id="mhSub"></span></section>
+ <nav class="tabs" id="tabs"><button data-t="accounts" type="button">Bank Accounts</button><button data-t="withdrawals" type="button">Withdrawals</button><button data-t="audit" type="button">Bank Edit Audit</button></nav>
+ <section class="mh-cards" id="mhCards"></section>
+ <section class="mh-bar"><input type="date" id="mhFrom" aria-label="From"><input type="date" id="mhTo" aria-label="To"><input type="search" id="mhQ" placeholder="Search bank, cheque, purpose, person…" style="min-width:230px">
+  <select id="mhOrder"><option value="asc">Oldest first (day one → last)</option><option value="desc">Newest first</option></select>
+  <button id="mhClear" type="button">Reset</button><span id="mhCount" style="color:var(--bs-muted)"></span></section>
+ <section class="mh-tw"><table><thead id="mhHead"></thead><tbody id="mhRows"></tbody><tfoot id="mhFoot"></tfoot></table><div class="mh-empty" id="mhEmpty" style="display:none">No records for this selection.</div></section>
+</div>
+<div id="xr"><div class="xr-bar"><b id="xrTitle">Extract Report</b><span class="mh-sp"></span>
+ <button class="mh-btn y" id="xrPrint" type="button">🖨 Print / Save as PDF</button><button class="mh-btn" id="xrCsv" type="button">Download CSV</button><button class="mh-btn" id="xrClose" type="button">✕ Close</button></div>
+ <div class="xr-doc" id="xrDoc"></div></div>
+<script>
+(()=>{'use strict';
+const q=new URLSearchParams(location.search);
+const token=localStorage.getItem('belm_admin_token')||'';
+if(!token){location.replace('/login');return}
+const $=id=>document.getElementById(id);
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TZ='Africa/Dar_es_Salaam';
+const money=n=>'TSh '+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pick=(o,a,b)=>o&&(o[a]!=null?o[a]:o[b]);
+const dt=v=>{const d=new Date(v);return isNaN(d)?String(v||'-'):d.toLocaleString('en-GB',{timeZone:TZ,hour12:false})};
+const dOnly=v=>{const s=String(v||'');if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);const d=new Date(v);return isNaN(d)?s.slice(0,10):d.toISOString().slice(0,10)};
+let type=['accounts','withdrawals','audit'].includes(q.get('type'))?q.get('type'):'withdrawals';
+const cache={};let view=[],cols=[],sumFn=null;
+async function api(p){const r=await fetch('/api'+p,{cache:'no-store',headers:{Authorization:'Bearer '+token}});const t=await r.text();let d=null;try{d=t?JSON.parse(t):null}catch(_){}if(!r.ok)throw Error((d&&d.error)||'Request failed ('+r.status+').');return d}
+/* Column definitions: key, label, numeric, value(row) -> text/number */
+const DEFS={
+ accounts:{title:'Bank Accounts Report',sub:'Current balance and movement per bank account',date:null,
+  load:async()=>{const d=await api('/bank-manager');return d.accounts||[]},
+  cols:[['Bank',0,r=>pick(r,'bankName','bank_name')],['Account name',0,r=>pick(r,'accountName','account_name')],['Account number',0,r=>pick(r,'accountNumber','account_number')],['Opening balance',1,r=>Number(r.opening||r.openingBalance||pick(r,'openingBalance','opening_balance')||0)],['Payments received',1,r=>Number(r.payments||0)],['Expenses',1,r=>Number(r.expenses||0)],['Withdrawals',1,r=>Number(r.withdrawals||0)],['Balance',1,r=>Number(r.balance||0)]],
+  sort:r=>String(pick(r,'bankName','bank_name')||'')+String(pick(r,'accountName','account_name')||''),
+  search:r=>[pick(r,'bankName','bank_name'),pick(r,'accountName','account_name'),pick(r,'accountNumber','account_number')].join(' '),
+  cards:rows=>[['Accounts',rows.length],['Total balance',money(rows.reduce((a,r)=>a+Number(r.balance||0),0))],['Payments received',money(rows.reduce((a,r)=>a+Number(r.payments||0),0))],['Expenses',money(rows.reduce((a,r)=>a+Number(r.expenses||0),0))],['Withdrawals',money(rows.reduce((a,r)=>a+Number(r.withdrawals||0),0))]]},
+ withdrawals:{title:'Bank Withdrawals Report',sub:'Every withdrawal: cheque / transaction number, amount and purpose',date:r=>dOnly(r.date),
+  load:async()=>{const d=await api('/bank-manager?action=withdrawals-history');return d.withdrawals||[]},
+  cols:[['Date',0,r=>dOnly(r.date)],['Bank / account',0,r=>[pick(r,'bankName','bank_name'),pick(r,'accountName','account_name')].filter(Boolean).join(' — ')],['Cheque / transaction no.',0,r=>pick(r,'chequeNumber','cheque_number')||''],['Purpose',0,r=>r.description||''],['Amount (TZS)',1,r=>Number(r.amount||0)],['Withdrawn by',0,r=>pick(r,'withdrawnBy','withdrawn_by')||'']],
+  sort:r=>dOnly(r.date)+String(r.createdAt||r.created_at||''),
+  search:r=>[pick(r,'bankName','bank_name'),pick(r,'accountName','account_name'),pick(r,'chequeNumber','cheque_number'),r.description,pick(r,'withdrawnBy','withdrawn_by')].join(' '),
+  total:4,
+  cards:rows=>{const a=rows.map(r=>Number(r.amount||0)),s=rows.slice().sort((x,y)=>dOnly(x.date).localeCompare(dOnly(y.date)));return [['Withdrawals',rows.length],['Total withdrawn',money(a.reduce((x,y)=>x+y,0))],['Largest',money(a.length?Math.max(...a):0)],['First',s[0]?dOnly(s[0].date):'-'],['Last',s.length?dOnly(s[s.length-1].date):'-']]}},
+ audit:{title:'Bank Account Edit Audit',sub:'Who edited a bank account, when and why',date:r=>dOnly(r.createdAt),
+  load:async()=>{const d=await api('/bank-manager?action=edit-audit&all=1');return d.edits||[]},
+  cols:[['Date / time',0,r=>dt(r.createdAt)],['Admin',0,r=>[r.adminName,r.adminEmail].filter(Boolean).join(' · ')||'BELM Operations Portal'],['Bank / account',0,r=>[r.bankName,r.accountName,r.accountNumber].filter(Boolean).join(' · ')],['Reason',0,r=>r.reason||'']],
+  sort:r=>String(r.createdAt||''),
+  search:r=>[r.adminName,r.adminEmail,r.bankName,r.accountName,r.accountNumber,r.reason].join(' '),
+  cards:rows=>{const s=rows.slice().sort((x,y)=>String(x.createdAt).localeCompare(String(y.createdAt)));return [['Edits recorded',rows.length],['First edit',s[0]?dOnly(s[0].createdAt):'-'],['Last edit',s.length?dOnly(s[s.length-1].createdAt):'-']]}}
+};
+function apply(){
+ const D=DEFS[type],all=cache[type]||[];
+ const f=$('mhFrom').value,t=$('mhTo').value,s=$('mhQ').value.trim().toLowerCase(),o=$('mhOrder').value;
+ $('mhFrom').disabled=$('mhTo').disabled=!D.date;
+ view=all.filter(r=>{if(D.date){const d=D.date(r);if(f&&d<f)return false;if(t&&d>t)return false}return !s||String(D.search(r)).toLowerCase().includes(s)});
+ view.sort((a,b)=>(o==='asc'?1:-1)*String(D.sort(a)).localeCompare(String(D.sort(b))));
+ cols=D.cols;
+ $('mhCount').textContent=view.length+' of '+all.length+' records';
+ $('mhEmpty').style.display=view.length?'none':'block';
+ $('mhCards').innerHTML=D.cards(view).map(x=>'<div class="mh-card"><small>'+esc(x[0])+'</small><b>'+esc(x[1])+'</b></div>').join('');
+ $('mhHead').innerHTML='<tr><th>#</th>'+cols.map(c=>'<th'+(c[1]?' class="num"':'')+'>'+esc(c[0])+'</th>').join('')+'</tr>';
+ $('mhRows').innerHTML=view.map((r,i)=>'<tr><td class="nw">'+(i+1)+'</td>'+cols.map(c=>{const v=c[2](r);return '<td class="'+(c[1]?'num':'')+'">'+esc(c[1]?money(v):v||'—')+'</td>'}).join('')+'</tr>').join('');
+ $('mhFoot').innerHTML=D.total!=null&&view.length?'<tr><td></td>'+cols.map((c,i)=>i===D.total?'<td class="num"><b>'+esc(money(view.reduce((a,r)=>a+Number(c[2](r)||0),0)))+'</b></td>':'<td>'+(i===0?'<b>Total</b>':'')+'</td>').join('')+'</tr>':'';
+}
+async function show(t){
+ type=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+ const D=DEFS[t];$('mhTitle').textContent=D.title;$('mhSub').textContent=D.sub;document.title=D.title+' — BELM';
+ const u=new URL(location.href);u.searchParams.set('type',t);history.replaceState(null,'',u);
+ try{if(!cache[t])cache[t]=await D.load();apply()}catch(e){$('mhTitle').textContent='Could not load report';$('mhSub').textContent=e.message}
+}
+function period(){const f=$('mhFrom').value,t=$('mhTo').value;return f||t?(f||'start')+' → '+(t||'today'):'All time'}
+function docHtml(){
+ const D=DEFS[type];
+ let h='<div class="xr-head"><div><h1>'+esc(D.title)+'</h1><small>BELM General Tech Service Limited · BELM Operations Portal</small></div><div style="text-align:right"><small>Generated<br>'+esc(dt(new Date()))+'</small></div></div>';
+ h+='<table><tr><th>Report</th><td>'+esc(D.sub)+'</td><th>Period</th><td>'+esc(D.date?period():'As at today')+'</td></tr><tr><th>Records</th><td>'+view.length+'</td><th>Order</th><td>'+esc($('mhOrder').value==='asc'?'Oldest first':'Newest first')+'</td></tr></table>';
+ h+='<div class="xr-sum">'+D.cards(view).map(x=>'<span>'+esc(x[0])+'<br><b>'+esc(x[1])+'</b></span>').join('')+'</div>';
+ h+='<h2>'+esc(D.title.replace(' Report',''))+' register</h2><table><thead><tr><th>#</th>'+cols.map(c=>'<th'+(c[1]?' class="num"':'')+'>'+esc(c[0])+'</th>').join('')+'</tr></thead><tbody>'
+  +view.map((r,i)=>'<tr><td>'+(i+1)+'</td>'+cols.map(c=>{const v=c[2](r);return '<td'+(c[1]?' class="num"':'')+'>'+esc(c[1]?money(v):(v||'—'))+'</td>'}).join('')+'</tr>').join('')+'</tbody>';
+ if(D.total!=null&&view.length)h+='<tfoot><tr><td></td>'+cols.map((c,i)=>i===D.total?'<td class="num">'+esc(money(view.reduce((a,r)=>a+Number(c[2](r)||0),0)))+'</td>':'<td>'+(i===0?'TOTAL':'')+'</td>').join('')+'</tr></tfoot>';
+ h+='</table><div class="xr-sign"><div>Prepared by</div><div>Checked by</div><div>Approved by</div></div><p class="xr-foot">System generated from live BELM Portal records. Figures are as recorded at the time of generation.</p>';
+ return h;
+}
+function csvDownload(){
+ const D=DEFS[type];
+ const out=[cols.map(c=>c[0])].concat(view.map(r=>cols.map(c=>{const v=c[2](r);return c[1]?Number(v||0).toFixed(2):(v==null?'':v)})));
+ if(D.total!=null&&view.length)out.push(cols.map((c,i)=>i===D.total?view.reduce((a,r)=>a+Number(c[2](r)||0),0).toFixed(2):(i===0?'TOTAL':'')));
+ const cell=v=>{let t=String(v);if(/^[\s]*[=+\-@]/.test(t)&&!/^-?\d+(\.\d+)?$/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
+ const b=new Blob(['\ufeff'+out.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='BELM-'+type+'-report-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
+$('mhExtract').addEventListener('click',()=>{if(!view.length){alert('No records to extract.');return}$('xrTitle').textContent=DEFS[type].title;$('xrDoc').innerHTML=docHtml();$('xr').classList.add('on');$('xr').scrollTop=0});
+$('xrClose').addEventListener('click',()=>$('xr').classList.remove('on'));
+$('xrPrint').addEventListener('click',()=>window.print());
+$('xrCsv').addEventListener('click',csvDownload);
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)show(b.dataset.t)});
+['mhFrom','mhTo','mhOrder'].forEach(id=>$(id).addEventListener('change',apply));$('mhQ').addEventListener('input',apply);
+$('mhClear').addEventListener('click',()=>{$('mhFrom').value='';$('mhTo').value='';$('mhQ').value='';$('mhOrder').value='desc';apply()});
+$('mhOrder').value='desc';
+$('mhBack').addEventListener('click',e=>{if(history.length>1&&document.referrer&&new URL(document.referrer).origin===location.origin){e.preventDefault();history.back()}});
+show(type);
+})();
+</script></body></html>

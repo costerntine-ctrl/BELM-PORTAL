@@ -526,3 +526,12 @@ test('V1076 withdrawal asks only cheque number, amount and purpose; finance data
   assert.match(html, /what is this withdrawal for/); assert.match(html, /vat-manual-details/);
   assert.match(fs.readFileSync('backend/api/bank_manager.php', 'utf8'), /if \(\$withdrawnBy === ''\) \$withdrawnBy = trim/);
 });
+
+test('V1077 Bank report history uses the report-history design with PDF and CSV', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync('frontend/bank-report-history/index.html', 'utf8');
+  for (const s of ['Extract Report', 'Print / Save as PDF', 'Download CSV', 'withdrawals-history', 'edit-audit&all=1', '@page{size:A4 landscape', 'Prepared by']) assert.ok(html.includes(s), s);
+  const rr = fs.readFileSync('frontend/role-reports/app.js', 'utf8');
+  assert.match(rr, /bank-report-history\/\?type=withdrawals/); assert.doesNotMatch(rr, /bank-controller\/\?module=bank#withdrawalRows/);
+  assert.match(fs.readFileSync('backend/api/bank_manager.php', 'utf8'), /action === 'withdrawals-history'/);
+});

@@ -54,7 +54,7 @@
   store_keeper:[section('Store Reports','BELM inventory reporting.',[c('INVENTORY','Inventory Reports','Stock balance, stock in/out and spare usage.','/reports-manager/?view=inventory&module=inventory'),c('AUDIT','Stock Audit','Inventory change and movement audit.','/spare-parts-manager/?view=audit&module=inventory'),c('SHORTAGE','Low Stock','Shortage and reorder attention list.','/spare-parts-manager/?view=low-stock&module=inventory'),c('TOOLS','Tools Register','Tool issue and return records.','/spare-parts-manager/?view=tools&module=inventory')])],
   registration_sales:[section('Registration & Sales Reports','Customer onboarding and commercial activity.',[c('CUSTOMERS','Customer Reports','Registered customers, machines and service activity.','/reports-manager/?module=registration'),c('REGISTRATION','Registration Records','Applications and approvals.','/admin-applications/?module=registration'),c('CONTRACTS','Contracts & Service','Customer contracts and service coverage.','/contracts-workshops/?module=registration')])],
   finance_accounts:[section('Finance Reports','Billing and financial accountability.',[c('OVERVIEW','Finance Overview','Invoice, payment, expense, proforma and receipt totals.','/billing-manager/?module=finance'),c('INVOICES','Invoices','Invoice records.','/billing-manager/?tab=invoices&module=finance'),c('PAYMENTS','Payments','Payment records.','/billing-manager/?tab=payments&module=finance'),c('EXPENSES','Expenses','BELM company expenses.','/billing-manager/?tab=expenses&module=finance'),c('PROFORMA','Proforma','Proforma records.','/billing-manager/?tab=proformas&module=finance'),c('RECEIPTS','Receipts','Official receipt records.','/billing-manager/?tab=receipts&module=finance')])],
-  bank_controller:[section('Bank Control Reports','Bank-only financial control; customer finance workspaces are not exposed.',[c('BANK','Bank Accounts','Current bank balances and account records.','/bank-controller/?module=bank'),c('WITHDRAWALS','Withdrawals','Withdrawal records and approvals.','/bank-controller/?module=bank#withdrawalRows'),c('AUDIT','Bank Edit Audit','Protected account edit trail.','/bank-controller/?module=bank#bankEditAuditPanel')])],
+  bank_controller:[section('Bank Control Reports','Bank-only financial control; customer finance workspaces are not exposed.',[c('BANK','Bank Accounts','Current bank balances and account records.','/bank-report-history/?type=accounts'),c('WITHDRAWALS','Withdrawals','Withdrawal history: cheque no., amount, purpose. PDF and CSV.','/bank-report-history/?type=withdrawals'),c('AUDIT','Bank Edit Audit','Protected account edit trail.','/bank-report-history/?type=audit')])],
   system_coordinator:[]
  };
  const isAnalysis=card=>card.tag==='ANALYSIS'||/analysis|management overview|finance overview/i.test(card.title)||/\/workshop-analysis|view=analysis/.test(card.href);
@@ -64,8 +64,8 @@
    ...belmMaps.workshop_manager,
    ...['procurement','store_keeper','registration_sales'].flatMap(key=>belmMaps[key]),
    section('Bank Account Management','Bank audit and withdrawal records.',[
-     c('BANK AUDIT','Bank Audit','Protected bank account edit and approval trail.','/bank-controller/?module=bank#bankEditAuditPanel'),
-     c('WITHDRAWALS','Withdrawals','Withdrawal records and approvals.','/bank-controller/?module=bank#withdrawalRows')
+     c('BANK AUDIT','Bank Audit','Protected bank account edit and approval trail.','/bank-report-history/?type=audit'),
+     c('WITHDRAWALS','Withdrawals','Withdrawal records and approvals.','/bank-report-history/?type=withdrawals')
    ]),
    section('Finance','Financial documents and expense records.',[
      c('PROFORMA','Proforma','Proforma records.','/billing-manager/?tab=proformas&module=finance'),

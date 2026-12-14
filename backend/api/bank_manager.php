@@ -184,14 +184,29 @@ function require_bank_account_edit_confirmation(array $user, array $body): array
 // Recent bank-account edits, with the actor snapshot and the written reason.
 // This is intentionally read-only and restricted by the Bank Controller page
 // permission already enforced above.
+// V1077: full withdrawal history for the Bank report page (no 100-row cap, read-only).
+if ($method === 'GET' && $action === 'withdrawals-history') {
+    $rows = db()->query(
+        'SELECT w.id, w.date, w.cheque_number, w.description, w.amount, w.withdrawn_by, w.created_at,
+                b.bank_name, b.account_name, b.account_number
+         FROM bank_withdrawals w
+         JOIN bank_accounts b ON b.id = w.bank_account_id
+         WHERE w.deleted_at IS NULL
+         ORDER BY w.date DESC, w.created_at DESC
+         LIMIT 20000'
+    )->fetchAll();
+    json_out(['withdrawals' => $rows]);
+}
+
 if ($method === 'GET' && $action === 'edit-audit') {
+    $auditLimit = isset($_GET['all']) ? 20000 : 100;
     $stmt = db()->query(
         "SELECT a.id, a.created_at, a.metadata, u.name AS current_actor_name, u.email AS current_actor_email
          FROM activity_logs a
          LEFT JOIN users u ON u.id = a.user_id
          WHERE a.action = 'bank-account-edited' AND a.entity = 'bankAccount'
          ORDER BY a.created_at DESC
-         LIMIT 100"
+         LIMIT $auditLimit"
     );
     $rows = [];
     foreach ($stmt->fetchAll() as $row) {

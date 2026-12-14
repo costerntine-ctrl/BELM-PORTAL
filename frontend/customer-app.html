@@ -10,7 +10,7 @@
   <title>BELM Portal — Sign in</title>
   <link rel="manifest" href="/belm-app.webmanifest" />
   <link rel="apple-touch-icon" href="/app-icon-192.png" />
-  <link rel="stylesheet" href="/customer-app.css?v=925-brand" />
+  <link rel="stylesheet" href="/customer-app.css?v=1070-service-request" />
   <link rel="stylesheet" href="/password-visibility.css?v=917-unified">
 <!-- V835: the sign-in page loads no dashboard/session runtime (navigation, theme, sidebar, report scripts) so a stale session can never interfere with the credential inputs. -->
 <script defer src="/language-preferences.js?v=927-lang"></script>
@@ -43,6 +43,8 @@
       </form>
       <div id="errorBox" class="error" hidden></div>
       <p id="installTip" class="hint" hidden></p>
+      <a id="serviceRequestButton" class="service-request-button" href="/apply/" hidden>Portal Service Request</a>
+      <p id="serviceRequestNote" class="service-request-note" hidden>New company? Request service as a BELM customer, or as an independent company that manages its own system. When approved you get your own link and app for you and your users.</p>
       <div class="actions">
         <a href="/forgot-password/">Forgot password? Get OTP</a>
         <button type="button" id="installButton" class="text-button" hidden>Install as App</button>
@@ -66,6 +68,6 @@
       <p class="privacy">Saved browser credentials may autofill these fields, but you can overwrite them before signing in.</p>
     </section>
   </main>
-  <script src="/customer-app.js?v=1061-company-link"></script>
+  <script src="/customer-app.js?v=1070-service-request"></script>
 </body>
 </html>

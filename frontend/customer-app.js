@@ -118,6 +118,7 @@
   });
 
   // V1061: the company link installs as that company's own app.
+  if(!slug){const b=document.getElementById('serviceRequestButton'),n=document.getElementById('serviceRequestNote'); if(b)b.hidden=false; if(n)n.hidden=false}
   if(slug){
     const mf=document.querySelector('link[rel=manifest]'); if(mf)mf.href='/api/app-manifest?slug='+encodeURIComponent(slug);
     if(!isBelm){const sl=document.getElementById('staffRequestLink'); if(sl){sl.href='/apply/staff/?c='+encodeURIComponent(slug); sl.hidden=false}}

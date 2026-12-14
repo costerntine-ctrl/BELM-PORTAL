@@ -469,3 +469,9 @@ test('V1069 customer and machine cards keep a standard size (auto-fill + fixed m
   a.match(f.readFileSync('frontend/customers-manager/fleet-maintenance.css', 'utf8'), /auto-fill, minmax\(min\(100%, 290px\), 340px\)/);
   a.match(f.readFileSync('frontend/customers-manager/manager.css', 'utf8'), /#customerGrid\.customer-grid\.fleet-machine-grid/);
 });
+
+test('V1070 login page has Portal Service Request button to /apply (generic login only)', () => {
+  const f = require('fs'), a = require('assert');
+  a.match(f.readFileSync('frontend/customer-app.html', 'utf8'), /id="serviceRequestButton"[^>]*href="\/apply\/"[^>]*>Portal Service Request</);
+  a.match(f.readFileSync('frontend/customer-app.js', 'utf8'), /if\(!slug\)\{const b=document\.getElementById\('serviceRequestButton'\)/);
+});

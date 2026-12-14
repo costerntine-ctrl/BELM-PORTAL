@@ -101,7 +101,7 @@ json_out([
         'id' => $id, 'customer' => $m['customer_name'], 'customerAddress' => $m['customer_address'],
         'type' => $m['machine_type'], 'brand' => $m['brand'], 'model' => $m['model'],
         'fleet' => $m['fleet_number'], 'serial' => $m['serial_number'], 'reg' => $m['reg_number'],
-        'capacity' => $m['capacity'] ?? null, 'location' => $m['location'] ?? null,
+        'capacity' => $m['capacity'] ?? null, 'location' => $m['location'] ?? null, 'serviceKit' => $m['service_kit'] ?? 'OK',
         'operationalStatus' => $m['operational_status'] ?? null, 'operationalNote' => $m['operational_status_note'] ?? null,
         'serviceIntervalHours' => $m['service_interval_hours'], 'lastServiceHours' => $m['last_service_hours'],
     ],

@@ -494,3 +494,13 @@ test('V1072 purchase price is visible only to Admin, Store Keeper, Procurement a
   const mgr = fs.readFileSync('frontend/spare-parts-manager/manager.js', 'utf8');
   assert.match(mgr, /pricesVisible === false/);
 });
+
+test('V1073 machine profile Edit/Delete/Forget work in place', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync('frontend/machine-profile/index.html', 'utf8');
+  assert.doesNotMatch(html, /id="manageLink"/);
+  for (const id of ['mEdit', 'mDelete', 'mForget']) assert.ok(html.includes('id="' + id + '"'), id);
+  assert.match(html, /\/delete-confirm\.js/); assert.match(html, /\/edit-confirm\.js/);
+  assert.match(html, /\?permanent=1/);
+  assert.match(fs.readFileSync('backend/api/machine_profile.php', 'utf8'), /'serviceKit'/);
+});

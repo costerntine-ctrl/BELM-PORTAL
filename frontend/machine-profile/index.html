@@ -38,6 +38,8 @@ textarea{width:100%;min-height:140px;padding:12px;border-radius:10px;border:1px 
 </style>
 <link rel="stylesheet" href="/belm-logo-palette.css?v=925-brand">
 <script src="/operator-machine-select.js?v=912-op-machine-select"></script>
+<script src="/delete-confirm.js"></script>
+<script src="/edit-confirm.js"></script>
 <style>
 /* V1031: report cards in four colours - blue, black, green, yellow - with white text */
 #repGrid .repcard:nth-child(4n+1){background:linear-gradient(135deg,#123f93,#1f63c8)!important;border-color:#3f86ee!important}
@@ -51,7 +53,7 @@ textarea{width:100%;min-height:140px;padding:12px;border-radius:10px;border:1px 
 <div class="top"><button id="back" type="button">← Back</button><span class="muted">Machine Details</span></div>
 <main>
 <h1 id="title">Loading…</h1><p class="sub" id="sub"></p>
-<div class="tabs" role="tablist"><button class="tab" data-t="details" type="button">Details</button><button class="tab rep" data-t="report" type="button">Report It</button><a class="tab" id="tabCheck" href="#">Check Up</a><button class="tab" data-t="reports" type="button">Reports</button><button class="tab staff hid" data-t="parts" type="button">Service Parts</button><button class="tab job" data-t="job" type="button">Job Card</button><a class="tab staff hid" id="manageLink" href="#">Edit · Delete · Forget</a></div>
+<div class="tabs" role="tablist"><button class="tab" data-t="details" type="button">Details</button><button class="tab rep" data-t="report" type="button">Report It</button><a class="tab" id="tabCheck" href="#">Check Up</a><button class="tab" data-t="reports" type="button">Reports</button><button class="tab staff hid" data-t="parts" type="button">Service Parts</button><button class="tab job" data-t="job" type="button">Job Card</button><button class="tab mgr hid" id="mEdit" type="button">Edit</button><button class="tab mgr hid" id="mDelete" type="button" style="color:#ff9d57">Delete</button><button class="tab mgr sa hid" id="mForget" type="button" style="color:#ff6b6b">Forget</button></div>
 <div class="actbar"><a class="btn" id="reqSpare" href="#" style="display:none">Request Spare / Oil / Fuel</a></div>
 <section id="p-details" class="hid"><div class="card"><h2>Registration</h2><div class="facts" id="reg"></div></div><div class="card"><h2>Today</h2><div class="facts" id="live"></div></div></section>
 <section id="p-reports" class="hid"><div class="card"><h2>Reports for this machine</h2><div class="repgrid" id="repGrid"></div></div></section>
@@ -145,7 +147,36 @@ var staff=kind==='admin'||kind==='tech';
 if(staff){document.querySelectorAll('.tab.staff').forEach(function(b){b.classList.remove('hid')})}
 var jobHref=kind==='tech'?'/technician-job-cards/?machine='+encodeURIComponent(id):kind==='customer'?'/customer-job-card/':'/customers-manager/?view=maintenance&machine='+encodeURIComponent(id);
 document.getElementById('openJobs').href=jobHref;
-document.getElementById('manageLink').href='/customers-manager/?view=maintenance&machine='+encodeURIComponent(id);
+/* V1073: Edit / Delete / Forget work right here (no jump to the Machines page). */
+(function(){
+  var au={};try{au=JSON.parse(localStorage.getItem('belm_admin_user')||'{}')||{}}catch(e){}
+  var rn=String(au.role||au.roleName||''),isTechRole=/^technician$/i.test(rn),isSA=/^super admin$/i.test(rn);
+  if(kind==='admin'&&!isTechRole){document.querySelectorAll('.tab.mgr').forEach(function(b){if(!b.classList.contains('sa')||isSA)b.classList.remove('hid')})}
+  function api(method,url,body){return fetch(url,{method:method,cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().catch(function(){return{}}).then(function(d){if(!r.ok)throw new Error(d.error||('Error '+r.status));return d})})}
+  function toast(t,bad){var m=document.getElementById('mgrMsg');if(!m){m=document.createElement('p');m.id='mgrMsg';m.style.cssText='font-weight:700;margin:8px 0';document.querySelector('.tabs').insertAdjacentElement('afterend',m)}m.style.color=bad?'#ff8a80':'#4be08a';m.textContent=t}
+  function leave(){var r=q.get('returnTo');location.href=(r&&r.charAt(0)==='/'&&r.charAt(1)!=='/')?r:'/customers-manager/'}
+  function label(){var m=(window.__mp&&window.__mp.machine)||{};return [m.brand,m.model,m.fleet].filter(Boolean).join(' ')||'this machine'}
+  document.getElementById('mDelete').onclick=async function(){
+    var c=await window.belmConfirmDelete({title:'Delete machine?',message:'Delete '+label()+'? The record will move to the Recycle Bin.'});if(!c)return;
+    try{await api('DELETE','/api/customers/machines/'+encodeURIComponent(id),c);toast('Machine moved to the Recycle Bin.');setTimeout(leave,900)}catch(e){toast(e.message,true)}};
+  document.getElementById('mForget').onclick=async function(){
+    var c=await window.belmConfirmDelete({title:'Forget machine permanently?',message:'Permanently erase '+label()+' and its machine-only history? This skips the Recycle Bin and cannot be restored.'});if(!c)return;
+    try{await api('DELETE','/api/customers/machines/'+encodeURIComponent(id)+'?permanent=1',c);toast('Machine permanently forgotten.');setTimeout(leave,900)}catch(e){toast(e.message,true)}};
+  var F=[['machineType','Machine type','type'],['brand','Brand','brand'],['model','Model','model'],['regNumber','Registration number','reg'],['fleetNumber','Fleet number','fleet'],['serialNumber','Serial number','serial'],['capacity','Capacity (include unit)','capacity'],['location','Location','location']];
+  document.getElementById('mEdit').onclick=function(){
+    var m=(window.__mp&&window.__mp.machine)||{};if(!m.type&&!m.model)return toast('Machine is still loading…',true);
+    var dlg=document.getElementById('mEditDlg');if(dlg)dlg.remove();
+    dlg=document.createElement('dialog');dlg.id='mEditDlg';dlg.style.cssText='background:#0f2a57;color:#fff;border:1px solid #3f86ee;border-radius:16px;padding:18px;max-width:520px;width:92%';
+    dlg.innerHTML='<form method="dialog" id="mEditForm"><h2 style="margin:0 0 10px">Edit machine</h2>'+F.map(function(f){return '<label style="display:block;margin:8px 0;font-size:13px">'+f[1]+'<input name="'+f[0]+'" value="'+esc(m[f[2]]||'')+'" maxlength="255" style="display:block;width:100%;padding:9px;border-radius:8px;border:1px solid #3f86ee;background:#0a1d40;color:#fff;margin-top:3px"'+(f[0]==='model'||f[0]==='machineType'?' required':'')+'></label>'}).join('')+'<p id="mEditErr" style="color:#ff8a80;margin:6px 0"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" id="mEditCancel">Cancel</button><button type="submit" class="btn" id="mEditSave">Save machine</button></div></form>';
+    document.body.appendChild(dlg);dlg.showModal();
+    document.getElementById('mEditCancel').onclick=function(){dlg.close()};
+    document.getElementById('mEditForm').onsubmit=async function(ev){
+      ev.preventDefault();var fd=new FormData(ev.target),pl={serviceKit:m.serviceKit||'OK'};F.forEach(function(f){pl[f[0]]=String(fd.get(f[0])||'').trim()});
+      var c=await window.belmConfirmEdit({title:'Save machine changes?',message:'Enter the Edit PIN to confirm these machine changes.'});if(!c)return;
+      Object.assign(pl,c);var b=document.getElementById('mEditSave');b.disabled=true;
+      try{await api('PUT','/api/customers/machines/'+encodeURIComponent(id),pl);dlg.close();toast('Machine updated successfully.');await load()}
+      catch(e){document.getElementById('mEditErr').textContent=e.message;b.disabled=false}}};
+})();
 if(kind==='operator'){var jb=document.querySelector('.tab.job');if(jb)jb.classList.add('hid')}
 var spData={parts:[],templateParts:{},catalog:[]};
 function pv(p,a,b){return p[a]!=null?p[a]:p[b]}

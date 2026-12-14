@@ -541,3 +541,8 @@ test('V1078 router has no dispatch to a missing API file', () => {
   const idx = fs.readFileSync('backend/index.php', 'utf8');
   for (const m of idx.matchAll(/dispatch\('([a-z0-9_\-]+\.php)'/g)) assert.ok(fs.existsSync('backend/api/' + m[1]), m[1]);
 });
+
+test('V1079 HOD (Workshop Manager) can see the purchase price', () => {
+  const api = require('fs').readFileSync('backend/api/spare_parts.php', 'utf8');
+  assert.match(api, /'Workshop Manager'/);
+});

@@ -23,7 +23,7 @@ require_page_access($user, 'spare-parts');
 
 /**
  * V1072: BELM buys and sells spare parts, so the Purchase (cost) price is a BELM-internal figure.
- * It is shown to Admin, Store Keeper, Procurement and Finance only. Everyone else with Inventory access
+ * It is shown to Admin, HOD (Workshop Manager), Store Keeper, Procurement and Finance only. Everyone else with Inventory access
  * (e.g. Technician, HOD) keeps the Selling price but gets purchase_price = null.
  * Customers are buyers: they never reach this endpoint and never see BELM stock.
  */
@@ -33,6 +33,7 @@ function belm_can_see_purchase_price(array $user): bool {
         'Store Keeper', 'Storekeeper',
         'Procurement', 'Procurement Officer', 'Procurement Manager',
         'Finance', 'Finance Manager', 'Accounts', 'Accountant', 'Accounts Manager',
+        'Workshop Manager', 'Engineer', // HOD - WORKSHOP
     ]);
 }
 $method = $_SERVER['REQUEST_METHOD'];

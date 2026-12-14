@@ -555,3 +555,9 @@ test('V1080 Admin is read-only (read + download, no edit) inside Interact Roles'
   assert.match(fs.readFileSync('frontend/theme-manager.js', 'utf8'), /admin-readonly\.js/);
   assert.match(fs.readFileSync('frontend/emergency-contact/index.html', 'utf8'), /admin-readonly\.js/);
 });
+
+test('V1081 Service Provider choice sets is_machinery_admin (Independent = 1, BELM = 0)', () => {
+  const h = require('fs').readFileSync('backend/config/helpers.php', 'utf8');
+  assert.match(h, /'isMachineryAdmin' => \$isPortalCwm \? 1 : 0/);
+  assert.match(h, /'belmServiceProviderActive' => !\$isPortalCwm/);
+});

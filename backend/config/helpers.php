@@ -270,12 +270,14 @@ function belm_customer_registration_profile(?string $mode): array {
         // V14: every new customer starts with BELM as Service Provider until
         // Coordinator grants Technician capability. PORTAL-CWM may still start
         // with its Workshop module enabled; service ownership is separate.
-        'isMachineryAdmin' => 0,
+        // V1081: the applicant's Service Provider choice now sets the flag.
+        // BELM General Tech (TECHNICAL_DEP) -> 0; Independent (PORTAL_CWM) -> 1.
+        'isMachineryAdmin' => $isPortalCwm ? 1 : 0,
         // Independent PORTAL-CWM customers receive the Workshop module from
         // registration. TECHNICAL_DEP remains controlled by BELM's module
         // switch, preserving the existing commercial gate.
         'workshopModuleActive' => $isPortalCwm ? 1 : 0,
-        'belmServiceProviderActive' => true,
+        'belmServiceProviderActive' => !$isPortalCwm,
         'label' => $isPortalCwm ? 'PORTAL-CWM' : 'TECHNICAL DEP',
     ];
 }

@@ -1,0 +1,56 @@
+/* V1075 - Bank Controller dashboard: easier to use, one clear rhythm. */
+.bank-compact-page{scroll-behavior:smooth}
+.bank-compact-page .management-shell{max-width:1400px;margin-inline:auto}
+
+/* Sticky jump bar (replaces the removed Withdrawals / Bank Audit sidebar links) */
+.bank-jumpbar{
+  position:sticky;top:var(--bank-topbar-h,0px);z-index:30;display:flex;flex-wrap:wrap;gap:6px;align-items:center;
+  margin:0 0 14px;padding:8px 10px;border-radius:14px;
+  background:rgba(8,22,48,.92);backdrop-filter:blur(8px);border:1px solid var(--line,#1f3a6b);
+}
+.bank-jumpbar a{
+  padding:7px 12px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.02em;
+  text-decoration:none;color:#c9d9f5;border:1px solid transparent;transition:background .15s,color .15s;
+}
+.bank-jumpbar a:hover{background:rgba(63,134,238,.18);color:#fff}
+.bank-jumpbar a.is-active{background:var(--yellow,#f5b301);color:#111;border-color:var(--yellow,#f5b301)}
+.bank-jump-actions{margin-left:auto;display:flex;gap:8px}
+.bank-jump-actions button{padding:8px 14px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer}
+.bank-compact-page .dashboard-section{scroll-margin-top:calc(var(--bank-topbar-h,0px) + 70px);margin-bottom:22px}
+
+/* Hero: compact, so the numbers are visible without scrolling */
+.bank-compact-page .bank-hero{padding:16px 22px;min-height:0}
+.bank-compact-page .bank-hero h1{font-size:clamp(22px,2.6vw,30px);margin:2px 0 4px}
+.bank-compact-page .bank-hero p{margin:0}
+.bank-compact-page .bank-hero h1,.bank-compact-page .bank-hero .eyebrow,.bank-compact-page .bank-hero p{color:#fff!important}
+
+/* Section headings: one consistent look */
+.bank-compact-page .dashboard-section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--line,#1f3a6b)}
+.bank-compact-page .dashboard-section-head h2{margin:0;font-size:clamp(17px,1.8vw,22px)}
+.bank-compact-page .section-kicker{margin:0 0 2px}
+
+/* Tables: aligned columns, sticky header, zebra rows, numbers on the right */
+.bank-compact-page .table-wrap{max-height:420px;overflow:auto;border-radius:12px}
+.bank-compact-page .table-wrap table{width:100%;border-collapse:separate;border-spacing:0;table-layout:auto}
+.bank-compact-page .table-wrap thead th{
+  position:sticky;top:0;z-index:2;text-align:left;white-space:nowrap;font-size:11px;
+  background:#0c2250!important;color:#e6efff!important;padding:10px 12px;border-bottom:2px solid var(--yellow,#f5b301);
+}
+.bank-compact-page .table-wrap tbody td{padding:10px 12px;font-size:12.5px;vertical-align:middle;border-bottom:1px solid rgba(255,255,255,.07)}
+.bank-compact-page .table-wrap tbody tr:nth-child(even){background:rgba(255,255,255,.035)}
+.bank-compact-page .table-wrap tbody tr:hover{background:rgba(63,134,238,.14)}
+.bank-compact-page .table-wrap td:first-child{white-space:nowrap}
+.bank-compact-page .bank-records-panel .table-wrap th:nth-child(5),
+.bank-compact-page .bank-records-panel .table-wrap td:nth-child(5){text-align:right;font-variant-numeric:tabular-nums}
+.bank-compact-page .table-wrap td.empty,.bank-compact-page .table-wrap td.muted{text-align:center!important;padding:26px 12px;color:var(--muted,#9fb4d6);font-style:italic}
+
+/* Panels breathe a little, buttons are easy to hit */
+.bank-compact-page .panel{border-radius:16px}
+.bank-compact-page .panel .section-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+.bank-compact-page button.primary,.bank-compact-page button.secondary{min-height:38px}
+
+@media (max-width:760px){
+  .bank-jumpbar{overflow-x:auto;flex-wrap:nowrap}
+  .bank-jumpbar a{white-space:nowrap}
+  .bank-jump-actions{display:none}
+}

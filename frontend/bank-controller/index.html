@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/bank-controller/app.css?v=395-bank-edit-audit">
   <link rel="stylesheet" href="/bank-controller/compact.css?v=2-professional-bank-dashboard">
   <link rel="stylesheet" href="/bank-controller/metric-buttons.css?v=1071-metric-buttons">
+  <link rel="stylesheet" href="/bank-controller/dashboard-polish.css?v=1075-polish">
   <link rel="stylesheet" href="/theme-global.css?v=917-unified">
   <script src="/theme-manager.js?v=917-unified"></script>
   <link rel="stylesheet" href="/password-visibility.css?v=917-unified">
@@ -47,9 +48,23 @@
       </div>
     </section>
 
+    <nav class="bank-jumpbar" id="bankJumpbar" aria-label="Dashboard sections">
+      <a href="#secSnapshot">Snapshot</a>
+      <a href="#secAccounts">Accounts</a>
+      <a href="#secDebt">Debt &amp; Profit</a>
+      <a href="#secVat">VAT &amp; TRA</a>
+      <a href="#financeReviewPanel">Review</a>
+      <a href="#secWithdrawals">Withdrawals</a>
+      <a href="#secAudit">Bank Audit</a>
+      <span class="bank-jump-actions">
+        <button type="button" class="primary" id="quickAddWithdrawal">Record Withdrawal</button>
+        <button type="button" class="secondary" id="quickAddAccount">+ Bank Account</button>
+      </span>
+    </nav>
+
     <div id="pageAlert" class="alert hidden"></div>
 
-    <section class="dashboard-section" aria-labelledby="financeSnapshotTitle">
+    <section class="dashboard-section" id="secSnapshot" aria-labelledby="financeSnapshotTitle">
       <div class="dashboard-section-head">
         <div>
           <p class="section-kicker">COMPANY FINANCE</p>
@@ -61,7 +76,7 @@
     </section>
 
 
-    <section class="dashboard-section" aria-labelledby="vatLedgerTitle">
+    <section class="dashboard-section" id="secVat" aria-labelledby="vatLedgerTitle">
       <div class="dashboard-section-head"><div><p class="section-kicker">TAX SUPPORTING RECORDS</p><h2 id="vatLedgerTitle">VAT &amp; TRA Ledger</h2></div></div>
       <div class="panel" style="padding:22px">
         <p>Record eligible Input VAT, TRA payment evidence or VAT adjustments. These are supporting records, not confirmed TRA returns. TRA payment records do not automatically debit a bank account; reconcile their bank transaction reference separately.</p>
@@ -83,7 +98,7 @@
       </div>
     </section>
 
-    <section class="dashboard-section" aria-labelledby="debtProfitTitle" id="debtProfitSection">
+    <section class="dashboard-section" aria-labelledby="debtProfitTitle" id="debtProfitSection" data-jump-alias="secDebt">
       <div class="dashboard-section-head"><div><p class="section-kicker">AFTER INPUT &amp; OUTPUT VAT</p><h2 id="debtProfitTitle">Company Debt &amp; Company Profit</h2></div><span class="section-hint" id="dpSynced">Syncing…</span></div>
       <div class="dp-grid">
         <article class="dp-card dp-debt" id="dpDebt"><header><span>Company Debt</span><small>VAT owed to TRA (estimated)</small></header><strong id="dpDebtValue">—</strong><dl id="dpDebtLines"></dl><p class="dp-note">Output VAT − Input VAT ± adjustments − TRA payments. Customer Debt above is money owed <b>to</b> the company, not by it.</p></article>
@@ -91,7 +106,7 @@
       </div>
     </section>
 
-    <section class="dashboard-section bank-management-section" aria-labelledby="bankManagementTitle">
+    <section class="dashboard-section bank-management-section" id="secAccounts" aria-labelledby="bankManagementTitle">
       <div class="dashboard-section-head">
         <div>
           <p class="section-kicker">BANK MANAGEMENT</p>
@@ -146,7 +161,7 @@
       </section>
     </section>
 
-    <section class="dashboard-section records-section" aria-labelledby="withdrawalRecordsTitle">
+    <section class="dashboard-section records-section" id="secWithdrawals" aria-labelledby="withdrawalRecordsTitle">
       <section class="panel bank-records-panel">
         <div class="section-head">
           <div>
@@ -165,7 +180,7 @@
       </section>
     </section>
 
-    <section class="dashboard-section audit-section" aria-labelledby="bankAuditTitle">
+    <section class="dashboard-section audit-section" id="secAudit" aria-labelledby="bankAuditTitle">
       <section class="panel" id="bankEditAuditPanel">
         <div class="section-head">
           <div>
@@ -248,5 +263,6 @@
   <script src="/bank-controller/vat-ledger-ui.js?v=20"></script>
   <script src="/bank-controller/finance-review.js?v=23"></script>
 <script src="./company-debt-profit.js?v=920-debt-profit"></script>
+<script src="/bank-controller/dashboard-nav.js?v=1075-polish"></script>
 </body>
 </html>

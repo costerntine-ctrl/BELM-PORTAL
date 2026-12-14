@@ -510,3 +510,11 @@ test('V1074 Bank Controller sidebar keeps Dashboard only (no duplicate Withdrawa
   assert.match(js, /^\s*bank:\[\],/m);
   assert.doesNotMatch(js, /#withdrawalRows|#bankEditAuditPanel/);
 });
+
+test('V1075 Bank Controller dashboard has a jump bar and polished tables', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync('frontend/bank-controller/index.html', 'utf8');
+  assert.match(html, /id="bankJumpbar"/); assert.match(html, /dashboard-polish\.css/); assert.match(html, /dashboard-nav\.js/);
+  for (const id of ['secSnapshot', 'secAccounts', 'secVat', 'secWithdrawals', 'secAudit']) assert.ok(html.includes('id="' + id + '"'), id);
+  assert.match(fs.readFileSync('frontend/bank-controller/dashboard-polish.css', 'utf8'), /position:sticky/);
+});

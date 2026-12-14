@@ -1,0 +1,31 @@
+/* V1071 - Financial Snapshot: even 3-column grid, equal cards, clear button look. */
+.bank-compact-page #companyMetrics {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+  align-items: stretch;
+}
+.bank-compact-page #companyMetrics .metric-card {
+  display: flex; flex-direction: column; justify-content: space-between;
+  min-height: 118px; padding: 16px 18px; text-align: left; border-radius: 16px;
+  border-top-width: 4px;
+  transition: transform .15s, box-shadow .15s, border-color .15s;
+}
+.bank-compact-page #companyMetrics .metric-card span { font-size: 11px; letter-spacing: .06em; }
+.bank-compact-page #companyMetrics .metric-card strong { margin-top: 10px; font-size: clamp(20px, 2.2vw, 28px); }
+.bank-compact-page #companyMetrics .metric-card .metric-go {
+  display: block; margin-top: 10px; font-size: 11px; font-weight: 800; letter-spacing: .02em;
+  color: var(--blue, #2f7de1); opacity: .85;
+}
+.bank-compact-page #companyMetrics .metric-button { cursor: pointer; }
+.bank-compact-page #companyMetrics .metric-button:hover {
+  transform: translateY(-3px); box-shadow: 0 14px 28px rgba(0, 0, 0, .28);
+}
+.bank-compact-page #companyMetrics .metric-button:hover .metric-go { opacity: 1; text-decoration: underline; }
+.bank-compact-page #companyMetrics .metric-button:active { transform: translateY(-1px); }
+.bank-compact-page #companyMetrics .metric-button:focus-visible { outline: 3px solid var(--yellow, #f5b301); outline-offset: 2px; }
+.metric-target-flash { animation: metricFlash 1.4s ease; }
+@keyframes metricFlash { 0%, 100% { box-shadow: none; } 30% { box-shadow: 0 0 0 4px rgba(245, 179, 1, .7); } }
+@media (max-width: 1100px) { .bank-compact-page #companyMetrics { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+@media (max-width: 600px) { .bank-compact-page #companyMetrics { grid-template-columns: 1fr !important; } }
+@media (prefers-reduced-motion: reduce) { .metric-target-flash { animation: none; } .bank-compact-page #companyMetrics .metric-card { transition: none; } }

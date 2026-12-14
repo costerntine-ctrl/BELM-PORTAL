@@ -475,3 +475,10 @@ test('V1070 login page has Portal Service Request button to /apply (generic logi
   a.match(f.readFileSync('frontend/customer-app.html', 'utf8'), /id="serviceRequestButton"[^>]*href="\/apply\/"[^>]*>Portal Service Request</);
   a.match(f.readFileSync('frontend/customer-app.js', 'utf8'), /if\(!slug\)\{const b=document\.getElementById\('serviceRequestButton'\)/);
 });
+
+test('V1071 Bank Controller Financial Snapshot cards are buttons with targets and an even 3-column layout', () => {
+  const f = require('fs'), a = require('assert');
+  const js = f.readFileSync('frontend/bank-controller/metric-buttons.js', 'utf8'), css = f.readFileSync('frontend/bank-controller/metric-buttons.css', 'utf8'), html = f.readFileSync('frontend/bank-controller/index.html', 'utf8');
+  a.match(js, /setAttribute\('role', 'button'\)/); a.match(js, /MutationObserver/); a.match(js, /06-storekeeper/);
+  a.match(css, /repeat\(3, minmax\(0, 1fr\)\) !important/); a.match(html, /metric-buttons\.js/); a.match(html, /metric-buttons\.css/);
+});

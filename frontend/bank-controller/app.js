@@ -142,6 +142,7 @@
     }
   }
 
+  window.belmOpenCustomerDebt = openCustomerDebtDrilldown;
   document.getElementById("companyMetrics")?.addEventListener("click", (event) => {
     const card = event.target.closest("[data-metric-click]");
     if (card && card.dataset.metricClick === "Customer Debt") openCustomerDebtDrilldown();

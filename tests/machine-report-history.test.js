@@ -572,3 +572,8 @@ test('V1082 customer display name "Company - WM" and company logo behind every c
   assert.match(fs.readFileSync('backend/api/checklist_reports_helpers.php', 'utf8'), /pdf_session_customer_watermark/);
   assert.match(fs.readFileSync('backend/api/customer_portal.php', 'utf8'), /pdf_session_customer_watermark/);
 });
+
+test('V1083 Admin read-only guard is switched off (Admin can edit in Interact Roles)', () => {
+  const js = require('fs').readFileSync('frontend/admin-readonly.js', 'utf8');
+  assert.match(js, /var ENABLED = false;\s*\n\s*if \(!ENABLED\) return;/);
+});

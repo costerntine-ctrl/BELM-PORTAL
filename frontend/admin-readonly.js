@@ -3,6 +3,10 @@
    the Admin can read and download (PDF / CSV / print) but cannot add, edit, delete, approve or send. */
 (function () {
   'use strict';
+  // V1083: switched OFF while the other roles are being completed (Admin can edit everywhere again).
+  // Set to true to turn the read-only guard back on in Interact Roles.
+  var ENABLED = false;
+  if (!ENABLED) return;
   try {
     if (window.__belmReadOnlyGuard || window.top !== window.self) return;
     var qs = new URLSearchParams(location.search);

@@ -1,5 +1,5 @@
 // V1080: Admin read-only guard for "Interact Roles" (loaded synchronously so no write can slip through).
-try{if(!window.__belmReadOnlyGuard&&document.readyState==='loading'&&!document.querySelector('script[src^="/admin-readonly.js"]'))document.write('<script src="/admin-readonly.js?v=1080-readonly"><\/script>');else if(!window.__belmReadOnlyGuard&&!document.querySelector('script[src^="/admin-readonly.js"]')){const ro=document.createElement('script');ro.src='/admin-readonly.js?v=1080-readonly';(document.head||document.documentElement).appendChild(ro)}}catch(_){}
+try{if(!window.__belmReadOnlyGuard&&document.readyState==='loading'&&!document.querySelector('script[src^="/admin-readonly.js"]'))document.write('<script src="/admin-readonly.js?v=1083-readonly-off"><\/script>');else if(!window.__belmReadOnlyGuard&&!document.querySelector('script[src^="/admin-readonly.js"]')){const ro=document.createElement('script');ro.src='/admin-readonly.js?v=1083-readonly-off';(document.head||document.documentElement).appendChild(ro)}}catch(_){}
 // Shared entry point also covers customer dashboards without navigation-context.
 (function(){
   if(!['belm_admin_token','belm_tech_token','belm_customer_token','belm_operator_token'].some(k=>localStorage.getItem(k)))return;

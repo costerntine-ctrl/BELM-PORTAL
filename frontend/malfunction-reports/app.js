@@ -28,7 +28,20 @@ function trackIndex(j){const st=String(j.status||'').toUpperCase(),sg=String(j.s
   return 0}
 function trackHtml(j){const st=String(j.status||'').toUpperCase();if(['CANCELLED','REJECTED'].includes(st))return '';const at=trackIndex(j);
   return '<div class="mf-track" aria-label="Job process">'+TRACK.map((n,i)=>'<span class="mf-step'+(i<at?' done':i===at?' now':'')+'">'+esc(n)+'</span>').join('')+'</div>'}
-const jobHref=j=>j.reportId?url('job',{report:j.reportId}):'/breakdown-workflow/?actor='+(isCustomer?'customer':(A==='admin'?'admin':'technician'));
+function jobHref(job) {
+  if (job.reportId) return url('job', {report: job.reportId});
+  const id = String(job.id || '');
+  const completed = String(job.status || '').toUpperCase() === 'COMPLETED';
+  if (completed) {
+    const params = new URLSearchParams({actor: isCustomer ? 'customer' : (me.tech ? 'technician' : 'admin'), id, returnTo: location.pathname + location.search});
+    return '/completed-maintenance-reports/?' + params;
+  }
+  if (me.tech) return '/technician-job-cards/?' + new URLSearchParams({jobId: id});
+  const workspace = isCustomer
+    ? '/customer-workshop-manager/job-cards.html'
+    : '/concept-dashboards/11-workshop-manager/job-cards.html';
+  return workspace + '?' + new URLSearchParams({jcSection: 'detail', jobId: id});
+}
 const due=j=>j.dueDate?' · Due '+esc(String(j.dueDate).slice(0,10)):'';
 let me={manager:false,tech:false},counts={};
 

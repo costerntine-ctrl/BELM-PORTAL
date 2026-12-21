@@ -228,7 +228,7 @@
   // A verified machine photo always wins. Without one show a type-labelled
   // pictogram, never an unrelated photo or a guessed make/model.
   function machineVisualType(card, info) {
-    const source = [card.dataset.machineType, card.dataset.belmMachineType,
+    const source = [liveOf(card)?.machineType, card.dataset.machineType, card.dataset.belmMachineType,
       card.getAttribute('data-machine-type'), info.meta, info.title].filter(Boolean).join(' ').toLowerCase();
     const groups = [
       [/reach.?stacker|container.?handler/, '🚢', 'Reach stacker'],
@@ -246,7 +246,7 @@
     ];
     const match = groups.find(([re]) => re.test(source));
     // The registered machine type is authoritative (catalog name), regardless of keyword matching.
-    const registered = String(card.dataset.machineType || card.dataset.belmMachineType || '').trim();
+    const registered = String(liveOf(card)?.machineType || card.dataset.machineType || card.dataset.belmMachineType || '').trim();
     if (registered) {
       const cat = (window.BelmMachineTypes?.list || []).find((n) => String(n).toLowerCase() === registered.toLowerCase());
       return { icon: match ? match[1] : '⚙️', label: cat || registered };
@@ -262,7 +262,7 @@
   }
 
   function machineTypeImage(card) {
-    const name = card.dataset.machineType || card.dataset.belmMachineType ||
+    const name = liveOf(card)?.machineType || card.dataset.machineType || card.dataset.belmMachineType ||
       card.querySelector('[data-machine-type]')?.getAttribute('data-machine-type') || '';
     return name && window.BelmMachineTypes ? { src: window.BelmMachineTypes.imageFor(name), name } : null;
   }
@@ -283,7 +283,7 @@
   async function loadLive(cards) {
     if (liveStore.busy) return;
     const now = Date.now();
-    const ids = [...new Set(cards.map(cardMachineId).filter(Boolean))].filter((id) => !liveStore.asked[id] || now - liveStore.asked[id] > 60000);
+    const ids = [...new Set(cards.map(cardMachineId).filter(Boolean))].filter((id) => !liveStore.asked[id] || now - liveStore.asked[id] > 55000);
     const token = liveToken();
     if (!ids.length || !token) return;
     liveStore.busy = true;
@@ -303,8 +303,12 @@
 
   function liveHours(card) {
     const l = liveOf(card); if (!l) return '';
-    if (!l.checkedToday || l.hourMeter === null) return 'Not checked today';
-    return Number(l.hourMeter).toLocaleString('en-US', { maximumFractionDigits: 1 }) + ' h';
+    if (l.hourMeter === null) return 'Not checked yet';
+    const hours = Number(l.hourMeter).toLocaleString('en-US', { maximumFractionDigits: 1 }) + ' h';
+    if (l.checkedToday) return hours;
+    // Not checked today: show the last reading with its date, never as today's.
+    const day = new Date(String(l.checkedAt || '').replace(' ', 'T').replace(/([+-]\d{2})$/, '$1:00'));
+    return isNaN(day) ? 'Not checked today' : `${hours} (last: ${day.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', timeZone: 'Africa/Dar_es_Salaam' })})`;
   }
   function liveOperator(card) {
     const l = liveOf(card); if (!l) return '';
@@ -637,6 +641,11 @@
     if (!internalOnly) queue();
   }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'src', 'value', 'disabled', 'aria-disabled'] });
   window.addEventListener('belm:machine-photo-changed', queue);
+  // V1085: keep the live facts current while the page is open, and when returning to it.
+  const refreshLive = () => { if (!document.hidden) loadLive([...document.querySelectorAll('.belm-shared-machine-card-v827')]); };
+  window.setInterval(refreshLive, 60000);
+  document.addEventListener('visibilitychange', refreshLive);
+  window.addEventListener('pageshow', (event) => { if (event.persisted) { liveStore.asked = {}; refreshLive(); } });
   window.addEventListener('belm-customer-activity-status-changed', queue);
   window.addEventListener('belm-technician-data-changed', queue);
   window.addEventListener('resize', queue, { passive: true });

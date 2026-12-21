@@ -456,6 +456,8 @@ if ($method === 'GET' && !$action) {
                     $privacyMachine['service_history'],
                     $privacyMachine['service_interval_hours'],
                     $privacyMachine['service_schedule_baseline_hours'],
+                    $privacyMachine['next_service_due_hours'],
+                    $privacyMachine['next_service_type_hours'],
                     $privacyMachine['service_kit']
                 );
             }
@@ -515,6 +517,8 @@ if ($method === 'GET' && $action === 'one') {
                 $privacyMachine['service_history'],
                 $privacyMachine['service_interval_hours'],
                 $privacyMachine['service_schedule_baseline_hours'],
+                $privacyMachine['next_service_due_hours'],
+                $privacyMachine['next_service_type_hours'],
                 $privacyMachine['service_kit']
             );
         }

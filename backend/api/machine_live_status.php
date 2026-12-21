@@ -16,8 +16,9 @@ if ($p['type'] === 'staff') {
     $belm = empty($u['isCustomerManaged']);
     if (!$belm) { $cid = (string)($u['assignedCustomerId'] ?? ''); if ($cid === '') json_error('No assigned customer', 403); $where[] = 'm.customer_id=?'; $args[] = $cid; }
     elseif ($role === 'technician') {
-        $where[] = "(EXISTS (SELECT 1 FROM machine_technician_assignments a WHERE a.machine_id=m.id AND a.technician_id=? AND a.ended_at IS NULL) OR EXISTS (SELECT 1 FROM digital_job_cards j WHERE j.machine_id=m.id AND j.technician_id=? AND j.status NOT IN ('COMPLETED','CANCELLED')))";
-        $args[] = (string)$u['id']; $args[] = (string)$u['id'];
+        $where[] = "(EXISTS (SELECT 1 FROM machine_technician_assignments a WHERE a.machine_id=m.id AND a.technician_id=? AND a.ended_at IS NULL) OR EXISTS (SELECT 1 FROM digital_job_cards j WHERE j.machine_id=m.id AND j.technician_id=? AND j.status NOT IN ('COMPLETED','CANCELLED')) OR (?::text<>'' AND m.customer_id::text=?::text))";
+        // V1085: same scope as machine_profile.php - every machine of the technician's assigned customer.
+        $args[] = (string)$u['id']; $args[] = (string)$u['id']; $hc = (string)($u['assignedCustomerId'] ?? ''); $args[] = $hc; $args[] = $hc;
     }
 } elseif ($p['type'] === 'customer') {
     $u = require_customer_auth(); $where[] = 'm.customer_id=?'; $args[] = (string)$u['id'];
@@ -28,7 +29,7 @@ if ($p['type'] === 'staff') {
     $where[] = '(m.id=? OR m.customer_id=?)'; $args[] = $row['machine_id']; $args[] = $row['customer_id'];
 } else json_error('Not allowed', 403);
 
-$s = db()->prepare('SELECT m.id, m.capacity, m.location FROM machines m WHERE ' . implode(' AND ', $where));
+$s = db()->prepare('SELECT m.id, m.machine_type, m.capacity, m.location FROM machines m WHERE ' . implode(' AND ', $where));
 $s->execute($args);
 $out = [];
 $tz = "Africa/Dar_es_Salaam";
@@ -42,6 +43,7 @@ foreach ($s->fetchAll() as $m) {
         WHERE s.machine_id=? AND s.signed_out_at IS NULL AND s.status='OPEN' ORDER BY s.signed_in_at DESC LIMIT 1");
     $o->execute([$id]); $op = $o->fetch() ?: null;
     $out[$id] = [
+        'machineType' => trim((string)($m['machine_type'] ?? '')) ?: null,
         'capacity' => $m['capacity'] !== null && $m['capacity'] !== '' ? $m['capacity'] : null,
         'location' => $m['location'] !== null && $m['location'] !== '' ? $m['location'] : null,
         'hourMeter' => $chk ? (float)$chk['hour_meter_reading'] : null,

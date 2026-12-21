@@ -3000,3 +3000,33 @@ function belm_heal_job_card_received(?string $jobCardId = null): void {
         else db()->exec($sql);
     } catch (Throwable $e) { error_log('belm_heal_job_card_received: ' . $e->getMessage()); }
 }
+
+// V1086: the next service is written once (hour meter + type) and then rolls
+// forward by itself each time a service is recorded.
+function belm_next_service_type_after(int $dueHour, int $previousType): int {
+    if ($dueHour % 250 !== 0) return $previousType === 250 ? 500 : 250;
+    foreach ([2000, 1000, 500] as $type) if ($dueHour % $type === 0) return $type;
+    return 250;
+}
+
+/** Returns [dueHour, type] written by the user, or null when none is set. */
+function belm_planned_service(array $machine): ?array {
+    $due = (int)($machine['next_service_due_hours'] ?? 0);
+    if ($due <= 0) return null;
+    $type = (int)($machine['next_service_type_hours'] ?? 0);
+    return [$due, in_array($type, [250, 500, 1000, 2000], true) ? $type : belm_next_service_type_after($due, 0)];
+}
+
+/** Call after a service is recorded at $serviceHours. Safe to call twice for the same service. */
+function belm_advance_planned_service(string $machineId, float $serviceHours, ?int $nextType = null): void {
+    $stmt = db()->prepare('SELECT next_service_due_hours, next_service_type_hours FROM machines WHERE id = ?');
+    $stmt->execute([$machineId]);
+    $plan = belm_planned_service($stmt->fetch() ?: []);
+    if (!$plan) return;
+    [$due, $type] = $plan;
+    // More than 60 hours early is another job, not the planned service.
+    if ($serviceHours < $due - 60) return;
+    do { $due += 250; $type = belm_next_service_type_after($due, $type); } while ($due <= $serviceHours);
+    db()->prepare('UPDATE machines SET next_service_due_hours = ?, next_service_type_hours = ? WHERE id = ?')
+        ->execute([$due, $nextType ?: $type, $machineId]);
+}

@@ -210,7 +210,7 @@ function belm_notify_service_due_alert(array $machine, array $alert): array {
 function belm_prepare_service_due_alert(string $machineId, float $currentHours, bool $sendNotification = true): ?array {
     $stmt = db()->prepare(
         'SELECT m.id, m.customer_id, m.machine_type, m.model, m.brand, m.serial_number,
-                m.reg_number, m.last_service_hours, m.service_schedule_baseline_hours, c.name AS customer_name, c.is_machinery_admin
+                m.reg_number, m.last_service_hours, m.service_schedule_baseline_hours, m.next_service_due_hours, m.next_service_type_hours, c.name AS customer_name, c.is_machinery_admin
          FROM machines m JOIN customers c ON c.id = m.customer_id
          WHERE m.id = ? AND m.deleted_at IS NULL AND c.deleted_at IS NULL AND c.is_active = 1'
     );
@@ -225,7 +225,8 @@ function belm_prepare_service_due_alert(string $machineId, float $currentHours, 
 
     $lastServiceHours = (float)($machine['last_service_hours'] ?? 0);
     $baseline = $machine['service_schedule_baseline_hours'] !== null ? (float)$machine['service_schedule_baseline_hours'] : null;
-    $dueHour = belm_next_due_hour_from_last_service($lastServiceHours, $currentHours, $baseline);
+    $planned = belm_planned_service($machine);
+    $dueHour = $planned ? $planned[0] : belm_next_due_hour_from_last_service($lastServiceHours, $currentHours, $baseline);
     $hoursRemaining = $dueHour - $currentHours;
     if ($hoursRemaining > 60) return null;
 
@@ -251,7 +252,7 @@ function belm_prepare_service_due_alert(string $machineId, float $currentHours, 
         return $existing;
     }
 
-    $interval = belm_service_interval_for_due_hour($dueHour);
+    $interval = $planned ? $planned[1] : belm_service_interval_for_due_hour($dueHour);
     $serviceType = belm_service_type_for_interval($interval);
     $requiredParts = belm_machine_service_parts($machineId, (string)$machine['machine_type'], $interval);
     $alertId = uuid();

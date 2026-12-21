@@ -1,5 +1,22 @@
 # BELM Portal — Change Log
 
+## Next service is written once and counted automatically (V1086) — 21 Dec 2026
+
+- General Check: "Next service (Hrs)" and "Service type" (250/500/1000/2000) are written once per machine. Remaining hours follow the engine hours at every check-up; when the service is ticked as done, the next one is set by itself. This replaces the V1084 "Service hours" field.
+- "Service tracking status" is selected from the calculation. Alerts, machine cards and Draft PI use the same next service.
+- Admin Daily Checklist opens a real machine checklist that saves, instead of the sample page.
+
+## Machine card details are live for Technicians (V1085) — 21 Dec 2026
+
+- `/api/machine-live-status` returned nothing for machines of a Technician's assigned customer unless the machine was also assigned one by one, so cards showed "Not recorded".
+- Cards show the registered machine type instead of "Unclassified equipment", the last hour meter reading with its date when there is no check-up today, and refresh every minute.
+
+## Service hours and remaining hours on the Daily Checklist (V1084) — 21 Dec 2026
+
+- General Check has Service hours and Type of service; the hours remaining to the next service are calculated from Engine Hours.
+- A service is recorded at the hour meter where it was done, not at the current reading.
+- "Upload display" text is readable.
+
 ## Back / reload no longer looks like a logout (V838) — 30 Sep 2026
 
 - The sign-in page (and portal root `/`) now checks for a still-valid session, verifies it with the server and reopens Home Dashboard (Operators: their Operator screen). Browser Back, reload, the installed app's start page and old `/login` bookmarks no longer drop you on the sign-in form.

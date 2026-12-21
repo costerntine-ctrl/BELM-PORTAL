@@ -216,7 +216,7 @@ function output_checklist_report_pdf(string $filename, array $lines, array $phot
 }
 
 function compute_service_status_helper(string $machineId): array {
-    $stmt = db()->prepare('SELECT last_service_hours, service_schedule_baseline_hours FROM machines WHERE id = ?');
+    $stmt = db()->prepare('SELECT last_service_hours, service_schedule_baseline_hours, next_service_due_hours, next_service_type_hours FROM machines WHERE id = ?');
     $stmt->execute([$machineId]);
     $machine = $stmt->fetch();
     if (!$machine) json_error('Machine not found', 404);
@@ -232,7 +232,10 @@ function compute_service_status_helper(string $machineId): array {
     // 1000 replaces 500, and 2000 replaces 1000 at those exact hours.
     $scheduleBaselineHours = $machine['service_schedule_baseline_hours'] !== null
         ? (float)$machine['service_schedule_baseline_hours'] : null;
-    if ($lastServiceHours > 0) {
+    $planned = belm_planned_service($machine);
+    if ($planned) {
+        $dueHour = $planned[0];
+    } elseif ($lastServiceHours > 0) {
         $baseMilestone = max(0, (int)floor($lastServiceHours / 250) * 250);
         $dueHour = max(250, $baseMilestone + 250);
     } elseif ($scheduleBaselineHours !== null) {
@@ -242,7 +245,8 @@ function compute_service_status_helper(string $machineId): array {
     } else {
         $dueHour = 250;
     }
-    if ($dueHour % 2000 === 0) $intervalHours = 2000;
+    if ($planned) $intervalHours = $planned[1];
+    elseif ($dueHour % 2000 === 0) $intervalHours = 2000;
     elseif ($dueHour % 1000 === 0) $intervalHours = 1000;
     elseif ($dueHour % 500 === 0) $intervalHours = 500;
     else $intervalHours = 250;

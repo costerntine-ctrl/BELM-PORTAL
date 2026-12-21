@@ -212,6 +212,7 @@ try {
     }
     if ($serviceDayChecked) {
         $pdo->prepare('UPDATE machines SET status=?,last_checked_at=NOW(),last_service_hours=?,service_interval_hours=?,updated_at=NOW() WHERE id=?')->execute([$overall,(float)$hours,$nextServiceHours,$machineId]);
+        belm_advance_planned_service($machineId, (float)$hours, $nextServiceHours);
     } else {
         $pdo->prepare('UPDATE machines SET status=?,last_checked_at=NOW(),updated_at=NOW() WHERE id=?')->execute([$overall,$machineId]);
     }

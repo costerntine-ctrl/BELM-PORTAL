@@ -716,6 +716,21 @@ if ($method === 'POST' && $action === 'submit') {
         }
         if (!isset($serviceIntervals[$serviceType])) json_error('Select a valid service type.');
     }
+    // V1086: next service (hour meter) and its type. Sent only when the user
+    // writes or changes it; otherwise the saved plan keeps running.
+    $plannedDue = null;
+    $plannedType = null;
+    if (isset($b['nextServiceDueHours']) && $b['nextServiceDueHours'] !== '') {
+        if (!is_numeric($b['nextServiceDueHours']) || (float)$b['nextServiceDueHours'] < 1) {
+            json_error('Next service must be a valid number of hours.');
+        }
+        $plannedDue = (int)round((float)$b['nextServiceDueHours']);
+        $plannedType = (int)($b['nextServiceTypeHours'] ?? 0);
+        if (!in_array($plannedType, [250, 500, 1000, 2000], true)) json_error('Select the service type: 250, 500, 1000 or 2000 hours.');
+        if ($plannedDue > $newHourMeterReading + 2000) {
+            json_error('Next service cannot be more than 2000 hours above the current engine hours.');
+        }
+    }
 
     $validated = validate_checklist_report_answers(
         $b['templateId'],
@@ -797,6 +812,16 @@ if ($method === 'POST' && $action === 'submit') {
                 json_encode($history),
                 $b['machineId'],
             ]);
+            belm_advance_planned_service((string)$b['machineId'], $newHourMeterReading);
+        }
+        if ($plannedDue !== null) {
+            $pdo->prepare('UPDATE machines SET next_service_due_hours = ?, next_service_type_hours = ?, updated_at = NOW() WHERE id = ?')
+                ->execute([$plannedDue, $plannedType, $b['machineId']]);
+            $pdo->prepare(
+                'INSERT INTO activity_logs (id, user_id, action, entity, entity_id, metadata, created_at)
+                 VALUES (?,?,?,?,?,?,NOW())'
+            )->execute([uuid(), $user['id'], 'next-service-set', 'machine', $b['machineId'],
+                json_encode(['nextServiceDueHours' => $plannedDue, 'serviceType' => $plannedType])]);
         }
         if ($assist) {
             $pdo->prepare('INSERT INTO activity_logs (id,user_id,action,entity,entity_id,metadata,created_at) VALUES (?,?,?,?,?,?,NOW())')->execute([uuid(),$user['id'],'checklist-assisted','checklist_report',$reportId,json_encode(['technicianId'=>$assist['id'],'technicianName'=>$assist['name'],'actorName'=>$user['name'],'customerId'=>$assist['assigned_customer_id'],'machineId'=>$b['machineId']])]);
@@ -1488,7 +1513,12 @@ if ($method === 'PUT' && $action === 'update') {
 // GET ?action=service-status&machineId=...
 if ($method === 'GET' && $action === 'service-status') {
     require_report_machine_access($user, $_GET['machineId']);
-    json_out(compute_service_status_helper($_GET['machineId']));
+    $serviceStatus = compute_service_status_helper($_GET['machineId']);
+    // V1086: whether the next service was written by a user (else it is only the 250-hour estimate).
+    $planStmt = db()->prepare('SELECT next_service_due_hours, next_service_type_hours FROM machines WHERE id = ?');
+    $planStmt->execute([$_GET['machineId']]);
+    $serviceStatus['planned'] = belm_planned_service($planStmt->fetch() ?: []) !== null;
+    json_out($serviceStatus);
 }
 
 // GET ?action=operator-reports&machineId=... — machine-specific Operator Report history.
@@ -1623,6 +1653,7 @@ if ($method === 'POST' && $action === 'log-service') {
 
     db()->prepare('UPDATE machines SET last_service_hours=?, service_history=? WHERE id=?')
         ->execute([$status['totalHours'], json_encode($history), $machineId]);
+    belm_advance_planned_service((string)$machineId, (float)$status['totalHours']);
     belm_complete_due_service_alerts($machineId, (float)$status['totalHours']);
 
     json_out(['ok' => true]);

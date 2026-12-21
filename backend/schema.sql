@@ -1302,6 +1302,9 @@ ALTER TABLE proforma_invoices ADD COLUMN IF NOT EXISTS auto_prepared SMALLINT NO
 -- quantities must not be restricted to whole pieces only.
 ALTER TABLE proforma_invoice_items ALTER COLUMN qty TYPE NUMERIC(12,2) USING qty::numeric;
 ALTER TABLE machines ADD COLUMN IF NOT EXISTS service_schedule_baseline_hours DOUBLE PRECISION NULL;
+-- V1086: next service written once by the user (hour meter + type); NULL = automatic 250-hour milestones.
+ALTER TABLE machines ADD COLUMN IF NOT EXISTS next_service_due_hours INTEGER NULL;
+ALTER TABLE machines ADD COLUMN IF NOT EXISTS next_service_type_hours INTEGER NULL;
 
 -- V202 - live breakdown workflow, spare approval and digital job cards.
 CREATE SEQUENCE IF NOT EXISTS breakdown_job_card_seq START 1;

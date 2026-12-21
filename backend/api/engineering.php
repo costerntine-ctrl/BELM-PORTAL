@@ -700,7 +700,7 @@ if ($method === 'GET' && $action === 'dashboard') {
             'hoursRemaining' => round($status['hoursRemaining']),
             'intervalHours' => $status['intervalHours'],
             'dueHour' => $nextDue,
-            'serviceIntervalHours' => $prep ? (int)$prep['service_interval_hours'] : belm_service_interval_for_due_hour($nextDue),
+            'serviceIntervalHours' => $prep ? (int)$prep['service_interval_hours'] : (int)$status['intervalHours'],
             'inventoryStatus' => $prep['inventory_status'] ?? null,
             'draftProformaId' => $prep['draft_proforma_id'] ?? null,
             'draftProformaNo' => $prep['draft_proforma_no'] ?? null,

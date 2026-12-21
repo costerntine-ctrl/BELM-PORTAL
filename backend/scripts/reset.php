@@ -95,7 +95,7 @@ function belm_clear_machine_log(PDO $pdo, string $machineId): void {
     $pdo->prepare('DELETE FROM checklist_reports WHERE machine_id = ?')->execute([$machineId]);
     $pdo->prepare('DELETE FROM usage_logs WHERE machine_id = ?')->execute([$machineId]);
     $pdo->prepare(
-        'UPDATE machines SET last_service_hours = 0, service_history = NULL, last_checked_at = NULL, updated_at = NOW() WHERE id = ?'
+        'UPDATE machines SET last_service_hours = 0, next_service_due_hours = NULL, next_service_type_hours = NULL, service_history = NULL, last_checked_at = NULL, updated_at = NOW() WHERE id = ?'
     )->execute([$machineId]);
 }
 

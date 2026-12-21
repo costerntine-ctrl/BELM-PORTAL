@@ -1,13 +1,14 @@
 (function(){
   'use strict';
   const params=new URLSearchParams(location.search);
-  if(String(params.get('actor')||'').toLowerCase()!=='technician')return;
+  const actor=String(params.get('actor')||'').toLowerCase(),admin=actor==='admin';
+  if(actor!=='technician'&&!admin)return;
 
   const assist=params.get('assist')||'';
-  const token=assist?(localStorage.getItem('belm_active_account_type')==='admin'?localStorage.getItem('belm_admin_token')||'':''):(localStorage.getItem('belm_tech_token')||'');
+  const token=admin?(localStorage.getItem('belm_admin_token')||''):assist?(localStorage.getItem('belm_active_account_type')==='admin'?localStorage.getItem('belm_admin_token')||'':''):(localStorage.getItem('belm_tech_token')||'');
   const machineId=String(params.get('machine')||params.get('machineId')||'').trim();
   if(!token){location.replace('/login');return}
-  if(!machineId){location.replace('/concept-dashboards/02-technician/daily-checklists.php');return}
+  if(!machineId&&!admin){location.replace('/concept-dashboards/02-technician/daily-checklists.php');return}
 
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const norm=v=>String(v??'').trim();
@@ -17,8 +18,70 @@
   const fmtNow=()=>{const d=new Date();return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})+' • '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})};
   const value=(o,...keys)=>{for(const k of keys)if(o&&o[k]!=null&&o[k]!=='')return o[k];return''};
 
+  // V1086: Admin opened Daily Checklist from the menu - choose a real machine first.
+  async function pickMachine(){
+    updateClock();setInterval(updateClock,30000);
+    const main=document.querySelector('.belm-content');
+    main.innerHTML='<section class="belm-meta-card" style="max-width:560px;margin:24px auto"><h2>Daily Machine Checklist</h2><label class="tech-pick">Select machine<select id="pickMachine"><option value="">Loading machines…</option></select></label></section>';
+    const select=document.getElementById('pickMachine');
+    try{
+      const customers=await authFetch('/api/customers');
+      select.innerHTML='<option value="">Select machine</option>'+(Array.isArray(customers)?customers:[]).filter(c=>(c.machines||[]).length).map(c=>`<optgroup label="${esc(c.name)}">${c.machines.map(m=>`<option value="${esc(m.id)}">${esc([value(m,'fleetNumber','fleet_number'),m.brand,m.model].filter(Boolean).join(' · '))}</option>`).join('')}</optgroup>`).join('');
+      select.addEventListener('change',()=>{if(select.value){const q=new URLSearchParams(location.search);q.set('actor','admin');q.set('machine',select.value);location.href=location.pathname+'?'+q}});
+    }catch(e){select.innerHTML='<option value="">'+esc(e.message)+'</option>'}
+  }
   let template=null,machine=null,reportContext=null,latestReport=null,displayPhotoData='',savedReport=null;
   const itemMap=new Map();
+  let serviceStatus={};
+
+  // V1086: next service (hrs) + type are written once; the portal then counts down
+  // from the engine hours and rolls to the following service when one is done.
+  const fmtHours=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});
+  const todayIso=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Dar_es_Salaam'});
+  const savedPlan=()=>serviceStatus.planned?{due:Number(serviceStatus.dueHour),type:Number(serviceStatus.intervalHours)}:{due:0,type:0};
+  function servicePanel(){
+    const plan=savedPlan();
+    return `<div class="tech-service"><div class="tech-service__fields"><label>Next service (Hrs)<input id="nextServiceHours" class="tech-check-input" type="number" inputmode="numeric" min="1" step="1" placeholder="e.g. 5500" value="${plan.due||''}"></label><label>Service type<select id="nextServiceType"><option value="">Select type</option>${[250,500,1000,2000].map(n=>`<option value="${n}"${plan.type===n?' selected':''}>${n} Hours</option>`).join('')}</select></label></div><label class="tech-service__done" id="serviceDoneWrap" hidden><input type="checkbox" id="serviceDone"><span></span></label><div class="tech-service__result" id="serviceResult" aria-live="polite"></div></div>`;
+  }
+  // Same rule as belm_next_service_type_after() / belm_advance_planned_service() on the server.
+  const typeAfter=(due,previous)=>due%250!==0?(previous===250?500:250):due%2000===0?2000:due%1000===0?1000:due%500===0?500:250;
+  function serviceEntry(){
+    const plan=savedPlan(),due=Math.round(Number(document.getElementById('nextServiceHours')?.value)||0),type=Number(document.getElementById('nextServiceType')?.value)||0,current=engineHours();
+    const changed=due!==plan.due||type!==plan.type;
+    let error='';
+    if(changed){
+      if(due<1)error='Write the next service hours.';
+      else if(!type)error='Select the service type.';
+      else if(due>current+2000)error='Next service cannot be more than 2,000 hours above the current engine hours.';
+    }
+    const canFinish=!changed&&plan.due>0&&current>=plan.due-60;
+    return{due,type,changed,error,canFinish,done:canFinish&&Boolean(document.getElementById('serviceDone')?.checked)};
+  }
+  function setTracking(left){
+    const item=Array.from(itemMap.values()).find(i=>/service tracking status/i.test(i.label||''));if(!item)return;
+    const control=controls().find(c=>c.dataset.itemId===String(item.id));if(!control||control.tagName!=='SELECT')return;
+    const want=left<0?/overdue/i:left<=60?/soon/i:/within/i,option=Array.from(control.options).find(o=>want.test(o.value));
+    if(option&&control.value!==option.value){control.value=option.value;control.dispatchEvent(new Event('change'))}
+  }
+  function updateService(){
+    const box=document.getElementById('serviceResult');if(!box)return;
+    const entry=serviceEntry(),wrap=document.getElementById('serviceDoneWrap'),current=engineHours();
+    wrap.hidden=!entry.canFinish;
+    if(entry.canFinish)wrap.querySelector('span').textContent=entry.type+'-Hour service has been done now ('+fmtHours(current)+' h)';
+    box.className='tech-service__result';
+    if(entry.error||!entry.due){box.textContent=entry.changed&&entry.error?entry.error:'Write the next service hours and type once. The portal will count the remaining hours by itself.';box.classList.add('is-note');return}
+    let due=entry.due,type=entry.type;
+    if(entry.done)do{due+=250;type=typeAfter(due,type)}while(due<=current);
+    const left=due-current;
+    box.classList.add(left<=0?'is-red':left<=60?'is-yellow':'is-green');
+    box.innerHTML=`<span>Remaining to next service</span><b>${left<0?'OVERDUE BY '+fmtHours(-left)+' h':left===0?'DUE NOW':fmtHours(left)+' h'}</b><small>Next: ${type}-Hour Service at ${fmtHours(due)} h</small>`;
+    setTracking(left);
+  }
+  async function loadService(){serviceStatus=await authFetch('/api/checklist-reports?action=service-status&machineId='+encodeURIComponent(machineId))}
+  function bindService(){
+    ['nextServiceHours','nextServiceType','serviceDone','engineHours'].forEach(id=>{const el=document.getElementById(id);if(el){el.addEventListener('input',updateService);el.addEventListener('change',updateService)}});
+    updateService();
+  }
 
   function updateClock(){
     const d=new Date();
@@ -83,7 +146,8 @@
     const groups=new Map();
     (template.items||[]).forEach(item=>{const cat=categoryFor(item.label);if(!groups.has(cat))groups.set(cat,[]);groups.get(cat).push(item)});
     const order=['Engine System','Transmission','Brakes & Steering','Hydraulic System','Electrical & Lights','Tyres & Safety','Working Parameters','General Check'];
-    const cards=order.filter(k=>groups.has(k)).map(cat=>`<div class="belm-check-card"><div class="belm-check-card__title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${iconFor(cat)}</svg>${esc(cat)}</div>${groups.get(cat).map(item=>`<div class="belm-check-item"><span class="belm-check-item__label">${esc(item.label)}</span>${controlFor(item)}<button type="button" class="belm-comment-btn tech-comment-btn" data-note-for="${esc(item.id)}" title="Add issue/comment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v12H8l-4 4V4z"/></svg></button></div>`).join('')}</div>`).join('');
+    if(!groups.has('General Check'))groups.set('General Check',[]);
+    const cards=order.filter(k=>groups.has(k)).map(cat=>`<div class="belm-check-card"><div class="belm-check-card__title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${iconFor(cat)}</svg>${esc(cat)}</div>${cat==='General Check'?servicePanel():''}${groups.get(cat).map(item=>`<div class="belm-check-item"><span class="belm-check-item__label">${esc(item.label)}</span>${controlFor(item)}<button type="button" class="belm-comment-btn tech-comment-btn" data-note-for="${esc(item.id)}" title="Add issue/comment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v12H8l-4 4V4z"/></svg></button></div>`).join('')}</div>`).join('');
     grid.innerHTML=cards+`<div class="belm-important"><div class="belm-important__title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 3L2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/></svg>Important</div><div class="belm-important__lead">A RED / unsafe selection will:</div><div class="belm-important__list"><div class="belm-important__item">Create a machine alert immediately</div><div class="belm-important__item">Generate / synchronize the Breakdown Case and Job Card workflow</div><div class="belm-important__item">Notify the relevant BELM / Customer team according to portal rules</div></div></div>`;
     grid.querySelectorAll('.check-status').forEach(select=>select.addEventListener('change',()=>{const item=itemMap.get(select.dataset.itemId);select.classList.remove('status-normal','status-attention','status-unsafe','status-na');const cls=statusClass(item,select.value);if(select.value)select.classList.add(cls)}));
     grid.querySelectorAll('.tech-comment-btn').forEach(btn=>btn.addEventListener('click',()=>{const control=grid.querySelector('[data-item-id="'+CSS.escape(btn.dataset.noteFor)+'"]');if(!control)return;const current=control.dataset.note||'';const next=prompt('Issue / comment for this checklist item:',current);if(next===null)return;control.dataset.note=next.trim();btn.style.color=next.trim()?'#f5c518':'';btn.title=next.trim()?next.trim():'Add issue/comment'}));
@@ -116,7 +180,7 @@
   function engineHours(){
     const el=document.getElementById('engineHours');return Number(String(el?.value||'0').replace(/[^0-9.]/g,''))||0;
   }
-  function setHours(v){const el=document.getElementById('engineHours');if(el)el.value=Number(v||0).toLocaleString('en-US')+' h'}
+  function setHours(v){const el=document.getElementById('engineHours');if(el)el.value=Number(v||0).toLocaleString('en-US')+' h';updateService()}
 
   function fillMachinePhoto(){
     authFetch('/api/machine-card-photo/'+encodeURIComponent(machineId)).then(d=>{
@@ -144,11 +208,20 @@
     if(!displayPhotoData)throw new Error('Upload the display photo showing running hours, fuel level and any fault code.');
     const missing=controls().filter(c=>c.required&&!norm(c.value));
     if(missing.length)throw new Error('Complete all required checklist fields before saving.');
+    const service=serviceEntry();
+    if(service.error)throw new Error(service.error);
     const reds=redItems();
     if(forceUnsafe&&!reds.length)throw new Error('No RED / unsafe checklist item is selected.');
     const payload={machineId,templateId:template.id,hourMeterReading:engineHours(),displayPhotoUrl:displayPhotoData,answers:answers()};
+    if(service.changed)Object.assign(payload,{nextServiceDueHours:service.due,nextServiceTypeHours:service.type});
+    if(service.done)Object.assign(payload,{isServiceDay:true,serviceType:service.type+'_HOUR',serviceDate:todayIso()});
     const result=await authFetch('/api/checklist-reports',{method:'POST',body:payload});
     savedReport=result;
+    await loadService().catch(()=>{});
+    const plan=savedPlan(),doneBox=document.getElementById('serviceDone');
+    if(doneBox)doneBox.checked=false;
+    if(plan.due){document.getElementById('nextServiceHours').value=plan.due;document.getElementById('nextServiceType').value=String(plan.type)}
+    updateService();
     const no=document.getElementById('checklistNoValue');if(no)no.textContent=result.checklistNo||'Saved';
     alert(reds.length?('Checklist saved. RED condition detected'+(result.jobCardNo?' · Job Card '+result.jobCardNo:'')+'.'):'Checklist saved successfully.');
     return result;
@@ -159,20 +232,24 @@
     if(save)save.addEventListener('click',async()=>{save.disabled=true;try{await saveChecklist(false)}catch(e){alert(e.message)}finally{save.disabled=false}});
     if(unsafe)unsafe.addEventListener('click',async()=>{if(!confirm('Save this RED / unsafe checklist and send it into the Breakdown / Job Card workflow?'))return;unsafe.disabled=true;try{await saveChecklist(true)}catch(e){alert(e.message)}finally{unsafe.disabled=false}});
     if(pdf)pdf.addEventListener('click',async e=>{e.preventDefault();try{if(!savedReport?.id)throw new Error('Save the checklist first, then download the final PDF.');await download('/api/checklist-reports/'+encodeURIComponent(savedReport.id)+'/pdf','BELM-'+(savedReport.checklistNo||'Checklist')+'.pdf',pdf)}catch(err){alert(err.message)}});
-    if(csv&&assist){csv.disabled=true;csv.title='Assisted checklist: use PDF export.';}
-    if(csv&&!assist)csv.addEventListener('click',async e=>{e.preventDefault();try{if(!savedReport?.id)throw new Error('Save the checklist first, then export the report CSV.');const q=new URLSearchParams({category:'checklists',machineId,reportId:savedReport.id});await download('/api/checklist-reports/technician-general/csv?'+q.toString(),'BELM-'+(savedReport.checklistNo||'Checklist')+'.csv',csv)}catch(err){alert(err.message)}});
+    if(csv&&(assist||admin)){csv.disabled=true;csv.title='Use PDF export for this checklist.';}
+    if(csv&&!assist&&!admin)csv.addEventListener('click',async e=>{e.preventDefault();try{if(!savedReport?.id)throw new Error('Save the checklist first, then export the report CSV.');const q=new URLSearchParams({category:'checklists',machineId,reportId:savedReport.id});await download('/api/checklist-reports/technician-general/csv?'+q.toString(),'BELM-'+(savedReport.checklistNo||'Checklist')+'.csv',csv)}catch(err){alert(err.message)}});
   }
 
   async function boot(){
     updateClock();setInterval(updateClock,30000);
     document.querySelector('.belm-hero__subtitle').textContent='Technician pre-operation safety and condition inspection';
-    const commentTitle=document.querySelector('.belm-bottom-grid .belm-form-panel__title');if(commentTitle)commentTitle.lastChild.textContent=' Technician Comment';
+    const commentTitle=document.querySelector('.belm-bottom-grid .belm-form-panel__title');if(commentTitle)commentTitle.lastChild.textContent=admin?' Comment':' Technician Comment';
     const comment=document.getElementById('operatorComment');if(comment)comment.placeholder='Technician overall comment / abnormal condition...';
 
     try{
-      reportContext=await authFetch(assist?'/api/checklist-reports?action=assistance-machines':'/api/checklist-reports/technician-general?machineId='+encodeURIComponent(machineId));
+      if(admin){
+        const profile=await authFetch('/api/machine-profile?id='+encodeURIComponent(machineId)),m=profile.machine||{};
+        const me=JSON.parse(localStorage.getItem('belm_admin_user')||'null')||{};
+        reportContext={customer:{name:m.customer},technician:{name:me.name||'BELM Admin'},machines:[{id:machineId,brand:m.brand,model:m.model,machineType:m.type,fleetNumber:m.fleet}]};
+      }else reportContext=await authFetch(assist?'/api/checklist-reports?action=assistance-machines':'/api/checklist-reports/technician-general?machineId='+encodeURIComponent(machineId));
       const customer=reportContext.customer||{};
-      let richer=assist?null:await authFetch('/api/customers/'+encodeURIComponent(customer.id)).catch(()=>null);
+      let richer=assist||admin?null:await authFetch('/api/customers/'+encodeURIComponent(customer.id)).catch(()=>null);
       const rows=Array.isArray(richer?.machines)?richer.machines:[];
       machine=rows.find(m=>String(m.id)===machineId)||null;
       if(!machine){
@@ -201,16 +278,18 @@
       const up=document.getElementById('hoursUp'),down=document.getElementById('hoursDown');
       if(up)up.onclick=()=>setHours(engineHours()+1);
       if(down)down.onclick=()=>setHours(Math.max(0,engineHours()-1));
-      renderTemplate();setupEvidence();fillMachinePhoto();bindActions();
+      await loadService();
+      renderTemplate();bindService();setupEvidence();fillMachinePhoto();bindActions();
 
       const title=document.querySelector('.belm-hero__title');if(title)title.textContent='Daily Machine Checklist';
-      document.title='Daily Checklist — '+label+' — BELM Technician';
-      const back=document.querySelector('[data-nav="home"]');if(back)back.href='/concept-dashboards/02-technician/';
+      document.title='Daily Checklist — '+label+(admin?' — BELM':' — BELM Technician');
+      const back=document.querySelector('[data-nav="home"]');if(back&&!admin)back.href='/concept-dashboards/02-technician/';
     }catch(e){
       const main=document.querySelector('.belm-content');
-      if(main)main.innerHTML='<section class="belm-meta-card" style="max-width:760px;margin:40px auto"><h2>Daily Checklist could not open</h2><p style="color:#a9b7c6">'+esc(e.message)+'</p><a href="/concept-dashboards/02-technician/daily-checklists.php" class="belm-btn-lg belm-btn-lg--blue">BACK TO ASSIGNED MACHINES</a></section>';
+      if(main)main.innerHTML='<section class="belm-meta-card" style="max-width:760px;margin:40px auto"><h2>Daily Checklist could not open</h2><p style="color:#a9b7c6">'+esc(e.message)+'</p><a href="'+(admin?'?actor=admin':'/concept-dashboards/02-technician/daily-checklists.php')+'" class="belm-btn-lg belm-btn-lg--blue">'+(admin?'SELECT ANOTHER MACHINE':'BACK TO ASSIGNED MACHINES')+'</a></section>';
     }
   }
 
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+  const start=()=>machineId?boot():pickMachine();
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();

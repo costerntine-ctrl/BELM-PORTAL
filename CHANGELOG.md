@@ -1,5 +1,11 @@
 # BELM Portal — Change Log
 
+## Re-edit a saved checklist (V1087) — 21 Dec 2026
+
+- Machine Report History: each report has a Re-edit button. It opens the checklist with the saved answers, notes and photo; saving updates the same report.
+- Checklist Report History lists the newest report first and older ones below, by date.
+- Rules unchanged: only the Technician who saved it, on the same day before 00:00 (a RED report stays editable). Changing a report to RED now opens the Breakdown Case and Job Card.
+
 ## Next service is written once and counted automatically (V1086) — 21 Dec 2026
 
 - General Check: "Next service (Hrs)" and "Service type" (250/500/1000/2000) are written once per machine. Remaining hours follow the engine hours at every check-up; when the service is ticked as done, the next one is set by itself. This replaces the V1084 "Service hours" field.

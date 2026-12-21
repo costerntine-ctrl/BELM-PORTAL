@@ -653,6 +653,27 @@ if ($method === 'GET' && $action === 'assistance-machines') {
     json_out(['customer'=>['id'=>$assist['assigned_customer_id'],'name'=>$assist['customer_name']], 'technician'=>['id'=>$assist['id'],'name'=>$assist['name']], 'actor'=>['id'=>$user['id'],'name'=>$user['name']], 'machines'=>$machines]);
 }
 
+// V1086: next service (hour meter) and its type. Sent only when the user writes
+// or changes it; otherwise the saved plan keeps running.
+function checklist_next_service_input(array $b, float $hourMeter): array {
+    if (!isset($b['nextServiceDueHours']) || $b['nextServiceDueHours'] === '') return [null, null];
+    if (!is_numeric($b['nextServiceDueHours']) || (float)$b['nextServiceDueHours'] < 1) {
+        json_error('Next service must be a valid number of hours.');
+    }
+    $due = (int)round((float)$b['nextServiceDueHours']);
+    $type = (int)($b['nextServiceTypeHours'] ?? 0);
+    if (!in_array($type, [250, 500, 1000, 2000], true)) json_error('Select the service type: 250, 500, 1000 or 2000 hours.');
+    if ($due > $hourMeter + 2000) json_error('Next service cannot be more than 2000 hours above the current engine hours.');
+    return [$due, $type];
+}
+
+function checklist_save_next_service(PDO $pdo, array $user, string $machineId, int $due, int $type): void {
+    $pdo->prepare('UPDATE machines SET next_service_due_hours = ?, next_service_type_hours = ?, updated_at = NOW() WHERE id = ?')
+        ->execute([$due, $type, $machineId]);
+    $pdo->prepare('INSERT INTO activity_logs (id, user_id, action, entity, entity_id, metadata, created_at) VALUES (?,?,?,?,?,?,NOW())')
+        ->execute([uuid(), $user['id'], 'next-service-set', 'machine', $machineId, json_encode(['nextServiceDueHours' => $due, 'serviceType' => $type])]);
+}
+
 // POST ?action=submit  { machineId, templateId, hourMeterReading, answers[] }
 // Inspector identity is always taken from the authenticated login; client-supplied names are ignored.
 if ($method === 'POST' && $action === 'submit') {
@@ -716,21 +737,7 @@ if ($method === 'POST' && $action === 'submit') {
         }
         if (!isset($serviceIntervals[$serviceType])) json_error('Select a valid service type.');
     }
-    // V1086: next service (hour meter) and its type. Sent only when the user
-    // writes or changes it; otherwise the saved plan keeps running.
-    $plannedDue = null;
-    $plannedType = null;
-    if (isset($b['nextServiceDueHours']) && $b['nextServiceDueHours'] !== '') {
-        if (!is_numeric($b['nextServiceDueHours']) || (float)$b['nextServiceDueHours'] < 1) {
-            json_error('Next service must be a valid number of hours.');
-        }
-        $plannedDue = (int)round((float)$b['nextServiceDueHours']);
-        $plannedType = (int)($b['nextServiceTypeHours'] ?? 0);
-        if (!in_array($plannedType, [250, 500, 1000, 2000], true)) json_error('Select the service type: 250, 500, 1000 or 2000 hours.');
-        if ($plannedDue > $newHourMeterReading + 2000) {
-            json_error('Next service cannot be more than 2000 hours above the current engine hours.');
-        }
-    }
+    [$plannedDue, $plannedType] = checklist_next_service_input($b, $newHourMeterReading);
 
     $validated = validate_checklist_report_answers(
         $b['templateId'],
@@ -815,13 +822,7 @@ if ($method === 'POST' && $action === 'submit') {
             belm_advance_planned_service((string)$b['machineId'], $newHourMeterReading);
         }
         if ($plannedDue !== null) {
-            $pdo->prepare('UPDATE machines SET next_service_due_hours = ?, next_service_type_hours = ?, updated_at = NOW() WHERE id = ?')
-                ->execute([$plannedDue, $plannedType, $b['machineId']]);
-            $pdo->prepare(
-                'INSERT INTO activity_logs (id, user_id, action, entity, entity_id, metadata, created_at)
-                 VALUES (?,?,?,?,?,?,NOW())'
-            )->execute([uuid(), $user['id'], 'next-service-set', 'machine', $b['machineId'],
-                json_encode(['nextServiceDueHours' => $plannedDue, 'serviceType' => $plannedType])]);
+            checklist_save_next_service($pdo, $user, (string)$b['machineId'], $plannedDue, $plannedType);
         }
         if ($assist) {
             $pdo->prepare('INSERT INTO activity_logs (id,user_id,action,entity,entity_id,metadata,created_at) VALUES (?,?,?,?,?,?,NOW())')->execute([uuid(),$user['id'],'checklist-assisted','checklist_report',$reportId,json_encode(['technicianId'=>$assist['id'],'technicianName'=>$assist['name'],'actorName'=>$user['name'],'customerId'=>$assist['assigned_customer_id'],'machineId'=>$b['machineId']])]);
@@ -1422,6 +1423,8 @@ if ($method === 'PUT' && $action === 'update') {
             '). If the machine was not used, enter the same reading as last time.'
         );
     }
+    [$plannedDue, $plannedType] = checklist_next_service_input($b, $updatedHourMeterReading);
+    $newDisplayPhoto = trim((string)($b['displayPhotoUrl'] ?? '')); // empty = keep the saved photo
     $validated = validate_checklist_report_answers(
         $report['template_id'],
         is_array($b['answers'] ?? null) ? $b['answers'] : []
@@ -1434,9 +1437,9 @@ if ($method === 'PUT' && $action === 'update') {
     try {
         $pdo->prepare(
             'UPDATE checklist_reports
-             SET hour_meter_reading = ?, overall_status = ?, updated_at = NOW()
+             SET hour_meter_reading = ?, overall_status = ?, display_photo_url = COALESCE(?, display_photo_url), updated_at = NOW()
              WHERE id = ?'
-        )->execute([(float)$b['hourMeterReading'], $worst, $reportId]);
+        )->execute([(float)$b['hourMeterReading'], $worst, $newDisplayPhoto !== '' ? $newDisplayPhoto : null, $reportId]);
         $pdo->prepare('DELETE FROM checklist_answers WHERE report_id = ?')
             ->execute([$reportId]);
 
@@ -1473,10 +1476,27 @@ if ($method === 'PUT' && $action === 'update') {
                 $latestReport['created_at'] ?? $report['created_at'],
                 $report['machine_id'],
             ]);
+        if ($plannedDue !== null) checklist_save_next_service($pdo, $user, (string)$report['machine_id'], $plannedDue, $plannedType);
         $pdo->commit();
     } catch (Throwable $error) {
         if ($pdo->inTransaction()) $pdo->rollBack();
         throw $error;
+    }
+
+    // V1087: a correction to RED starts the same Breakdown / Job Card workflow as a new RED checklist.
+    $jobCardNo = null;
+    if ($worst === 'RED' && !$isBreakdown) {
+        try {
+            $caseId = belm_ensure_breakdown_case_from_checklist_report($reportId, (string)$report['filled_by'], true);
+            if ($caseId) $jobCardNo = belm_ensure_job_card_for_breakdown_case($caseId, (string)$report['filled_by'], true)['jobCardNo'] ?? null;
+        } catch (Throwable $error) {
+            error_log('Checklist edited but breakdown auto-detection failed: ' . $error->getMessage());
+        }
+    }
+    try {
+        belm_prepare_service_due_alert((string)$report['machine_id'], $updatedHourMeterReading, true);
+    } catch (Throwable $error) {
+        error_log('BELM preventive service preparation failed: ' . $error->getMessage());
     }
 
     // Re-evaluate the communication policy after a same-day correction.
@@ -1503,6 +1523,8 @@ if ($method === 'PUT' && $action === 'update') {
 
     json_out([
         'id' => $reportId,
+        'checklistNo' => checklist_report_number($report),
+        'jobCardNo' => $jobCardNo,
         'overallStatus' => $worst,
         'expiresAt' => $expiry->format(DateTimeInterface::ATOM),
         'canEdit' => true,

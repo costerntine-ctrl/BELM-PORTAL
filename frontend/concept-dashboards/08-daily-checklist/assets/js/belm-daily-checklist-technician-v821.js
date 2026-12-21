@@ -32,6 +32,21 @@
   }
   let template=null,machine=null,reportContext=null,latestReport=null,displayPhotoData='',savedReport=null;
   const itemMap=new Map();
+  // V1087: ?report=<id> opens a saved checklist with its answers for Re-edit.
+  const editId=String(params.get('report')||'').trim();
+  let editReport=null;
+  const oldAnswer=id=>(editReport?.answers||[]).find(a=>String(a.templateItemId)===String(id))||null;
+  function fillSavedAnswers(){
+    controls().forEach(control=>{
+      const old=oldAnswer(control.dataset.itemId);if(!old)return;
+      const text=norm(old.value);
+      if(control.tagName==='SELECT'){const option=Array.from(control.options).find(o=>o.value.toLowerCase()===text.toLowerCase());if(option)control.value=option.value}else control.value=text;
+      control.dataset.note=norm(old.note);
+      const btn=control.parentElement.querySelector('.tech-comment-btn');if(btn&&control.dataset.note){btn.style.color='#f5c518';btn.title=control.dataset.note}
+      control.dispatchEvent(new Event('change'));
+    });
+    if(editReport.displayPhotoUrl){document.getElementById('displayPhotoPreview').innerHTML='<img src="'+esc(editReport.displayPhotoUrl)+'" alt="Saved machine display photo">';document.getElementById('displayPhotoName').textContent='Saved photo · tap only to replace it'}
+  }
   let serviceStatus={};
 
   // V1086: next service (hrs) + type are written once; the portal then counts down
@@ -54,7 +69,7 @@
       else if(!type)error='Select the service type.';
       else if(due>current+2000)error='Next service cannot be more than 2,000 hours above the current engine hours.';
     }
-    const canFinish=!changed&&plan.due>0&&current>=plan.due-60;
+    const canFinish=!editReport&&!changed&&plan.due>0&&current>=plan.due-60;
     return{due,type,changed,error,canFinish,done:canFinish&&Boolean(document.getElementById('serviceDone')?.checked)};
   }
   function setTracking(left){
@@ -157,7 +172,7 @@
     return Array.from(document.querySelectorAll('.tech-template-control'));
   }
   function answers(){
-    return controls().map(control=>({templateItemId:control.dataset.itemId,value:norm(control.value),note:norm(control.dataset.note||''),photoUrl:null})).filter(a=>a.value||a.note);
+    return controls().map(control=>({templateItemId:control.dataset.itemId,value:norm(control.value),note:norm(control.dataset.note||''),photoUrl:oldAnswer(control.dataset.itemId)?.photoUrl||null})).filter(a=>a.value||a.note||a.photoUrl);
   }
   function redItems(){
     const out=[];
@@ -205,7 +220,7 @@
   async function saveChecklist(forceUnsafe=false){
     const confirmBox=document.getElementById('confirmAccurate');
     if(!confirmBox?.checked)throw new Error('Confirm that the checklist is accurate before saving.');
-    if(!displayPhotoData)throw new Error('Upload the display photo showing running hours, fuel level and any fault code.');
+    if(!displayPhotoData&&!editReport?.displayPhotoUrl)throw new Error('Upload the display photo showing running hours, fuel level and any fault code.');
     const missing=controls().filter(c=>c.required&&!norm(c.value));
     if(missing.length)throw new Error('Complete all required checklist fields before saving.');
     const service=serviceEntry();
@@ -215,7 +230,7 @@
     const payload={machineId,templateId:template.id,hourMeterReading:engineHours(),displayPhotoUrl:displayPhotoData,answers:answers()};
     if(service.changed)Object.assign(payload,{nextServiceDueHours:service.due,nextServiceTypeHours:service.type});
     if(service.done)Object.assign(payload,{isServiceDay:true,serviceType:service.type+'_HOUR',serviceDate:todayIso()});
-    const result=await authFetch('/api/checklist-reports',{method:'POST',body:payload});
+    const result=editReport?await authFetch('/api/checklist-reports/'+encodeURIComponent(editReport.id),{method:'PUT',body:payload}):await authFetch('/api/checklist-reports',{method:'POST',body:payload});
     savedReport=result;
     await loadService().catch(()=>{});
     const plan=savedPlan(),doneBox=document.getElementById('serviceDone');
@@ -223,7 +238,10 @@
     if(plan.due){document.getElementById('nextServiceHours').value=plan.due;document.getElementById('nextServiceType').value=String(plan.type)}
     updateService();
     const no=document.getElementById('checklistNoValue');if(no)no.textContent=result.checklistNo||'Saved';
-    alert(reds.length?('Checklist saved. RED condition detected'+(result.jobCardNo?' · Job Card '+result.jobCardNo:'')+'.'):'Checklist saved successfully.');
+    const red=String(result.overallStatus||result.overall_status||'').toUpperCase()==='RED',jobText=red?' RED condition detected'+(result.jobCardNo?' · Job Card '+result.jobCardNo:'')+'.':'';
+    alert((editReport?'Checklist updated successfully.':'Checklist saved successfully.')+jobText);
+    const returnTo=params.get('returnTo')||'';
+    if(editReport&&/^\/(?!\/)/.test(returnTo)){location.href=returnTo;return result}
     return result;
   }
 
@@ -265,23 +283,30 @@
 
       const history=await authFetch('/api/checklist-reports/machine/'+encodeURIComponent(machineId)).catch(()=>[]);
       latestReport=Array.isArray(history)&&history.length?history[0]:null;
+      if(editId){
+        editReport=(Array.isArray(history)?history:[]).find(r=>String(r.id)===editId)||null;
+        if(!editReport)throw new Error('This checklist report was not found for this machine.');
+        if(!editReport.canEdit)throw new Error('Only '+(editReport.filledBy||'the Technician who saved it')+' can edit this checklist, on the same day before 00:00.');
+        template=(Array.isArray(templates)?templates:[]).find(t=>String(t.id)===String(editReport.templateId))||null;
+        if(!template)throw new Error('The template used for this checklist is no longer active, so it cannot be edited.');
+      }
       const service=(reportContext.maintenanceSummary||[]).find(x=>String(x.machineId)===machineId)||{};
 
       const label=value(machine,'label')||[value(machine,'brand'),value(machine,'model')].filter(Boolean).join(' ')||machineType;
-      setMeta('Checklist No.','NEW · AUTO ON SAVE');
+      setMeta('Checklist No.',editReport?(editReport.checklistNo||'')+' · EDIT':'NEW · AUTO ON SAVE');
       setMeta('Machine',label);
       setMeta('Fleet No.',value(machine,'fleetNumber','fleet_number')||'—');
       setMeta('Customer',customer.name||'Assigned Customer');
       setMeta('Operator',assist?reportContext.actor.name+' (assisting '+reportContext.technician.name+')':reportContext.technician?.name||'Technician','Inspector');
-      const hours=value(latestReport,'hourMeterReading','hour_meter_reading')||value(service,'totalHours')||0;
+      const hours=value(editReport,'hourMeterReading')||value(latestReport,'hourMeterReading','hour_meter_reading')||value(service,'totalHours')||0;
       setHours(hours);
       const up=document.getElementById('hoursUp'),down=document.getElementById('hoursDown');
       if(up)up.onclick=()=>setHours(engineHours()+1);
       if(down)down.onclick=()=>setHours(Math.max(0,engineHours()-1));
       await loadService();
-      renderTemplate();bindService();setupEvidence();fillMachinePhoto();bindActions();
+      renderTemplate();if(editReport)fillSavedAnswers();bindService();setupEvidence();fillMachinePhoto();bindActions();
 
-      const title=document.querySelector('.belm-hero__title');if(title)title.textContent='Daily Machine Checklist';
+      const title=document.querySelector('.belm-hero__title');if(title)title.textContent=editReport?'Re-edit Checklist':'Daily Machine Checklist';
       document.title='Daily Checklist — '+label+(admin?' — BELM':' — BELM Technician');
       const back=document.querySelector('[data-nav="home"]');if(back&&!admin)back.href='/concept-dashboards/02-technician/';
     }catch(e){

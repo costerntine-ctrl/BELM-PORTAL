@@ -1,5 +1,9 @@
 # BELM Portal — Change Log
 
+## Re-upload machine photo on the Machine Details page (V1096) — 28 Dec 2026
+
+- Machine Details → Edit now shows the current machine photo with a "Re-upload machine photo" button. The new photo is positioned (drag / zoom), shown as "New photo – saved when you press Save machine", and saved together with the machine changes after the Edit PIN. "Keep current photo" undoes it.
+
 ## Job Progress steps open their own report (V1095) — 28 Dec 2026
 
 - On a Job Card, every finished step (Active Job Card, Diagnosis / Inspection, Diagnosis / Inspection Report, Maintenance, Test, Complete Maintenance, Pending) is a button with › that opens that step's report.

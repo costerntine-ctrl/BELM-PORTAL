@@ -34,19 +34,28 @@
     return d;
   };
 
+  // V1088: open big phone photos via object URL / ImageBitmap (no full-size data URL).
+  const openPhoto=file=>{
+    const heic=/hei[cf]/i.test(file.type||'')||/\.hei[cf]$/i.test(file.name||'');
+    const fail=()=>Error(heic?'This photo is HEIC and cannot be opened here. Set the camera to JPG, or take a screenshot of the photo and upload that.':'Could not open this photo. Take the photo again or choose another one from the gallery.');
+    const viaImage=()=>new Promise((res,rej)=>{const url=URL.createObjectURL(file),i=new Image();i.onload=()=>{setTimeout(()=>URL.revokeObjectURL(url),2000);res(i)};i.onerror=()=>{URL.revokeObjectURL(url);rej(fail())};i.src=url});
+    return window.createImageBitmap?createImageBitmap(file,{imageOrientation:'from-image'}).catch(viaImage):viaImage();
+  };
   const compress=async file=>{
-    if(!file||!String(file.type||'').startsWith('image/'))throw Error('Select JPG, PNG or WEBP image.');
-    const img=await new Promise((res,rej)=>{const rd=new FileReader();rd.onerror=()=>rej(Error('Could not read photo.'));rd.onload=()=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(Error('Invalid image.'));i.src=rd.result};rd.readAsDataURL(file)});
+    if(!file||(file.type&&!String(file.type).startsWith('image/')))throw Error('Select a JPG, PNG or WEBP photo.');
+    const img=await openPhoto(file),W=img.naturalWidth||img.width,H=img.naturalHeight||img.height;
     const c=document.createElement('canvas'),ctx=c.getContext('2d');
-    let scale=Math.min(1,1280/Math.max(img.naturalWidth,img.naturalHeight)),q=.68,out='';
-    for(let n=0;n<9;n++){
-      c.width=Math.max(1,Math.round(img.naturalWidth*scale));c.height=Math.max(1,Math.round(img.naturalHeight*scale));
+    let scale=Math.min(1,1280/Math.max(1,W,H)),q=.68,out='';
+    for(let n=0;n<10;n++){
+      c.width=Math.max(1,Math.round(W*scale));c.height=Math.max(1,Math.round(H*scale));
       ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);
       const bytes=Math.ceil((out.split(',')[1]||'').length*3/4);if(bytes<=450*1024)break;if(q>.42)q-=.08;else{scale*=.78;q=.56}
     }
-    if(Math.ceil((out.split(',')[1]||'').length*3/4)>500*1024)throw Error('Photo is still too large.');
+    if(img.close)img.close();
+    if(!out||out.length<200||Math.ceil((out.split(',')[1]||'').length*3/4)>500*1024)throw Error('Photo could not be made small enough. Take the photo again closer to the display.');
     return out;
   };
+
 
   let previousOverflow='';
   const close=()=>{
@@ -146,7 +155,7 @@
               <div class="cc-meta-row"><span class="cc-meta-label">Engine Hours</span><input class="cc-hours" name="hourMeterReading" type="number" min="0" step="any" value="${esc(data.todayReport?.hour_meter_reading??data.todayReport?.hourMeterReading??data.latestHourMeter??0)}" required></div>
               <label class="cc-display-photo" data-photo-card>
                 <span class="cc-display-photo-head"><b>Display Photo · Required</b><em>BELM &amp; Customer</em></span>
-                <input name="displayPhoto" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" required>
+                <input name="displayPhoto" type="file" accept="image/*" required>
                 <span class="cc-display-photo-body"><img class="cc-photo-preview" data-photo-preview alt="Machine display photo preview"><span data-photo-state>Upload display showing running hours, fuel level and fault code</span></span>
               </label>
             </div>

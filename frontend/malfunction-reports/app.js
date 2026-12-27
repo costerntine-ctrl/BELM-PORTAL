@@ -40,15 +40,16 @@ function menu(){
   const jobCtx=['jobs','job'].includes(view)||view==='create';
   out.push('<div class="mf-brand">BELM PORTAL<small>'+(m?'HOD - WORKSHOP':'Technician')+'</small></div>');
   out.push('<a class="mf-backlink" href="'+(view==='dashboard'?home:url('dashboard'))+'">← '+(view==='dashboard'?'Back':'Back to Dashboard')+'</a>');
+  // V1042: job process links as a numbered, connected flow + secondary links row.
+  const step=(n,label,href,key,cnt)=>'<a class="mf-flow-step'+(key===cur()?' is-on':'')+'" href="'+esc(href)+'"'+(key===cur()?' aria-current="page"':'')+'><i>'+n+'</i><span>'+esc(label)+'</span>'+(cnt!==undefined&&cnt!==null?'<b class="mf-count">'+cnt+'</b>':'')+'</a>';
+  const flow=(t,items)=>'<div class="mf-flow-wrap"><div class="mf-flow-title">'+t+'</div><nav class="mf-flow" aria-label="'+t+'">'+items.join('')+'</nav></div>';
+  const more=(items)=>'<div class="mf-more">'+items.join('')+'</div>';
   if(view==='create'&&m){
-    out.push(link('Create Job Card',url('create'),'create'),link('Job Cards',url('jobs',{state:'all'}),'jobs-all'),
-      link('Active',url('jobs',{state:'assigned'}),'jobs-assigned',true,counts.assigned),link('Pending',url('jobs',{state:'pending'}),'jobs-pending',true,counts.pending),link('Completed',url('jobs',{state:'completed'}),'jobs-completed',true,counts.completed),link('History',url('jobs',{state:'history'}),'jobs-history',true),
-      link('Machine Reports',url('machine-reports'),'machine-reports'),link('Assignments',url('assignments'),'assignments'),ext('Operational Communication',comm),ext('My Report',rep),ext('My Analysis',ana));
+    out.push(flow('Job Card Process',[step(1,'Create Job Card',url('create'),'create'),step(2,'Active',url('jobs',{state:'assigned'}),'jobs-assigned',counts.assigned),step(3,'Pending',url('jobs',{state:'pending'}),'jobs-pending',counts.pending),step(4,'Completed',url('jobs',{state:'completed'}),'jobs-completed',counts.completed),step(5,'History',url('jobs',{state:'history'}),'jobs-history')]),
+      more([link('All Job Cards',url('jobs',{state:'all'}),'jobs-all'),link('Machine Reports',url('machine-reports'),'machine-reports'),link('Assignments',url('assignments'),'assignments'),ext('Operational Communication',comm),ext('My Report',rep),ext('My Analysis',ana)]));
   }else if(jobCtx){
-    out.push(link('Job Card',url('jobs',{state:'all'}),'jobs-all'),
-      link('Assigned Jobs',url('jobs',{state:'assigned'}),'jobs-assigned',true,counts.assigned),link('In Progress',url('jobs',{state:'in_progress'}),'jobs-in_progress',true,(counts.inProgress??counts.in_progress)),
-      link('Pending Jobs',url('jobs',{state:'pending'}),'jobs-pending',true,counts.pending),link('Completed Jobs',url('jobs',{state:'completed'}),'jobs-completed',true,counts.completed),link('Job Card History',url('jobs',{state:'history'}),'jobs-history',true));
-    if(m)out.push('<hr>',link('Create Job Card',url('create'),'create'));
+    out.push(flow('Job Card Process',[step(1,'Assigned',url('jobs',{state:'assigned'}),'jobs-assigned',counts.assigned),step(2,'In Progress',url('jobs',{state:'in_progress'}),'jobs-in_progress',(counts.inProgress??counts.in_progress)),step(3,'Pending',url('jobs',{state:'pending'}),'jobs-pending',counts.pending),step(4,'Completed',url('jobs',{state:'completed'}),'jobs-completed',counts.completed),step(5,'History',url('jobs',{state:'history'}),'jobs-history')]),
+      more([link('All Job Cards',url('jobs',{state:'all'}),'jobs-all')].concat(m?[link('+ Create Job Card',url('create'),'create')]:[])));
   }else{
     const daily=isCustomer?'/customer-workshop-checklists/':'/tech-checked-report/',maint='/completed-maintenance-reports/?actor='+A;
     out.push(link('Dashboard',url('dashboard'),'dashboard'),link(m?'Machines':'My Machines',url('machines'),'machines'),ext('Daily Check List Report',daily),
@@ -130,23 +131,30 @@ V.jobs=async()=>{const s=state||'all';title({all:'Job Cards',assigned:'Assigned 
 
 V.job=async()=>{title('Job Card');const d=await api('job?id='+encodeURIComponent(reportId));const r=d.report,S=d.steps||{};const j=d.job?{...d.job,job_card_no:d.job.jobCardNo||d.job.job_card_no,technician_name:d.job.technicianName||d.job.technician_name,created_at:d.job.createdAt||d.job.created_at}:null;
   if(!j){$('view').innerHTML='<p class="mf-mute">No Job Card has been created for this report yet.</p>'+(me.manager?'<a class="mf-btn" href="'+url('create',{report:r.id})+'">Create Job Card</a>':'');return}
-  title('Job Card – '+j.job_card_no);const closed=r.status==='RESOLVED';
+  title('Job Card – '+j.job_card_no);const jst=String(j.status||'').toUpperCase();const cancelled=['CANCELLED','REJECTED'].includes(jst);const closed=r.status==='RESOLVED'||cancelled||jst==='COMPLETED';
   const done=k=>S[k]&&!S[k].draft&&!(k==='PENDING'&&S[k].cleared);
-  let h='<article class="mf-card"><div class="mf-row"><b style="font-size:18px">'+esc(j.job_card_no)+' – '+esc(r.machineLabel)+'</b>'+pill(j.status)+'</div><div class="mf-mute">Customer: '+esc(r.customerName)+' · Assigned to: '+esc(j.technician_name||'')+' · Priority: '+esc(j.priority)+' · Issued: '+esc(fmt(j.created_at))+'</div><div><b>Job Description / Problem</b><br>'+esc(j.instruction||'—')+'<div class="mf-mute">Reported: '+esc(r.description)+'</div></div></article><h2 style="margin:0">Job Progress</h2><ol class="mf-steps">';
+  // V1041: professional Job Card layout (header facts grid + numbered timeline).
+  const fact=(l,v)=>'<div class="jc-fact"><span>'+l+'</span><b>'+esc(v||'—')+'</b></div>';
+  const chip=(t,c)=>'<span class="jc-chip '+c+'">'+t+'</span>';
+  let h='<article class="mf-card jc-head"><div class="jc-head-top"><div><div class="jc-no">'+esc(j.job_card_no)+'</div><div class="jc-machine">'+esc(r.machineLabel)+'</div></div>'+pill(j.status)+'</div><div class="jc-facts">'+fact('Customer',r.customerName)+fact('Assigned to',j.technician_name)+fact('Priority',j.priority)+fact('Issued',fmt(j.created_at))+'</div><div class="jc-desc"><span>Job Description / Problem</span><p>'+esc(j.instruction||'—')+'</p>'+(r.description&&r.description!==j.instruction?'<small>Reported: '+esc(r.description)+'</small>':'')+'</div></article>'+(cancelled?'<div class="jc-banner bad">This Job Card was '+esc((STATUS[jst]||[jst])[0]).toLowerCase()+'. Progress is shown read-only.</div>':closed?'<div class="jc-banner ok">This Job Card is closed. Progress is shown read-only.</div>':'')+'<div class="jc-sec">Job Progress</div><ol class="mf-steps jc-steps">';
   const ORDER=['INITIAL_INSPECTION','FINDINGS_REPORT','SOLUTION','TEST','SOLVED'];
-  const stepForm=(k,dn)=>'<form data-step="'+k+'"><textarea name="n" rows="2" maxlength="2000" '+(k==='INITIAL_INSPECTION'?'':'required')+' placeholder="'+esc(STEP_HINT[k]||'Write the note')+'">'+esc(S[k]?.note||'')+'</textarea><div class="mf-actions" style="margin-top:6px"><button class="mf-btn ghost" type="button" data-draft="'+k+'">Save Draft</button><button class="mf-btn ok" type="submit">'+(k==='SOLVED'?'Complete Maintenance ✅':dn?'Update':'Mark Done')+'</button></div></form>';
-  const stepBody=(k,pend)=>S[k]&&S[k].note?'<div>'+(pend?'<span class="mf-why">Why pending: </span>':'')+esc(S[k].note)+'<div class="mf-mute">'+esc(S[k].by||'')+' · '+esc(fmt(S[k].at))+'</div></div>':'';
+  const stepForm=(k,dn)=>'<form data-step="'+k+'" class="jc-form"><textarea name="n" rows="3" maxlength="2000" '+(k==='INITIAL_INSPECTION'?'':'required')+' placeholder="'+esc(STEP_HINT[k]||'Write the note')+'">'+esc(S[k]?.note||'')+'</textarea><div class="jc-actions"><button class="mf-btn ghost" type="button" data-draft="'+k+'">Save Draft</button><button class="mf-btn ok" type="submit">'+(k==='SOLVED'?'Complete Maintenance':dn?'Update':'Mark Done')+'</button></div></form>';
+  const stepBody=(k,pend)=>S[k]&&S[k].note?'<div class="jc-note">'+(pend?'<span class="mf-why">Why pending: </span>':'')+'<p>'+esc(S[k].note)+'</p><small>'+esc(S[k].by||'')+' · '+esc(fmt(S[k].at))+'</small></div>':'';
+  const head=(n,l,c)=>'<div class="jc-step-head"><span class="jc-num">'+n+'</span><h3>'+esc(l)+'</h3>'+c+'</div>';
   let cur=null;
   ORDER.forEach(k=>{if(cur===null&&!done(k))cur=k;});
-  STEPS.forEach(([k,l])=>{
-    if(k==='ACTIVE'){h+='<li class="mf-step done"><h3>'+esc(l)+' ✅</h3><div class="mf-mute">Issued '+esc(fmt(j.created_at))+(j.technician_name?' · Assigned to '+esc(j.technician_name):'')+'</div></li>';return}
+  STEPS.forEach(([k,l],idx)=>{
+    const label=String(l).replace(/^\d+\.\s*/,'');
+    if(k==='ACTIVE'){h+='<li class="mf-step jc-step done">'+head('✓',label,chip('Done','ok'))+'<div class="jc-note"><small>Issued '+esc(fmt(j.created_at))+(j.technician_name?' · Assigned to '+esc(j.technician_name):'')+'</small></div></li>';return}
     const dn=done(k),dr=S[k]&&S[k].draft;const i=ORDER.indexOf(k);
     const lock=!closed&&!dn&&i>0&&!done(ORDER[i-1]);
-    const cls=dn?'done':(!closed&&k===cur?'cur':lock?'lock':'');
-    h+='<li class="mf-step '+cls+'"><h3>'+esc(l)+(dn?' ✅':dr?' (draft)':'')+'</h3>'+stepBody(k,false)+(!closed&&!lock?stepForm(k,dn):'')+'</li>';});
+    const isCur=!closed&&k===cur;
+    const cls=dn?'done':(isCur?'cur':lock?'lock':closed?'skip':'');
+    const c=dn?chip('Done','ok'):dr?chip('Draft','warn'):isCur?chip('In progress','info'):lock?chip('Locked',''):closed?chip('Not done',''):chip('Open','');
+    h+='<li class="mf-step jc-step '+cls+'">'+head(dn?'✓':String(idx+1),label,c)+stepBody(k,false)+(!closed&&!lock?stepForm(k,dn):'')+'</li>';});
   {const k='PENDING',dn=done(k),dr=S[k]&&S[k].draft,can=!closed&&(done('FINDINGS_REPORT')||done('SOLUTION'));
-   if(dn||dr||can)h+='<li class="mf-step '+(dn?'pend':'')+'"><h3>Waiting for spares / Pending (if applicable)'+(dn?' ⏸':dr?' (draft)':'')+'</h3>'+stepBody(k,dn)+(can?stepForm(k,dn).replace('Mark Done','Mark Pending'):'')+'</li>';}
-  h+='</ol>'+(closed?'<p class="mf-mute">Maintenance completed. Saved in Job Cards and Completed Maintenance Reports.</p>':'');
+   if(dn||dr||can)h+='<li class="mf-step jc-step '+(dn?'pend':'')+'">'+head('⏸','Waiting for spares / Pending (if applicable)',dn?chip('Pending','warn'):dr?chip('Draft','warn'):chip('Optional',''))+stepBody(k,dn)+(can?stepForm(k,dn).replace('Mark Done','Mark Pending'):'')+'</li>';}
+  h+='</ol>'+(r.status==='RESOLVED'?'<div class="jc-banner ok">Maintenance completed. Saved in Job Cards and Completed Maintenance Reports.</div>':'');
   $('view').innerHTML=h;
   const send=async(f,draft)=>{const bs=f.querySelectorAll('button');bs.forEach(b=>b.disabled=true);try{await post('step',{id:r.id,step:f.dataset.step,note:f.n.value.trim(),draft});V.job()}catch(e){note(e.message);bs.forEach(b=>b.disabled=false)}};
   document.querySelectorAll('form[data-step]').forEach(f=>{f.onsubmit=e=>{e.preventDefault();send(f,false)};f.querySelector('[data-draft]').onclick=()=>send(f,true)});};

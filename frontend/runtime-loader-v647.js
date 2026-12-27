@@ -31,14 +31,14 @@
     await loadScript('/technician-machine-general-report-v749.js?v=749-machine-general-report');
     // V760: small registered machine photo on each machine card. Upload permission
     // is enforced by the API; Technician/customer/admin pages share the same photo.
-    await loadScript('/machine-card-photo-v760.js?v=81-machine-photo-upload');
-    await loadScript('/shared-machine-card-v827.js?v=1085-live-details');
-    await loadScript('/malfunction-report-button.js?v=902-machine-page');
+    await loadScript('/machine-card-photo-v760.js?v=1094-audit');
+    await loadScript('/shared-machine-card-v827.js?v=1092-photo-fit');
+    await loadScript('/malfunction-report-button.js?v=1091-unsafe');
   }
 
   async function bootNonCritical(){
     if(!technician){
-      await loadScript('/portal-tools.js?v=1058-machine-photo');
+      await loadScript('/portal-tools.js?v=1092-photo-fit');
     }
     await loadScript('/v520-upgrades.js?v=658-lazy');
 
@@ -48,13 +48,13 @@
 
     if(admin||customer){
       await Promise.all([
-        loadScript('/customer-checkup-runtime-v623.js?v=800-display-photo'),
+        loadScript('/customer-checkup-runtime-v623.js?v=1088-photo'),
         loadScript('/machine-report-center-override.js?v=658-lazy'),
         loadScript('/machine-status-row-v554.js?v=658-lazy'),
         loadScript('/cwm-machine-brand-v619.js?v=658-lazy'),
-        loadScript('/machine-card-photo-v760.js?v=81-machine-photo-upload'),
-        loadScript('/shared-machine-card-v827.js?v=1085-live-details'),
-        loadScript('/malfunction-report-button.js?v=902-machine-page')
+        loadScript('/machine-card-photo-v760.js?v=1094-audit'),
+        loadScript('/shared-machine-card-v827.js?v=1092-photo-fit'),
+        loadScript('/malfunction-report-button.js?v=1091-unsafe')
       ]);
     }
   }

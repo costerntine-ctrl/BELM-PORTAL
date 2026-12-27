@@ -34,6 +34,7 @@
     const nativeShowModal = HTMLDialogElement.prototype.showModal;
     HTMLDialogElement.prototype.showModal = function (...args) {
       const result = nativeShowModal.apply(this, args);
+      if (this.id === "machineListDialog" && new URLSearchParams(location.search).get("view") === "all-machines" && new URLSearchParams(location.search).get("embed") === "1") return result;
       history.pushState({ belmDialogOpen: true, belmDialogId: this.id || null }, "", location.href);
       return result;
     };
@@ -931,7 +932,42 @@
     }
   });
 
+  // V1040: HOD - WORKSHOP "Registered Machines" (?view=all-machines&embed=1)
+  // shows every registered machine card from every customer in one list.
+  // Nothing opened the machine list for this view before, so the embedded
+  // page stayed on "Loading registered machine cards…" forever.
+  const allMachinesView = new URLSearchParams(location.search).get("view") === "all-machines"
+    && new URLSearchParams(location.search).get("embed") === "1"
+    && !new URLSearchParams(location.search).get("customer");
+
+  function openAllMachinesList() {
+    const dialog = document.getElementById("machineListDialog");
+    const body = document.getElementById("machineListBody");
+    if (!dialog || !body) return;
+    const owners = customers.filter((customer) => (customer.machines || []).length);
+    const total = owners.reduce((sum, customer) => sum + customer.machines.length, 0);
+    currentMachineListCustomerName = "";
+    document.getElementById("machineListTitle").textContent = `All Registered Machines (${total})`;
+    document.getElementById("machineListAddButton").classList.add("hidden");
+    body.innerHTML = total
+      ? `<div class="machine-list">${owners.map((customer) => customer.machines.map((machine) => machineCard(customer.id, machine, customer.belmServiceProviderActive, customer.privacyAccess || {}, customer.name)).join("")).join("")}</div>`
+      : '<div class="empty">No registered machines found.</div>';
+    if (!dialog.open) dialog.showModal();
+    if (total) loadServiceDueBadges();
+  }
+
+  if (allMachinesView) {
+    // Re-show the full list whenever an action dialog (Report, Check Up,
+    // Edit, Delete…) closes, so the embedded page never goes blank.
+    document.addEventListener("close", () => {
+      window.setTimeout(() => {
+        if (!document.querySelector("dialog[open]") && customers.length) openAllMachinesList();
+      }, 0);
+    }, true);
+  }
+
   function openMachineList(customer) {
+    if (allMachinesView) { openAllMachinesList(); return; }
     if (!customer) return;
     const machines = customer.machines || [];
     currentMachineListCustomerName = customer.name || "";
@@ -1006,6 +1042,7 @@
           break;
         }
       }
+      if (allMachinesView) openAllMachinesList();
       if (!customers.length) await showCustomerDataDiagnostic();
     } catch (error) {
       const message = String(error.message || "Could not load customers.");
@@ -1332,7 +1369,7 @@
     document.getElementById("machineLocation").value = machine?.location || "";
     document.getElementById("machineSerialNumber").value = machine?.serialNumber || "";
     document.getElementById("machineServiceKit").value = machine?.serviceKit || "OK";
-    document.getElementById("machinePhotoLabel").textContent = machine ? "Machine photo (choose a file only to replace it)" : "Machine photo";
+    resetMachinePhotoField(machine);
     document.getElementById("machineFormAlert").className = "alert error hidden";
     const moveWrap = document.getElementById("machineMoveCustomerWrap");
     if (machine) {
@@ -1409,7 +1446,8 @@
       await showButtonSuccess(button);
       document.getElementById("machineDialog").close();
       pendingEditPin = null;
-      const photoFile = document.getElementById("machinePhotoFile").files?.[0];
+      const photoInput = document.getElementById("machinePhotoFile");
+      const photoFile = photoInput.dataset.positioned || photoInput.files?.[0];
       if (photoFile && window.BELMMachinePhotos && window.BELMMachinePhotos.save) {
         try { await window.BELMMachinePhotos.save(id || (machineResult && machineResult.id), photoFile); }
         catch (photoError) { showAlert("Machine saved, but the photo was not saved: " + photoError.message, true); }
@@ -2179,7 +2217,7 @@
   // handler reads. Mirrors the same compression approach the
   // Technician app uses, so both sides behave the same way.
   // ------------------------------------------------------------------
-  const CHECKUP_PHOTO_MAX_SOURCE_BYTES = 12 * 1024 * 1024;
+  const CHECKUP_PHOTO_MAX_SOURCE_BYTES = 40 * 1024 * 1024;
   const CHECKUP_PHOTO_TARGET_BYTES = 450 * 1024;
 
   function checkupPhotoDataUrlBytes(dataUrl) {
@@ -2188,22 +2226,29 @@
   }
 
   function loadCheckupPhoto(file) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onerror = () => reject(new Error("The selected photo could not be read."));
-      reader.onload = () => {
-        const image = new Image();
-        image.onerror = () => reject(new Error("Select a valid JPG, PNG or WEBP photo."));
-        image.onload = () => resolve(image);
-        image.src = String(reader.result || "");
-      };
-      reader.readAsDataURL(file);
+    // V1088: open big phone-camera photos (50–108 MP, 12–30 MB) without reading
+    // the whole file into a data URL first — that ran phones out of memory.
+    const isHeic = /hei[cf]/i.test(String(file && file.type || "")) || /\.hei[cf]$/i.test(String(file && file.name || ""));
+    const fail = () => new Error(isHeic
+      ? "This photo is HEIC and cannot be opened here. Set the camera to JPG, or take a screenshot of the photo and upload that."
+      : "Could not open this photo. Take the photo again or choose another one from the gallery.");
+    const viaImage = () => new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const image = new Image();
+      image.onload = () => { setTimeout(() => URL.revokeObjectURL(url), 2000); resolve(image); };
+      image.onerror = () => { URL.revokeObjectURL(url); reject(fail()); };
+      image.src = url;
     });
+    if (window.createImageBitmap) {
+      return createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => viaImage());
+    }
+    return viaImage();
   }
 
+
   async function compressCheckupPhoto(file) {
-    if (!file || !String(file.type || "").startsWith("image/")) throw new Error("Select an image file.");
-    if (file.size > CHECKUP_PHOTO_MAX_SOURCE_BYTES) throw new Error("Photo is above 12 MB. Select a smaller photo.");
+    if (!file || (String(file.type || "") !== "" && !String(file.type || "").startsWith("image/"))) throw new Error("Select a photo (JPG, PNG or WEBP).");
+    if (file.size > CHECKUP_PHOTO_MAX_SOURCE_BYTES) throw new Error("Photo is above 40 MB. Select a smaller photo.");
 
     const image = await loadCheckupPhoto(file);
     const canvas = document.createElement("canvas");
@@ -2347,6 +2392,59 @@
       : '<p class="muted">This template has no checklist items.</p>';
   }
 
+
+  // V1093: Edit Machine shows the current machine photo with a "Re-upload machine photo"
+  // button. The new photo is positioned (16:10) and saved together with Save machine.
+  let machinePhotoCurrentSrc = "";
+  function showMachinePhoto(src, isNew) {
+    const img = document.getElementById("machinePhotoCurrent");
+    const empty = document.getElementById("machinePhotoEmpty");
+    img.hidden = !src; if (src) img.src = src; else img.removeAttribute("src");
+    empty.hidden = !!src;
+    document.getElementById("machinePhotoBadge").hidden = !isNew;
+    document.getElementById("machinePhotoUndo").classList.toggle("hidden", !isNew);
+  }
+  function resetMachinePhotoField(machine) {
+    const input = document.getElementById("machinePhotoFile");
+    input.value = ""; delete input.dataset.positioned;
+    machinePhotoCurrentSrc = "";
+    document.getElementById("machinePhotoLabel").textContent = "Machine photo";
+    document.getElementById("machinePhotoHint").textContent = machine ? "" : "(set it once here)";
+    document.getElementById("machinePhotoButton").textContent = machine ? "Re-upload machine photo" : "Upload machine photo";
+    document.getElementById("machinePhotoEmpty").textContent = machine ? "Loading photo…" : "No machine photo yet";
+    showMachinePhoto("", false);
+    if (machine?.id) {
+      const wanted = machine.id;
+      api(`/machine-card-photo/${encodeURIComponent(wanted)}`)
+        .then((data) => {
+          if (document.getElementById("machineId").value !== wanted || input.dataset.positioned) return;
+          machinePhotoCurrentSrc = data?.photoData || "";
+          document.getElementById("machinePhotoEmpty").textContent = "No machine photo yet";
+          showMachinePhoto(machinePhotoCurrentSrc, false);
+        })
+        .catch(() => { document.getElementById("machinePhotoEmpty").textContent = "No machine photo yet"; });
+    }
+  }
+  document.getElementById("machinePhotoButton")?.addEventListener("click", () => document.getElementById("machinePhotoFile").click());
+  document.getElementById("machinePhotoUndo")?.addEventListener("click", () => {
+    const input = document.getElementById("machinePhotoFile");
+    input.value = ""; delete input.dataset.positioned;
+    showMachinePhoto(machinePhotoCurrentSrc, false);
+  });
+  document.getElementById("machinePhotoFile")?.addEventListener("change", async (event) => {
+    const input = event.target, file = input.files?.[0];
+    if (!file) return;
+    if (!window.BELMPhotoPositioner) { showMachinePhoto(URL.createObjectURL(file), true); return; }
+    try {
+      const dataUrl = await window.BELMPhotoPositioner.open(file);
+      input.dataset.positioned = dataUrl;
+      showMachinePhoto(dataUrl, true);
+    } catch (error) {
+      input.value = "";
+      if (!input.dataset.positioned) showMachinePhoto(machinePhotoCurrentSrc, false);
+      if (!error.cancelled) showAlert(error.message, true);
+    }
+  });
   document.getElementById("checkupIsServiceDay")?.addEventListener("change", (event) => {
     document.getElementById("checkupServiceFields").classList.toggle("hidden", !event.target.checked);
   });

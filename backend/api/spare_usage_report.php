@@ -89,6 +89,8 @@ if ($haveJob) {
 
 // ---- Petty Cash: spares bought with petty cash for a machine (every item that names a machine)
 if ($havePetty) {
+    // V1094: items_json was added later by Workshop Petty Cash; add it here too so this report never fails with a 500.
+    try { $pdo->exec('ALTER TABLE belm_workshop_petty_cash_entries ADD COLUMN IF NOT EXISTS items_json TEXT NULL'); } catch (Throwable $ignored) {}
     $mach = []; foreach ($pdo->query('SELECT m.id,m.brand,m.model,m.fleet_number,c.name AS customer_name FROM machines m JOIN customers c ON c.id=m.customer_id')->fetchAll() as $m) $mach[$m['id']] = $m;
     $st = $pdo->query("SELECT id,reference,transaction_date,created_at,created_by_name,items_json,machine_id,customer_id,amount,category,description FROM belm_workshop_petty_cash_entries WHERE entry_type='EXPENSE' ORDER BY COALESCE(transaction_date,created_at::date) DESC LIMIT 3000");
     foreach ($st->fetchAll() as $e) {

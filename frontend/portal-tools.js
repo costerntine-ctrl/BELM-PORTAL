@@ -1971,7 +1971,8 @@
         if (photoFile) {
           const machineId = editing ? machine.id : result.id;
           try {
-            const photoData = await customerMachinePhotoJpeg(photoFile);
+            const positioned = form.querySelector('input[name="machinePhotoFile"]')?.dataset.positioned;
+            const photoData = positioned || await customerMachinePhotoJpeg(photoFile);
             const photoResponse = await fetch(`/api/machine-card-photo/${encodeURIComponent(machineId)}`, {
               method: "PUT",
               headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
@@ -1994,9 +1995,24 @@
     modal.querySelector('input[name="machineType"]')?.focus();
     const photoPreview = modal.querySelector("[data-machine-photo-preview]");
     const photoInput = modal.querySelector('input[name="machinePhotoFile"]');
-    photoInput?.addEventListener("change", () => {
+    photoInput?.addEventListener("change", async () => {
       const f = photoInput.files?.[0];
-      if (f) { photoPreview.src = URL.createObjectURL(f); photoPreview.hidden = false; }
+      delete photoInput.dataset.positioned;
+      if (!f) return;
+      // V1092: position the photo in the 16:10 card frame before it is saved.
+      if (window.BELMPhotoPositioner) {
+        try {
+          const dataUrl = await window.BELMPhotoPositioner.open(f);
+          photoInput.dataset.positioned = dataUrl;
+          photoPreview.src = dataUrl; photoPreview.hidden = false;
+          photoPreview.style.aspectRatio = "16/10"; photoPreview.style.objectFit = "cover";
+        } catch (error) {
+          photoInput.value = "";
+          if (!error.cancelled) window.alert(error.message);
+        }
+        return;
+      }
+      photoPreview.src = URL.createObjectURL(f); photoPreview.hidden = false;
     });
     if (editing) {
       fetch(`/api/machine-card-photo/${encodeURIComponent(machine.id)}`, { headers: { Authorization: `Bearer ${token}` } })
@@ -5943,7 +5959,7 @@
     });
   }
 
-  const CHECKLIST_PHOTO_MAX_SOURCE_BYTES = 12 * 1024 * 1024;
+  const CHECKLIST_PHOTO_MAX_SOURCE_BYTES = 40 * 1024 * 1024;
   const CHECKLIST_PHOTO_TARGET_BYTES = 450 * 1024;
 
   function dataUrlByteSize(dataUrl) {
@@ -5952,25 +5968,32 @@
   }
 
   function loadChecklistPhoto(file) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onerror = () => reject(new Error("The selected photo could not be read."));
-      reader.onload = () => {
-        const image = new Image();
-        image.onerror = () => reject(new Error("Select a valid JPG, PNG or WEBP photo."));
-        image.onload = () => resolve(image);
-        image.src = String(reader.result || "");
-      };
-      reader.readAsDataURL(file);
+    // V1088: open big phone-camera photos (50–108 MP, 12–30 MB) without reading
+    // the whole file into a data URL first — that ran phones out of memory.
+    const isHeic = /hei[cf]/i.test(String(file && file.type || "")) || /\.hei[cf]$/i.test(String(file && file.name || ""));
+    const fail = () => new Error(isHeic
+      ? "This photo is HEIC and cannot be opened here. Set the camera to JPG, or take a screenshot of the photo and upload that."
+      : "Could not open this photo. Take the photo again or choose another one from the gallery.");
+    const viaImage = () => new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const image = new Image();
+      image.onload = () => { setTimeout(() => URL.revokeObjectURL(url), 2000); resolve(image); };
+      image.onerror = () => { URL.revokeObjectURL(url); reject(fail()); };
+      image.src = url;
     });
+    if (window.createImageBitmap) {
+      return createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => viaImage());
+    }
+    return viaImage();
   }
 
+
   async function compressChecklistPhoto(file) {
-    if (!file || !String(file.type || "").startsWith("image/")) {
-      throw new Error("Select an image file.");
+    if (!file || (String(file.type || "") !== "" && !String(file.type || "").startsWith("image/"))) {
+      throw new Error("Select a photo (JPG, PNG or WEBP).");
     }
     if (file.size > CHECKLIST_PHOTO_MAX_SOURCE_BYTES) {
-      throw new Error("Photo is above 12 MB. Select a smaller photo.");
+      throw new Error("Photo is above 40 MB. Select a smaller photo.");
     }
 
     const image = await loadChecklistPhoto(file);
@@ -7123,7 +7146,7 @@
         </label>
       </div>
       <label class="belm-display-photo-field">Display photo <span style="color:#ff8a80;font-weight:900">*</span> <small>(REQUIRED every check-up — photo of the machine's display screen showing fuel level, fault codes, etc.)</small>
-        <input type="file" id="belmDisplayPhotoFile" accept="image/*" capture="environment">
+        <input type="file" id="belmDisplayPhotoFile" accept="image/*">
         <img id="belmDisplayPhotoPreview" class="belm-display-photo-preview hidden" alt="Display photo preview">
       </label>`;
     anchor.insertAdjacentElement("afterend", block);
@@ -7196,33 +7219,10 @@
   // "Display photo" field stays lightweight like every other checklist
   // photo capture in this app, regardless of the source camera's resolution.
   function compressPhotoToDataUrl(file) {
-    return new Promise((resolve, reject) => {
-      if (!file || !String(file.type || "").startsWith("image/")) {
-        reject(new Error("Select an image file."));
-        return;
-      }
-      const reader = new FileReader();
-      reader.onerror = () => reject(new Error("Could not read that photo."));
-      reader.onload = () => {
-        const image = new Image();
-        image.onerror = () => reject(new Error("Could not read that photo."));
-        image.onload = () => {
-          const canvas = document.createElement("canvas");
-          const longestSide = Math.max(image.naturalWidth, image.naturalHeight);
-          const scale = Math.min(1, 1280 / Math.max(1, longestSide));
-          canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-          canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-          const context = canvas.getContext("2d");
-          context.fillStyle = "#ffffff";
-          context.fillRect(0, 0, canvas.width, canvas.height);
-          context.drawImage(image, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL("image/jpeg", 0.68));
-        };
-        image.src = String(reader.result || "");
-      };
-      reader.readAsDataURL(file);
-    });
+    // V1088: same safe path as checklist photos (big phone photos, size target).
+    return compressChecklistPhoto(file).then((result) => result.dataUrl);
   }
+
 
   function installServiceDayInjector() {
     if (!window.location.pathname.startsWith("/tech")) return;

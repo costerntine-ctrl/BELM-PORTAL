@@ -14,7 +14,7 @@
     return g('belm_operator_token')||g('belm_customer_token')||g('belm_tech_token')||g('belm_admin_token');
   }
   function toast(box,msg,ok){box.textContent=msg;box.style.color=ok?'#166534':'#991b1b'}
-  function openForm(machineId,label){
+  function openForm(machineId,label,prefill){
     const wrap=document.createElement('div');
     wrap.setAttribute('role','dialog');wrap.setAttribute('aria-modal','true');
     wrap.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
@@ -27,6 +27,7 @@
     document.body.appendChild(wrap);
     const form=wrap.querySelector('form'),status=wrap.querySelector('[role=status]'),btn=form.querySelector('[type=submit]');
     wrap.querySelector('[data-x]').onclick=()=>wrap.remove();
+    if(prefill)form.d.value=String(prefill).slice(0,2000);
     form.d.focus();
     form.onsubmit=async e=>{
       e.preventDefault();btn.disabled=true;toast(status,'Sending...',true);

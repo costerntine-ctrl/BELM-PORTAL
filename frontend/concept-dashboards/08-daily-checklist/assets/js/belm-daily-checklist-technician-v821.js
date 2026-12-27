@@ -180,17 +180,32 @@
     return out;
   }
 
+  // V1088: big phone photos (12–30 MB) were read whole into a data URL and
+  // the phone ran out of memory, so the display photo never loaded.
+  function openPhoto(file){
+    const heic=/hei[cf]/i.test(file.type||'')||/\.hei[cf]$/i.test(file.name||'');
+    const fail=()=>new Error(heic?'This photo is HEIC and cannot be opened here. Set the camera to JPG, or take a screenshot of the photo and upload that.':'Could not open this photo. Take the photo again or choose another one from the gallery.');
+    const viaImage=()=>new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),i=new Image();i.onload=()=>{setTimeout(()=>URL.revokeObjectURL(url),2000);resolve(i)};i.onerror=()=>{URL.revokeObjectURL(url);reject(fail())};i.src=url});
+    return window.createImageBitmap?createImageBitmap(file,{imageOrientation:'from-image'}).catch(viaImage):viaImage();
+  }
   async function compressImage(file){
     if(!file)return'';
-    if(!/^image\//.test(file.type))throw new Error('Use JPG, PNG or WEBP for the display photo.');
-    const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result||''));r.onerror=()=>reject(new Error('Could not read display photo.'));r.readAsDataURL(file)});
-    const img=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(new Error('Could not open display photo.'));i.src=data});
-    const max=1280,scale=Math.min(1,max/Math.max(img.width,img.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
-    let quality=.82,out=canvas.toDataURL('image/jpeg',quality);
-    while(out.length>640000&&quality>.42){quality-=.08;out=canvas.toDataURL('image/jpeg',quality)}
-    if(out.length>690000)throw new Error('Display photo is still too large. Take a lower-resolution photo and try again.');
+    if(file.type&&!/^image\//.test(file.type))throw new Error('Use a JPG, PNG or WEBP photo for the display photo.');
+    const img=await openPhoto(file);
+    const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height,canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+    let scale=Math.min(1,1280/Math.max(1,w,h)),quality=.82,out='';
+    for(let n=0;n<10;n++){
+      canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+      out=canvas.toDataURL('image/jpeg',quality);
+      if(out.length<=600000)break;
+      if(quality>.5)quality-=.1;else{scale*=.75;quality=.7}
+    }
+    if(img.close)img.close();
+    if(!out||out.length<200||out.length>690000)throw new Error('Display photo could not be made small enough. Take the photo again closer to the display.');
     return out;
   }
+
 
   function engineHours(){
     const el=document.getElementById('engineHours');return Number(String(el?.value||'0').replace(/[^0-9.]/g,''))||0;
@@ -201,14 +216,14 @@
     authFetch('/api/machine-card-photo/'+encodeURIComponent(machineId)).then(d=>{
       if(!d?.photoData)return;
       const box=document.querySelector('.belm-machine-photo');if(!box)return;
-      box.innerHTML='<img src="'+d.photoData+'" alt="Machine photo" style="width:100%;height:100%;object-fit:contain;display:block;background:#eef2f6"><div class="belm-machine-photo__label">MACHINE PHOTO</div>';
+      box.innerHTML='<img src="'+d.photoData+'" alt="Machine photo" style="width:100%;height:100%;object-fit:cover;object-position:center;display:block;background:#0b2138"><div class="belm-machine-photo__label">MACHINE PHOTO</div>';
     }).catch(()=>{});
   }
 
   function setupEvidence(){
     const input=document.getElementById('displayPhotoInput'),preview=document.getElementById('displayPhotoPreview'),name=document.getElementById('displayPhotoName');
     if(!input)return;
-    input.addEventListener('change',async()=>{const file=input.files?.[0];if(!file)return;name.textContent='Compressing display photo...';try{displayPhotoData=await compressImage(file);preview.innerHTML='<img src="'+displayPhotoData+'" alt="Machine display evidence preview">';name.textContent=file.name+' · Ready for BELM and Customer';name.classList.add('is-selected')}catch(e){displayPhotoData='';input.value='';name.textContent=e.message;alert(e.message)}});
+    input.addEventListener('change',async()=>{const file=input.files?.[0];if(!file)return;name.textContent='Compressing display photo...';try{displayPhotoData=await compressImage(file);preview.innerHTML='<img src="'+displayPhotoData+'" alt="Machine display evidence preview">';name.textContent=file.name+' · Ready for BELM and Customer';name.classList.add('is-selected')}catch(e){displayPhotoData='';input.value='';name.textContent=e.message;name.classList.remove('is-selected');alert(e.message)}});
   }
 
   async function download(url,filename,button){
@@ -248,7 +263,19 @@
   function bindActions(){
     const save=document.getElementById('saveChecklistBtn'),unsafe=document.getElementById('reportUnsafeBtn'),pdf=document.getElementById('checklistPdfBtn'),csv=document.getElementById('checklistCsvBtn');
     if(save)save.addEventListener('click',async()=>{save.disabled=true;try{await saveChecklist(false)}catch(e){alert(e.message)}finally{save.disabled=false}});
-    if(unsafe)unsafe.addEventListener('click',async()=>{if(!confirm('Save this RED / unsafe checklist and send it into the Breakdown / Job Card workflow?'))return;unsafe.disabled=true;try{await saveChecklist(true)}catch(e){alert(e.message)}finally{unsafe.disabled=false}});
+    // V1091: REPORT UNSAFE CONDITION opens "Report It" (Machine Malfunctioning Report → Workshop Manager alert),
+    // pre-filled with the RED items and the comment; the technician can edit before sending.
+    if(unsafe)unsafe.addEventListener('click',async()=>{
+      unsafe.disabled=true;
+      try{
+        if(typeof window.BelmReportIt!=='function')await new Promise((res,rej)=>{const s=document.createElement('script');s.src='/malfunction-report-button.js?v=1091-unsafe';s.onload=res;s.onerror=()=>rej(new Error('Report It could not open. Check the connection and try again.'));document.head.appendChild(s)});
+        const reds=controls().filter(c=>{const it=itemMap.get(c.dataset.itemId);return it&&c.value&&String(it.optionSafety?.[c.value]||it.safetyLevel||'NONE').toUpperCase()==='RED'}).map(c=>'- '+itemMap.get(c.dataset.itemId).label+': '+norm(c.value)+(c.dataset.note?' ('+norm(c.dataset.note)+')':''));
+        const comment=norm(document.getElementById('operatorComment')?.value);
+        const text=(reds.length?'Unsafe condition found at daily check-up:\n'+reds.join('\n'):'Unsafe condition found at daily check-up: ')+(comment?'\n'+comment:'');
+        const label=[value(machine,'fleetNumber','fleet_number'),value(machine,'label')||[value(machine,'brand'),value(machine,'model')].filter(Boolean).join(' ')].filter(Boolean).join(' – ');
+        window.BelmReportIt(machineId,label||'This machine',text);
+      }catch(e){alert(e.message)}finally{unsafe.disabled=false}
+    });
     if(pdf)pdf.addEventListener('click',async e=>{e.preventDefault();try{if(!savedReport?.id)throw new Error('Save the checklist first, then download the final PDF.');await download('/api/checklist-reports/'+encodeURIComponent(savedReport.id)+'/pdf','BELM-'+(savedReport.checklistNo||'Checklist')+'.pdf',pdf)}catch(err){alert(err.message)}});
     if(csv&&(assist||admin)){csv.disabled=true;csv.title='Use PDF export for this checklist.';}
     if(csv&&!assist&&!admin)csv.addEventListener('click',async e=>{e.preventDefault();try{if(!savedReport?.id)throw new Error('Save the checklist first, then export the report CSV.');const q=new URLSearchParams({category:'checklists',machineId,reportId:savedReport.id});await download('/api/checklist-reports/technician-general/csv?'+q.toString(),'BELM-'+(savedReport.checklistNo||'Checklist')+'.csv',csv)}catch(err){alert(err.message)}});

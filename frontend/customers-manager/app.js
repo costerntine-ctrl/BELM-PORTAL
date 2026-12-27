@@ -173,7 +173,7 @@
         </div>
         <label>Display photo <span class="required-mark">*</span> <small>(REQUIRED every check-up — photo of the machine's display screen showing fuel level, fault codes, etc.)</small>
           <div class="checkup-photo-uploader">
-            <input id="checkupDisplayPhotoFile" type="file" accept="image/*" capture="environment" class="checkup-photo-picker">
+            <input id="checkupDisplayPhotoFile" type="file" accept="image/*" class="checkup-photo-picker">
             <img id="checkupDisplayPhotoPreview" class="checkup-photo-preview hidden" alt="Display photo preview">
             <input id="checkupDisplayPhotoValue" type="hidden">
           </div>
@@ -217,7 +217,7 @@
 
   loadScript("/delete-confirm.js?v=726-customer-overview-repair", function () {
     loadScript("/edit-confirm.js?v=835-login-detail-edit", function () {
-      loadScript("/customers-manager/manager.js?v=1037-logo-reg", function () {
+      loadScript("/customers-manager/manager.js?v=1093-reupload", function () {
         loadScript("/customers-manager/report-result-enhancer.js?v=728-context-results", function () {
           window.__belmCustomerOverviewRuntimeReady = true;
         });

@@ -253,7 +253,7 @@
     if (tuneFrame()) return;
     pollTimer = setInterval(function () {
       pollCount += 1;
-      if (tuneFrame() || pollCount >= 16) clearInterval(pollTimer);
+      if (tuneFrame() || pollCount >= 60) clearInterval(pollTimer);
     }, 500);
   });
 })();

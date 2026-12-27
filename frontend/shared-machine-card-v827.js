@@ -138,6 +138,9 @@
     :is(#machineListDialog,body) .belm-shared-machine-card-v827 .belm-shared-visual-v827{aspect-ratio:4/3;min-height:230px;max-height:380px;margin:0 0 20px;padding:55px 16px 45px;border-radius:0!important;background:radial-gradient(ellipse at center,#28577a,#102a49)!important}
     .belm-shared-machine-card-v827 .belm-shared-visual-v827.has-photo{padding:0!important;background:#eef2f6!important}
     .belm-shared-machine-card-v827 .belm-shared-visual-v827 img{height:100%;max-height:380px;object-fit:contain}
+    /* V1092: a real machine photo fills its frame (16:10, same as the photo positioner) */
+    html body .belm-shared-visual-v827.has-photo{aspect-ratio:16/10!important;min-height:0!important;max-height:none!important;padding:0!important;background:#0b2138!important}
+    html body .belm-shared-visual-v827.has-photo img.belm-real-machine-photo{width:100%!important;height:100%!important;max-height:none!important;object-fit:cover!important;object-position:center!important;background:#0b2138!important}
     .belm-shared-summary-v827>[data-shared-title],.belm-shared-summary-v827>.belm-shared-meta-v827,.belm-shared-summary-v827>.belm-shared-facts-v827,.belm-shared-summary-v827>.belm-shared-service-v827,.belm-shared-summary-v827>.belm-shared-actions-v827{margin-left:20px!important;margin-right:20px!important}
     .belm-shared-summary-v827>[data-shared-title]{font-size:25px;line-height:1.25;margin-top:0;margin-bottom:8px}
     .belm-shared-summary-v827>.belm-shared-type-v840{display:none}
@@ -543,7 +546,7 @@
     visual.classList.toggle('has-photo', Boolean(info.photo || typeImg));
     if (visual.dataset.visualKey !== visualKey) {
       visual.dataset.visualKey = visualKey;
-      visual.innerHTML = info.photo ? `<img src="${escapeHtml(info.photo)}" alt="${escapeHtml(info.title)} machine photo">` : typeImg ? `<img src="${escapeHtml(typeImg.src)}" alt="${escapeHtml(typeImg.name)}" style="width:100%;height:100%;object-fit:contain">` : `<div class="belm-machine-type-placeholder" role="img" aria-label="${escapeHtml(visualType.label)} pictogram"><span aria-hidden="true">${visualType.icon}</span><small>${escapeHtml(visualType.label)}</small><em>No machine photo uploaded</em></div>`;
+      visual.innerHTML = info.photo ? `<img class="belm-real-machine-photo" src="${escapeHtml(info.photo)}" alt="${escapeHtml(info.title)} machine photo">` : typeImg ? `<img src="${escapeHtml(typeImg.src)}" alt="${escapeHtml(typeImg.name)}" style="width:100%;height:100%;object-fit:contain">` : `<div class="belm-machine-type-placeholder" role="img" aria-label="${escapeHtml(visualType.label)} pictogram"><span aria-hidden="true">${visualType.icon}</span><small>${escapeHtml(visualType.label)}</small><em>No machine photo uploaded</em></div>`;
     }
     window.BELMMachinePhotos?.mount(card,visual);
     const primaryButton = summary.querySelector('.belm-shared-primary-v827');

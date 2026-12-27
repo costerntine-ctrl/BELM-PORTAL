@@ -147,7 +147,8 @@
           <label>Capacity (include unit)<input id="machineCapacity" maxlength="100" placeholder="e.g. 45 tons"></label>
           <label>Location<input id="machineLocation" maxlength="255" placeholder="e.g. Yard – Berth 3"></label>
           <label>Service kit<select id="machineServiceKit"><option value="OK">OK</option><option value="ATTENTION">Attention</option><option value="CRITICAL">Critical</option></select></label>
-          <label id="machinePhotoField" class="full"><span id="machinePhotoLabel">Machine photo</span> <small>(set it once here)</small><input id="machinePhotoFile" type="file" accept="image/*"></label>
+          <div id="machinePhotoField" class="full machine-photo-field"><div class="mpf-head"><span id="machinePhotoLabel">Machine photo</span> <small id="machinePhotoHint">(set it once here)</small></div><div class="mpf-frame"><img id="machinePhotoCurrent" alt="Machine photo" hidden><div id="machinePhotoEmpty" class="mpf-empty">No machine photo yet</div><span id="machinePhotoBadge" class="mpf-badge" hidden>New photo – saved when you press Save machine</span></div><div class="mpf-actions"><button type="button" class="secondary" id="machinePhotoButton">Upload machine photo</button><button type="button" class="ghost hidden" id="machinePhotoUndo">Keep current photo</button></div><input id="machinePhotoFile" type="file" accept="image/*" hidden></div>
+          <style>.machine-photo-field [hidden]{display:none!important}.machine-photo-field{display:grid;gap:8px}.mpf-head{font-weight:600}.mpf-frame{position:relative;width:100%;max-width:420px;aspect-ratio:16/10;border-radius:12px;overflow:hidden;background:#0b2138;border:1px solid rgba(21,75,174,.55)}.mpf-frame img{width:100%;height:100%;object-fit:cover;display:block}.mpf-empty{position:absolute;inset:0;display:grid;place-items:center;color:#9fb7ce;font-size:13px;font-weight:700}.mpf-badge{position:absolute;left:8px;bottom:8px;right:8px;background:rgba(15,143,46,.92);color:#fff;font-size:12px;font-weight:700;padding:5px 8px;border-radius:6px}.mpf-actions{display:flex;gap:8px;flex-wrap:wrap}.mpf-actions button{min-height:42px}</style>
         </div>
         <div class="dialog-actions">
           <button type="button" id="machineSendMessageButton" class="ghost">✉ Send Message to Customer</button>
@@ -277,8 +278,8 @@
     <script src="/admin-access.js?v=20261203-back-session"></script>
     <script src="/admin-sidebar.js?v=950-dn-sidebar"></script>
     <script src="/machine-types/catalog.js?v=1"></script>
-    <script src="/customers-manager/app.js?v=1037-logo-reg"></script>
-    <script src="/machine-card-photo-v760.js?v=1037-photo-once"></script>
-    <script src="/shared-machine-card-v827.js?v=1085-live-details"></script>
+    <script src="/customers-manager/app.js?v=1093-reupload"></script>
+    <script src="/machine-card-photo-v760.js?v=1094-audit"></script>
+    <script src="/shared-machine-card-v827.js?v=1092-photo-fit"></script>
   </body>
 </html>

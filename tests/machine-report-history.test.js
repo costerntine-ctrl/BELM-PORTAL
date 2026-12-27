@@ -399,7 +399,7 @@ test('V1058 customer admin Add/Edit Machine form has Machine Photo (add + change
   const f = require('fs'), a = require('assert');
   const s = f.readFileSync('frontend/portal-tools.js', 'utf8');
   a.match(s, /name="machinePhotoFile"/); a.match(s, /api\/machine-card-photo\/\$\{encodeURIComponent\(machineId\)\}/); a.match(s, /function customerMachinePhotoJpeg/);
-  a.match(f.readFileSync('frontend/runtime-loader-v647.js', 'utf8'), /portal-tools\.js\?v=1058-machine-photo/);
+  a.match(f.readFileSync('frontend/runtime-loader-v647.js', 'utf8'), /portal-tools\.js\?v=(?:1058-machine-photo|1088-photo|1092-photo-fit)/);
 });
 
 test('V1060 requests separated: /apply is companies only, staff use the company invite link', () => {

@@ -1,5 +1,48 @@
 # BELM Portal — Change Log
 
+## Full system check (V1094) — 27 Dec 2026
+
+Checked: all JS/PHP syntax, inline scripts, every page and asset link, every frontend API call against the backend routes, the test suite, and a local copy of the portal (PostgreSQL + PHP) with 268 pages opened as Super Admin, Technician and Customer.
+
+- HOD machine cards (Registered Machines / Customer Overview machine list) showed the machine name instead of the machine photo: the photo was put into a hidden copy of the card. Every picture on the card is now filled, also when the card is built after the photo arrives.
+- Technical Report Centre → Spare usage report returned "Server error" when the Petty Cash table had no items column yet; the column is now added before the report reads it.
+- Customer Finance: one icon had a broken drawing path (browser console error).
+- Tests updated for the new file versions (223 of 223 pass).
+
+## Edit Machine: Re-upload machine photo button (V1093) — 23 Dec 2026
+
+- Edit Machine shows the current machine photo with a "Re-upload machine photo" button (Add Machine shows "Upload machine photo"). The new photo is positioned in the 16:10 frame, shown with "New photo – saved when you press Save machine", and "Keep current photo" undoes it.
+- Fix: the Position machine photo window now opens on top of the Edit Machine window (it was hidden behind it).
+
+## Machine photos fill their frame; position before upload (V1092) — 23 Dec 2026
+
+- Choosing a machine photo (Add / Edit Machine, Customer portal Add Machine, Upload Photo on a card) opens "Position machine photo": a 16:10 frame like the machine cards. Drag to move, slider to zoom, or "Fit whole photo". The saved photo is exactly that frame.
+- Machine cards, the Machines list and the Daily Checklist show machine photos filling the frame (no grey/white bands). Old photos are centred to fill.
+
+## Report Unsafe Condition opens Report It (V1091) — 23 Dec 2026
+
+- Daily Checklist → REPORT UNSAFE CONDITION now opens the "Report It" form (Machine Malfunctioning Report). It is pre-filled with the RED items, their notes and the Technician comment; edit and press Send report. The Workshop Manager gets the alert to create a Job Card.
+- SAVE CHECKLIST still saves the checklist as before (a RED checklist still opens the Breakdown Case and Job Card).
+
+## Daily Checklist never opens the sample page for a signed-in user (V1090) — 23 Dec 2026
+
+- Opening Daily Checklist without a role in the link showed the sample checklist (Kalmar Reach Stacker, K0744, CHK-2026-0914), which saves nothing. Technicians now go to their assigned machines (or that machine's real checklist), Admin/HOD to the real checklist, Customers to their Workshop Checklists.
+
+## Earlier fixes brought onto the latest version (V1089) — 23 Dec 2026
+
+- HOD - WORKSHOP → Registered Machines shows every registered machine card from all customers (it was stuck on "Loading registered machine cards…").
+- Job Card page: clear header (Customer, Assigned to, Priority, Issued) and a numbered Job Progress timeline. Cancelled / closed Job Cards are read-only.
+- Job Card menu: BELM colours, numbered "Job Card Process" links (Create → Active → Pending → Completed → History) and a swipe row for other links; Create Job Card form shows the six workflow stages as a numbered line.
+- Includes V1088 check-up display photo fix.
+
+## Check-up display photo uploads again (V1088) — 23 Dec 2026
+
+- Big phone-camera photos (48–108 MP, 12–30 MB) were read whole into memory before shrinking, so on many phones the display photo never loaded. Photos now open the light way and are shrunk to about 450 KB before saving.
+- Customer Overview / HOD Check Up and Technician check-up no longer refuse photos above 12 MB (limit is now 40 MB before shrinking).
+- Photos with no file type from some gallery apps are accepted; HEIC photos get a clear message.
+- The display photo button lets you choose Camera or Gallery, so the photo is not lost if the phone reloads the page while the camera is open.
+- Applies to: Daily Checklist (Technician/Admin), Customer Overview Check Up, Technician portal check-up, Customer check-up.
+
 ## Re-edit a saved checklist (V1087) — 21 Dec 2026
 
 - Machine Report History: each report has a Re-edit button. It opens the checklist with the saved answers, notes and photo; saving updates the same report.

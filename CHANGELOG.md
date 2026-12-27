@@ -1,5 +1,10 @@
 # BELM Portal — Change Log
 
+## Job Progress steps open their own report (V1095) — 28 Dec 2026
+
+- On a Job Card, every finished step (Active Job Card, Diagnosis / Inspection, Diagnosis / Inspection Report, Maintenance, Test, Complete Maintenance, Pending) is a button with › that opens that step's report.
+- The step report shows Job Card No., machine, customer, technician, issued date, the step text with who wrote it and when, and the reported problem. Buttons: back to the Job Card, Print / Save PDF, previous / next step, and — for completed Job Cards — Full Completed Maintenance Report.
+
 ## Full system check (V1094) — 27 Dec 2026
 
 Checked: all JS/PHP syntax, inline scripts, every page and asset link, every frontend API call against the backend routes, the test suite, and a local copy of the portal (PostgreSQL + PHP) with 268 pages opened as Super Admin, Technician and Customer.

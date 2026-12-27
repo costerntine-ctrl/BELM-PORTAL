@@ -145,3 +145,19 @@ table.mf-t{width:100%;border-collapse:collapse;font-size:14px}.mf-t th,.mf-t td{
 .mf-stepper span:last-child::after{display:none}
 .mf-stepper span:last-child::before{background:#0F8F2E}
 .mf-content>*,.mf-card>*{min-width:0}.mf-stepper{overflow:visible}.mf-stepper span{flex:1 1 0;min-width:0;font-size:10.5px;letter-spacing:-.01em;hyphens:auto}
+
+/* V1095 — Job Progress steps open their own report */
+a.jc-step-head.jc-open{color:inherit;text-decoration:none;margin:-14px -16px -14px -60px;padding:14px 16px 14px 60px;border-radius:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.jc-step.has-rep>a.jc-open{margin-bottom:0}
+a.jc-open .jc-go{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:20px;font-weight:700;line-height:1;color:#2f6fe0;background:rgba(21,75,174,.12);border:1px solid rgba(21,75,174,.3)}
+a.jc-open:hover h3,a.jc-open:focus-visible h3{color:#2f6fe0;text-decoration:underline;text-underline-offset:3px}
+a.jc-open:focus-visible{outline:2px solid #154BAE;outline-offset:2px}
+.jc-steps .jc-step.has-rep{cursor:default}
+.jc-step.has-rep .jc-note{margin-top:8px}
+:root[data-theme="dark"] a.jc-open .jc-go{color:#93c5fd}
+@media(prefers-color-scheme:dark){a.jc-open .jc-go{color:#93c5fd}}
+@media(max-width:620px){a.jc-step-head.jc-open{margin:-12px -12px -12px -52px;padding:12px 12px 12px 52px}}
+.jc-rep-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.jc-rep-bar .mf-btn{min-height:42px}
+.jc-rep-text{white-space:pre-wrap}
+.jc-rep-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px}.jc-rep-nav .mf-btn{min-height:42px;justify-content:center;text-align:center}.jc-rep-nav .mf-btn:last-child{justify-self:stretch}
+@media print{.no-print,.mf-side,.mf-top,#belmThemeToggle,.belm-theme-toggle{display:none!important}.mf-content{padding:0!important}.jc-rep{border:0!important;box-shadow:none!important}body{background:#fff!important;color:#000!important}}

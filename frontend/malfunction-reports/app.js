@@ -37,7 +37,7 @@ function menu(){
   const link=(label,href,key,sub,cnt)=>'<a '+(sub?'class="mf-sub" ':'')+'href="'+esc(href)+'"'+(key&&key===cur()?' aria-current="page"':'')+'>'+esc(label)+(cnt!==undefined?'<span class="mf-count">'+cnt+'</span>':'')+'</a>';
   const ext=(label,href)=>'<a href="'+esc(href)+'">'+esc(label)+'</a>';
   const comm='/role-communications/?actor='+A,rep='/role-reports/?actor='+A,ana='/role-analysis/?actor='+A,prof='/my-profile/?actor='+A;
-  const jobCtx=['jobs','job'].includes(view)||view==='create';
+  const jobCtx=['jobs','job','step'].includes(view)||view==='create';
   out.push('<div class="mf-brand">BELM PORTAL<small>'+(m?'HOD - WORKSHOP':'Technician')+'</small></div>');
   out.push('<a class="mf-backlink" href="'+(view==='dashboard'?home:url('dashboard'))+'">← '+(view==='dashboard'?'Back':'Back to Dashboard')+'</a>');
   // V1042: job process links as a numbered, connected flow + secondary links row.
@@ -63,7 +63,7 @@ function menu(){
   }
   $('side').innerHTML=out.join('');
 }
-function cur(){return view==='jobs'?'jobs-'+(state||'all'):view==='job'?'jobs-all':view}
+function cur(){return view==='jobs'?'jobs-'+(state||'all'):(view==='job'||view==='step')?'jobs-all':view}
 function title(t){$('title').textContent=t;document.title=t+' — BELM'}
 
 const V={};
@@ -140,24 +140,51 @@ V.job=async()=>{title('Job Card');const d=await api('job?id='+encodeURIComponent
   const ORDER=['INITIAL_INSPECTION','FINDINGS_REPORT','SOLUTION','TEST','SOLVED'];
   const stepForm=(k,dn)=>'<form data-step="'+k+'" class="jc-form"><textarea name="n" rows="3" maxlength="2000" '+(k==='INITIAL_INSPECTION'?'':'required')+' placeholder="'+esc(STEP_HINT[k]||'Write the note')+'">'+esc(S[k]?.note||'')+'</textarea><div class="jc-actions"><button class="mf-btn ghost" type="button" data-draft="'+k+'">Save Draft</button><button class="mf-btn ok" type="submit">'+(k==='SOLVED'?'Complete Maintenance':dn?'Update':'Mark Done')+'</button></div></form>';
   const stepBody=(k,pend)=>S[k]&&S[k].note?'<div class="jc-note">'+(pend?'<span class="mf-why">Why pending: </span>':'')+'<p>'+esc(S[k].note)+'</p><small>'+esc(S[k].by||'')+' · '+esc(fmt(S[k].at))+'</small></div>':'';
-  const head=(n,l,c)=>'<div class="jc-step-head"><span class="jc-num">'+n+'</span><h3>'+esc(l)+'</h3>'+c+'</div>';
+  // V1095: a step with a saved note is a button that opens that step's own report.
+  const head=(n,l,c,k)=>{const inner='<span class="jc-num">'+n+'</span><h3>'+esc(l)+'</h3>'+c;return k?'<a class="jc-step-head jc-open" href="'+esc(url('step',{report:r.id,step:k}))+'" aria-label="Open '+esc(l)+' report">'+inner+'<span class="jc-go" aria-hidden="true">›</span></a>':'<div class="jc-step-head">'+inner+'</div>'};
+  const hasRep=k=>!!(S[k]&&S[k].note&&!S[k].draft);
   let cur=null;
   ORDER.forEach(k=>{if(cur===null&&!done(k))cur=k;});
   STEPS.forEach(([k,l],idx)=>{
     const label=String(l).replace(/^\d+\.\s*/,'');
-    if(k==='ACTIVE'){h+='<li class="mf-step jc-step done">'+head('✓',label,chip('Done','ok'))+'<div class="jc-note"><small>Issued '+esc(fmt(j.created_at))+(j.technician_name?' · Assigned to '+esc(j.technician_name):'')+'</small></div></li>';return}
+    if(k==='ACTIVE'){h+='<li class="mf-step jc-step done">'+head('✓',label,chip('Done','ok'),'ACTIVE')+'<div class="jc-note"><small>Issued '+esc(fmt(j.created_at))+(j.technician_name?' · Assigned to '+esc(j.technician_name):'')+'</small></div></li>';return}
     const dn=done(k),dr=S[k]&&S[k].draft;const i=ORDER.indexOf(k);
     const lock=!closed&&!dn&&i>0&&!done(ORDER[i-1]);
     const isCur=!closed&&k===cur;
     const cls=dn?'done':(isCur?'cur':lock?'lock':closed?'skip':'');
     const c=dn?chip('Done','ok'):dr?chip('Draft','warn'):isCur?chip('In progress','info'):lock?chip('Locked',''):closed?chip('Not done',''):chip('Open','');
-    h+='<li class="mf-step jc-step '+cls+'">'+head(dn?'✓':String(idx+1),label,c)+stepBody(k,false)+(!closed&&!lock?stepForm(k,dn):'')+'</li>';});
+    h+='<li class="mf-step jc-step '+cls+(hasRep(k)?' has-rep':'')+'">'+head(dn?'✓':String(idx+1),label,c,hasRep(k)?k:'')+stepBody(k,false)+(!closed&&!lock?stepForm(k,dn):'')+'</li>';});
   {const k='PENDING',dn=done(k),dr=S[k]&&S[k].draft,can=!closed&&(done('FINDINGS_REPORT')||done('SOLUTION'));
-   if(dn||dr||can)h+='<li class="mf-step jc-step '+(dn?'pend':'')+'">'+head('⏸','Waiting for spares / Pending (if applicable)',dn?chip('Pending','warn'):dr?chip('Draft','warn'):chip('Optional',''))+stepBody(k,dn)+(can?stepForm(k,dn).replace('Mark Done','Mark Pending'):'')+'</li>';}
+   if(dn||dr||can)h+='<li class="mf-step jc-step '+(dn?'pend':'')+'">'+head('⏸','Waiting for spares / Pending (if applicable)',dn?chip('Pending','warn'):dr?chip('Draft','warn'):chip('Optional',''),hasRep('PENDING')?'PENDING':'')+stepBody(k,dn)+(can?stepForm(k,dn).replace('Mark Done','Mark Pending'):'')+'</li>';}
   h+='</ol>'+(r.status==='RESOLVED'?'<div class="jc-banner ok">Maintenance completed. Saved in Job Cards and Completed Maintenance Reports.</div>':'');
   $('view').innerHTML=h;
   const send=async(f,draft)=>{const bs=f.querySelectorAll('button');bs.forEach(b=>b.disabled=true);try{await post('step',{id:r.id,step:f.dataset.step,note:f.n.value.trim(),draft});V.job()}catch(e){note(e.message);bs.forEach(b=>b.disabled=false)}};
   document.querySelectorAll('form[data-step]').forEach(f=>{f.onsubmit=e=>{e.preventDefault();send(f,false)};f.querySelector('[data-draft]').onclick=()=>send(f,true)});};
+
+// V1095: one step's own report (opened from a Job Progress step).
+V.step=async()=>{
+  const k=q.get('step')||'';title('Job Card Report');
+  const d=await api('job?id='+encodeURIComponent(reportId));const r=d.report,S=d.steps||{},J=d.job||null;
+  if(!J){$('view').innerHTML='<p class="mf-mute">No Job Card has been created for this report yet.</p>';return}
+  const no=J.jobCardNo||J.job_card_no,tech=J.technicianName||J.technician_name,issued=J.createdAt||J.created_at,jst=String(J.status||'').toUpperCase();
+  const labels=Object.fromEntries(STEPS.map(([key,l])=>[key,String(l).replace(/^\d+\.\s*/,'')]));labels.PENDING='Waiting for spares / Pending';
+  const order=STEPS.map(x=>x[0]).concat(['PENDING']);
+  const st=S[k]||{};const label=labels[k]||'Job Card report';
+  const note=k==='ACTIVE'?(J.instruction||r.description||''):(st.note||'');
+  const by=k==='ACTIVE'?'HOD - WORKSHOP':(st.by||'');const at=k==='ACTIVE'?issued:st.at;
+  title(label+' – '+no);
+  const fact=(l,v)=>'<div class="jc-fact"><span>'+l+'</span><b>'+esc(v||'—')+'</b></div>';
+  const avail=order.filter(x=>x==='ACTIVE'||(S[x]&&S[x].note&&!S[x].draft));const i=avail.indexOf(k);
+  const nav=(x,t)=>x?'<a class="mf-btn ghost" href="'+esc(url('step',{report:r.id,step:x}))+'">'+t+'</a>':'<span></span>';
+  const full=(jst==='COMPLETED'||r.status==='RESOLVED')&&J.id?'<a class="mf-btn" href="'+esc('/completed-maintenance-reports/?actor='+(A==='customer'?'customer':'belm')+'&id='+encodeURIComponent(J.id)+'&returnTo='+encodeURIComponent(location.pathname+location.search))+'">Full Completed Maintenance Report</a>':'';
+  $('view').innerHTML='<div class="jc-rep-bar no-print"><a class="mf-btn ghost" href="'+esc(url('job',{report:r.id}))+'">← Job Card '+esc(no)+'</a><button class="mf-btn" type="button" id="jcPrint">Print / Save PDF</button>'+full+'</div>'
+    +'<article class="mf-card jc-head jc-rep"><div class="jc-head-top"><div><div class="jc-no">'+esc(no)+' · Job Card Report</div><div class="jc-machine">'+esc(label)+'</div></div>'+pill(J.status)+'</div>'
+    +'<div class="jc-facts">'+fact('Machine',r.machineLabel)+fact('Customer',r.customerName)+fact('Technician',tech)+fact('Issued',fmt(issued))+'</div>'
+    +'<div class="jc-desc"><span>'+esc(label)+'</span><p class="jc-rep-text">'+(note?esc(note):'<i class="mf-mute">Nothing written for this step yet.</i>')+'</p><small>'+esc(by)+(at?' · '+esc(fmt(at)):'')+'</small></div>'
+    +(k!=='ACTIVE'&&r.description?'<div class="jc-desc"><span>Reported problem</span><p>'+esc(r.description)+'</p></div>':'')
+    +'</article><div class="jc-rep-nav no-print">'+nav(avail[i-1],'‹ '+(labels[avail[i-1]]||''))+nav(avail[i+1],(labels[avail[i+1]]||'')+' ›')+'</div>';
+  $('jcPrint').onclick=()=>window.print();
+};
 
 async function boot(){
   try{

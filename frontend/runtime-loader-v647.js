@@ -22,10 +22,7 @@
     if(!technician)return;
     // V658 bypasses the legacy portal-tools bundle for Technician pages so
     // a stale/invalid legacy bundle cannot leave raw machine buttons visible.
-    await loadScript('/technician-dashboard-v658.js?v=947-report-picker');
-    // V735: keep the existing Reports modal, only align each report control
-    // row left-to-right: Report -> From -> To -> View -> PDF -> CSV.
-    await loadScript('/technician-report-row-v735.js?v=735-single-row');
+    await loadScript('/technician-dashboard-v658.js?v=1098-standard-card');
     // V749: Daily Checklists -> machine action now exposes one Machine General
     // Report dashboard with arranged report cards and real View/PDF/CSV period actions.
     await loadScript('/technician-machine-general-report-v749.js?v=749-machine-general-report');

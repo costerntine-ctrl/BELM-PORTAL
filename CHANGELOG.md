@@ -1,5 +1,13 @@
 # BELM Portal — Change Log
 
+## Old Technician machine card removed (V1098) — 28 Dec 2026
+
+- Technician machine page (`/tech?view=machines`): the old big card (white status box, blue / green / yellow buttons, thick yellow frame) is gone. It now shows the same standard machine card, with photo, as Admin, HOD and Customer.
+- The reason of a Yellow / Red machine still shows on the card, under Condition.
+- Check Up, Reports, Service Parts and Job Card open from View Details (Machine Details page).
+- Activity Status moved to Machine Details → Details for the Technician; it is still saved at once for the Customer and BELM.
+- Deleted three scripts used only by old Technician designs: `technician-machine-page-v651.js`, `technician-machine-page-v655.js`, `technician-report-row-v735.js`.
+
 ## BELM Main Dashboard: all live data, auto sync (V1097) — 28 Dec 2026
 
 - Removed every sample number from the Admin Main Dashboard (248 customers, 612 machines, chart bars, alert counts, 2025 activity rows). Figures now show "…" until the live database answers.

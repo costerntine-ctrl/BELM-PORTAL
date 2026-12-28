@@ -1,5 +1,11 @@
 # BELM Portal — Change Log
 
+## BELM Main Dashboard: all live data, auto sync (V1097) — 28 Dec 2026
+
+- Removed every sample number from the Admin Main Dashboard (248 customers, 612 machines, chart bars, alert counts, 2025 activity rows). Figures now show "…" until the live database answers.
+- Workshop Activity chart is built from real Job Cards: Completed / In Progress / Pending per week (This Month), per day (This Week) or per month (This Quarter); the period box now works.
+- Sync: refreshes every 30 seconds, when the page is opened again or the phone comes back to the app, and when the internet returns. Each card shows "Live · updated HH:MM", or "Offline · last update HH:MM" when the server cannot be reached.
+
 ## Re-upload machine photo on the Machine Details page (V1096) — 28 Dec 2026
 
 - Machine Details → Edit now shows the current machine photo with a "Re-upload machine photo" button. The new photo is positioned (drag / zoom), shown as "New photo – saved when you press Save machine", and saved together with the machine changes after the Edit PIN. "Keep current photo" undoes it.

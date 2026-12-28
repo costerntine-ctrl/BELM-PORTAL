@@ -282,70 +282,130 @@
     go(target);
   });
 
-  async function loadMainDashboard() {
-    if (dashboard !== "01-admin-home" || preview) return;
-    const adminToken = localStorage.getItem("belm_admin_token") || activeToken;
-    const results = await Promise.allSettled([
-      api("/reports/all-overview?period=month", adminToken),
-      api("/belm-workshop-home", adminToken),
-      api("/engineering?action=job-process", adminToken)
-    ]);
-    const overview = results[0].status === "fulfilled" ? results[0].value : null;
-    const workshop = results[1].status === "fulfilled" ? results[1].value : null;
-    const processRows = results[2].status === "fulfilled" && Array.isArray(results[2].value) ? results[2].value : [];
-    if (!overview && !workshop && !processRows.length) return;
-
-    const totals = overview && overview.totals || {};
-    const machines = workshop && Array.isArray(workshop.machines) ? workshop.machines : [];
-    const totalOpenJobs = machines.length ? machines.reduce((s, m) => s + Number(m.openJobCards || 0), 0) : Number(totals.openRequests || 0);
-    const cardValues = {
-      "ACTIVE CUSTOMERS": Number(totals.customers || 0),
-      "REGISTERED MACHINES": Number(totals.machines || machines.length || 0),
-      "OPEN JOB CARDS": totalOpenJobs,
-      "PENDING APPROVALS": Number(totals.pendingApplications || 0)
-    };
-    document.querySelectorAll(".belm-stat-card").forEach(card => {
-      const label = normalizeText(card.querySelector(".belm-stat-card__label") || card);
-      const value = card.querySelector(".belm-stat-card__value");
-      if (value && Object.prototype.hasOwnProperty.call(cardValues, label)) value.textContent = cardValues[label].toLocaleString("en-TZ");
-      const delta = card.querySelector(".belm-stat-card__delta");
-      if (delta) delta.innerHTML = '<span>Live database</span>';
+  // V1097: BELM Main Dashboard is fully live. No sample numbers; every figure comes from the database,
+  // re-syncs every 30 s, when the page is opened again / brought back, and after the period changes.
+  let mainLastOk = 0, mainBusy = false;
+  function mainPeriod() {
+    const sel = document.querySelector(".belm-panel .belm-select");
+    const t = String(sel && sel.value || "This Month").toLowerCase();
+    return t.includes("week") ? "week" : t.includes("quarter") ? "quarter" : "month";
+  }
+  function setSyncState(ok) {
+    const now = new Date();
+    if (ok) mainLastOk = now.getTime();
+    const at = mainLastOk ? new Date(mainLastOk).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "";
+    const text = ok ? "Live · updated " + at : mainLastOk ? "Offline · last update " + at : "Could not load live data";
+    document.querySelectorAll(".belm-stat-card__delta").forEach(delta => {
+      delta.innerHTML = '<span class="belm-sync ' + (ok ? "is-live" : "is-off") + '"><i></i>' + esc(text) + '</span>';
     });
-
-    const processCounts = { COMPLETED:0, PROGRESS:0, PENDING:0 };
-    processRows.forEach(row => {
-      const code = String(row.processCode || "").toUpperCase();
-      if (code === "COMPLETED") processCounts.COMPLETED += 1;
-      else if (["OPENED","DIAGNOSIS_REPORT","TESTING"].includes(code)) processCounts.PROGRESS += 1;
-      else processCounts.PENDING += 1;
-    });
-    const legend = document.querySelectorAll(".belm-chart__legend .belm-legend-item");
-    const legendValues = [processCounts.COMPLETED, processCounts.PROGRESS, processCounts.PENDING];
-    legend.forEach((item, index) => { const strong = item.querySelector("strong"); if (strong) strong.textContent = String(legendValues[index] || 0); });
-
-    const serviceDue = machines.filter(m => /DUE|OVERDUE|REQUIRED/i.test(String(m.serviceKit || ""))).length;
-    const alertValues = {
-      "MACHINES DUE FOR SERVICE": serviceDue,
-      "LOW STOCK ITEMS": Number(totals.lowStockParts || 0),
-      "FUEL REFILL DUE": "—",
-      "EXPIRED DOCUMENTS": "—"
-    };
-    document.querySelectorAll(".belm-alert-row").forEach(row => {
-      const label = normalizeText(row.querySelector(".belm-alert-row__label") || row);
-      const count = row.querySelector(".belm-alert-row__count");
-      if (count && Object.prototype.hasOwnProperty.call(alertValues, label)) count.textContent = String(alertValues[label]);
-    });
-
-    const body = document.querySelector(".belm-grid-bottom .belm-table tbody");
-    const recent = overview && Array.isArray(overview.recentActivities) ? overview.recentActivities.slice(0, 5) : [];
-    if (body) {
-      body.innerHTML = recent.length ? recent.map(row => {
-        const action = String(row.action || "Activity").replace(/[_-]+/g, " ");
-        const reference = row.entity || "System";
-        const who = row.userName || "BELM User";
-        return '<tr><td>' + esc(fmtDate(row.createdAt)) + '</td><td>' + esc(action) + '</td><td>' + esc(reference) + '</td><td>' + esc(who) + '</td><td><span class="belm-pill belm-pill--completed">Recorded</span></td></tr>';
-      }).join("") : '<tr><td colspan="5">No recent activity recorded.</td></tr>';
+    if (!document.getElementById("belm-sync-style")) {
+      const st = document.createElement("style"); st.id = "belm-sync-style";
+      st.textContent = ".belm-sync{display:inline-flex;align-items:center;gap:6px}.belm-sync i{width:8px;height:8px;border-radius:50%;background:#0F8F2E;box-shadow:0 0 0 3px rgba(15,143,46,.25)}.belm-sync.is-off i{background:#d97706;box-shadow:0 0 0 3px rgba(217,119,6,.25)}.belm-chart__seg--amber{background:#f2b705}";
+      document.head.appendChild(st);
     }
+  }
+  function jobDate(row) { return new Date(row.completed_at || row.completedAt || row.updated_at || row.updatedAt || row.created_at || row.createdAt || 0); }
+  function jobKind(row) {
+    const code = String(row.processCode || "").toUpperCase();
+    return code === "COMPLETED" ? "COMPLETED" : ["OPENED","DIAGNOSIS_REPORT","TESTING"].includes(code) ? "PROGRESS" : "PENDING";
+  }
+  function buckets(period) {
+    const now = new Date(), out = [];
+    if (period === "week") {
+      const start = new Date(now); start.setHours(0,0,0,0); start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+      ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].forEach((label, i) => { const a = new Date(start); a.setDate(start.getDate() + i); const b = new Date(a); b.setDate(a.getDate() + 1); out.push({ label, a, b }); });
+    } else if (period === "quarter") {
+      const q = Math.floor(now.getMonth() / 3) * 3;
+      for (let i = 0; i < 3; i++) { const a = new Date(now.getFullYear(), q + i, 1), b = new Date(now.getFullYear(), q + i + 1, 1); out.push({ label: a.toLocaleString("en-GB", { month: "short" }), a, b }); }
+    } else {
+      const y = now.getFullYear(), m = now.getMonth(), last = new Date(y, m + 1, 1);
+      [[1,8],[8,15],[15,22],[22,null]].forEach(([d1, d2], i) => out.push({ label: "W" + (i + 1), a: new Date(y, m, d1), b: d2 ? new Date(y, m, d2) : last }));
+    }
+    return out;
+  }
+  function renderChart(rows, period) {
+    const plot = document.querySelector(".belm-chart__plot");
+    const groups = buckets(period).map(g => {
+      const inRange = rows.filter(r => { const d = jobDate(r); return d >= g.a && d < g.b; });
+      return { label: g.label, done: inRange.filter(r => jobKind(r) === "COMPLETED").length, prog: inRange.filter(r => jobKind(r) === "PROGRESS").length, pend: inRange.filter(r => jobKind(r) === "PENDING").length };
+    });
+    const max = Math.max(4, ...groups.map(g => g.done + g.prog + g.pend));
+    const step = Math.ceil(max / 5), top = step * 5;
+    if (plot) {
+      const seg = (n, total, cls) => n ? '<div class="belm-chart__seg--' + cls + '" style="height:' + (n / total * 100).toFixed(1) + '%" title="' + n + '"></div>' : "";
+      plot.innerHTML = '<div class="belm-chart__yaxis">' + [0,1,2,3,4,5].map(i => "<span>" + (i * step) + "</span>").join("") + "</div>" + groups.map(g => {
+        const total = g.done + g.prog + g.pend, h = Math.round(total / top * 160);
+        return '<div class="belm-chart__bar-group" title="' + esc(g.label + ": " + g.done + " completed, " + g.prog + " in progress, " + g.pend + " pending") + '"><div class="belm-chart__stack" style="height:' + h + 'px;">' + seg(g.pend, total, "amber") + seg(g.prog, total, "green") + seg(g.done, total, "blue") + '</div><span class="belm-chart__xlabel">' + esc(g.label) + "</span></div>";
+      }).join("");
+    }
+    const sum = k => groups.reduce((s, g) => s + g[k], 0);
+    const legend = document.querySelectorAll(".belm-chart__legend .belm-legend-item");
+    [sum("done"), sum("prog"), sum("pend")].forEach((v, i) => { const strong = legend[i] && legend[i].querySelector("strong"); if (strong) strong.textContent = String(v); });
+    const amberDot = document.querySelector(".belm-legend-dot--amber"); if (amberDot) amberDot.style.background = "#f2b705";
+  }
+
+  async function loadMainDashboard() {
+    if (dashboard !== "01-admin-home" || preview || mainBusy) return;
+    mainBusy = true;
+    try {
+      const adminToken = localStorage.getItem("belm_admin_token") || activeToken;
+      const period = mainPeriod();
+      const results = await Promise.allSettled([
+        api("/reports/all-overview?period=" + period, adminToken),
+        api("/belm-workshop-home", adminToken),
+        api("/engineering?action=job-process", adminToken)
+      ]);
+      const overview = results[0].status === "fulfilled" ? results[0].value : null;
+      const workshop = results[1].status === "fulfilled" ? results[1].value : null;
+      const processOk = results[2].status === "fulfilled" && Array.isArray(results[2].value);
+      const processRows = processOk ? results[2].value : [];
+      if (!overview && !workshop && !processOk) { setSyncState(false); return; }
+
+      const totals = overview && overview.totals || {};
+      const machines = workshop && Array.isArray(workshop.machines) ? workshop.machines : [];
+      const openJobs = workshop ? machines.reduce((s, m) => s + Number(m.openJobCards || 0), 0)
+        : processRows.filter(r => jobKind(r) !== "COMPLETED").length;
+      const cardValues = {
+        "ACTIVE CUSTOMERS": overview ? Number(totals.customers || 0) : null,
+        "REGISTERED MACHINES": overview ? Number(totals.machines || 0) : workshop ? machines.length : null,
+        "OPEN JOB CARDS": (workshop || processOk) ? openJobs : null,
+        "PENDING APPROVALS": overview ? Number(totals.pendingApplications || 0) : null
+      };
+      document.querySelectorAll(".belm-stat-card").forEach(card => {
+        const label = normalizeText(card.querySelector(".belm-stat-card__label") || card);
+        const value = card.querySelector(".belm-stat-card__value");
+        if (value && Object.prototype.hasOwnProperty.call(cardValues, label) && cardValues[label] !== null) value.textContent = cardValues[label].toLocaleString("en-TZ");
+      });
+
+      if (processOk) renderChart(processRows, period);
+
+      const serviceDue = machines.filter(m => /DUE|OVERDUE|REQUIRED/i.test(String(m.serviceKit || ""))).length;
+      const alertValues = {
+        "MACHINES DUE FOR SERVICE": workshop ? serviceDue : "—",
+        "LOW STOCK ITEMS": overview ? Number(totals.lowStockParts || 0) : "—",
+        "FUEL REFILL DUE": "—",
+        "EXPIRED DOCUMENTS": "—"
+      };
+      document.querySelectorAll(".belm-alert-row").forEach(row => {
+        const label = normalizeText(row.querySelector(".belm-alert-row__label") || row);
+        const count = row.querySelector(".belm-alert-row__count");
+        if (count && Object.prototype.hasOwnProperty.call(alertValues, label)) count.textContent = String(alertValues[label]);
+      });
+
+      const body = document.querySelector(".belm-grid-bottom .belm-table tbody");
+      if (body && overview) {
+        const recent = Array.isArray(overview.recentActivities) ? overview.recentActivities.slice(0, 5) : [];
+        body.innerHTML = recent.length ? recent.map(row => {
+          const action = String(row.action || "Activity").replace(/[_-]+/g, " ");
+          const reference = row.entity || "System";
+          const who = row.userName || "BELM User";
+          return '<tr><td>' + esc(fmtDate(row.createdAt)) + '</td><td>' + esc(action) + '</td><td>' + esc(reference) + '</td><td>' + esc(who) + '</td><td><span class="belm-pill belm-pill--completed">Recorded</span></td></tr>';
+        }).join("") : '<tr><td colspan="5">No recent activity recorded.</td></tr>';
+      }
+      setSyncState(!!(overview || workshop));
+    } catch (error) {
+      setSyncState(false); throw error;
+    } finally { mainBusy = false; }
   }
 
   if (dashboard === "01-admin-home") {
@@ -372,8 +432,14 @@
       if (normalizeText(el) !== "VIEW MY ROLE") return;
       el.addEventListener("click", event => { event.preventDefault(); go(roleDashboardFor(user)); });
     });
-    loadMainDashboard().catch(error => console.warn("BELM main dashboard live sync:", error));
-    setInterval(() => loadMainDashboard().catch(() => {}), 60000);
+    const syncMain = () => loadMainDashboard().catch(error => console.warn("BELM main dashboard live sync:", error));
+    syncMain();
+    setInterval(() => { if (!document.hidden) syncMain(); }, 30000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) syncMain(); });
+    window.addEventListener("pageshow", event => { if (event.persisted) syncMain(); });
+    window.addEventListener("online", syncMain);
+    const periodSelect = document.querySelector(".belm-panel .belm-select");
+    if (periodSelect) periodSelect.addEventListener("change", syncMain);
   }
 
   if (dashboard === "04-customer-registration") {

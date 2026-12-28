@@ -372,7 +372,7 @@ if ($method === 'GET' && $action === 'job-process') {
         json_error('Only BELM Super Admin or Workshop Manager can view the Job Card process board.', 403);
     }
     $rows = db()->query(
-        "SELECT j.id,j.job_card_no,j.status,j.started_at,j.completed_at,j.diagnosis,j.repeat_issue,j.updated_at,
+        "SELECT j.id,j.job_card_no,j.status,j.started_at,j.completed_at,j.diagnosis,j.repeat_issue,j.updated_at,j.created_at,
                 j.technician_id,COALESCE(NULLIF(TRIM(j.technician_name),''),u.name,'Unassigned') AS technician_name,
                 bc.status AS case_status,bc.current_stage,bc.blocker_reason,
                 c.name AS company_name,c.address AS company_address,

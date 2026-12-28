@@ -15,6 +15,6 @@ assert.match(
   "path-style /api/reports/{action} requests must reach reports.php with the requested action",
 );
 assert.match(reports, /\$action === 'all-overview' && \$method === 'GET'/, "reports API must expose the main overview action");
-assert.match(dashboard, /api\("\/reports\/all-overview\?period=month"/, "main dashboard must use the canonical overview route");
+assert.match(dashboard, /api\("\/reports\/all-overview\?period=(?:month"|" \+ period)/, "main dashboard must use the canonical overview route");
 
 console.log("Reports route contract passed.");

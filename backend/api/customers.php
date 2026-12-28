@@ -1504,6 +1504,7 @@ if ($action === 'service-parts') {
                     $part['selling_price'] = $matched['selling_price'];
                 }
             }
+            if (($user['roleName'] ?? '') === 'Technician') unset($part['selling_price']); // V1100
         }
         unset($part);
         $templateParts = [];
@@ -1602,6 +1603,7 @@ const MACHINE_OPERATIONAL_STATUSES = ['NORMAL', 'SERVICE_IN_PROGRESS', 'CHECKUP_
 // for bookkeeping — this was previously only reachable from the
 // customer's own portal, with no admin-side view at all.
 if ($method === 'GET' && $action === 'expense-receipts') {
+    if (($user['roleName'] ?? '') === 'Technician') json_error('Purchase prices and receipts are not shown to Technicians.', 403);
     require_page_access($user, 'customers');
     $machineId = $_GET['machineId'] ?? '';
     if ($machineId === '') json_error('machineId is required.');
@@ -1634,6 +1636,7 @@ if ($method === 'GET' && $action === 'expense-receipts') {
 }
 
 if ($method === 'GET' && $action === 'expense-receipt') {
+    if (($user['roleName'] ?? '') === 'Technician') json_error('Purchase prices and receipts are not shown to Technicians.', 403);
     require_page_access($user, 'customers');
     $expenseId = $_GET['expenseId'] ?? '';
     if ($expenseId === '') json_error('expenseId is required.');

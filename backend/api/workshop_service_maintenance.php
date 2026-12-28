@@ -184,6 +184,7 @@ function wsm_report_payload(PDO $pdo): array {
     }
 
     if ($reportType === 'lube') {
+        if (belm_user_has_named_role($user, ['Technician']) && !belm_user_has_named_role($user, ['Super Admin', 'Engineer', 'Workshop Manager'])) json_error('Machinery costs are not shown to Technicians.', 403); // V1100
         // V973: Machinery Cost Report - every cost a machine consumed, grouped per machine
         // into Spares / Filters / Fuel / Engine oil / Hydraulic oil / Coolant (+ Other).
         if (wsm_table_exists($pdo, 'usage_logs')) {

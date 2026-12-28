@@ -37,22 +37,24 @@ let spTab=localStorage.getItem('belm_spare_tab')||'requested',spData=null;
 const tzs=v=>v==null?'price not recorded':'TZS '+Number(v).toLocaleString('en-US',{maximumFractionDigits:0});
 function spStyle(){if(document.getElementById('spStyle'))return;const st=document.createElement('style');st.id='spStyle';st.textContent='.sp-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.sp-tabs button{padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-weight:800;cursor:pointer}.sp-tabs button.on{background:#1a4fa0;color:#fff;border-color:#1a4fa0}.sp-tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:0 0 14px}.sp-tot div{border:1px solid var(--line);border-left:5px solid #1a4fa0;border-radius:12px;padding:10px 12px;background:var(--panel)}.sp-tot small{display:block;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;opacity:.75}.sp-tot b{font-size:19px}.sp-tot .big{border-left-color:#16a34a}.sp-note{font-size:12px;opacity:.8;margin:6px 0}.sp-wrap{overflow-x:auto}.sp-wrap table{font-size:12.5px}.sp-wrap th,.sp-wrap td{padding:6px 8px!important;vertical-align:top}';document.head.appendChild(st);}
 function spRender(){
-  const d=spData;if(!d)return;const t=d.totals;
+  const d=spData;if(!d)return;const t=d.totals,money=d.pricesVisible!==false;
   const tabs=[['requested','Requested by technician ('+t.requested+')'],['issued','Issued for job / service ('+t.issued+')'],['purchased','Bought ('+t.purchased+')']];
   let cols,rows;
   if(spTab==='issued'){cols=['Date','Source','Ref','Customer','Machine','Technician','Spare','Part number','Quantity','Issued by','Cost from','Cost (TZS)'];rows=d.issued.map(r=>[r.date,r.source,r.ref,r.customer,r.machine,r.technician,r.spare,r.partNumber,r.quantity,r.issuedBy,r.costSource,Number(r.cost||0).toLocaleString('en-US')]);}
   else if(spTab==='purchased'){cols=['Date','Bought via','Ref','Customer','Machine','Technician / by','Spare','Part number','Quantity','Supplier / purpose','Cost (TZS)'];rows=d.purchased.map(r=>[r.date,r.source,r.ref,r.customer,r.machine,r.boughtBy||r.technician,r.spare,r.partNumber,r.quantity,r.supplier,r.cost==null?'not recorded':Number(r.cost).toLocaleString('en-US')]);}
   else{cols=['Date','Source','Ref','Customer','Machine','Technician','Spare','Part number','Quantity','Status'];rows=d.requested.map(r=>[r.date,r.source,r.ref,r.customer,r.machine,r.technician,r.spare,r.partNumber,r.quantity,r.status]);}
+  // V1100: no cost columns for a Technician (the server does not send them either).
+  if(!money&&spTab!=='requested'){const keep=cols.map((x,n)=>!/^Cost/.test(x)?n:-1).filter(n=>n>=0);cols=keep.map(n=>cols[n]);rows=rows.map(r=>keep.map(n=>r[n]));}
   columns=cols;output=rows;
-  $('records').innerHTML='<div class="sp-tot"><div class="big"><small>Total cost of spares used</small><b>'+esc(tzs(t.grandTotal))+'</b></div><div><small>From Procurement price</small><b>'+esc(tzs(t.fromProcurement))+'</b></div><div><small>From store price</small><b>'+esc(tzs(t.fromStore))+'</b></div><div><small>From Petty Cash</small><b>'+esc(tzs(t.fromPettyCash))+'</b></div></div>'
-   +(t.itemsWithoutPrice?'<p class="sp-note">'+t.itemsWithoutPrice+' issued item(s) have no price recorded yet (counted as 0).</p>':'')
+  $('records').innerHTML=(money?'<div class="sp-tot"><div class="big"><small>Total cost of spares used</small><b>'+esc(tzs(t.grandTotal))+'</b></div><div><small>From Procurement price</small><b>'+esc(tzs(t.fromProcurement))+'</b></div><div><small>From store price</small><b>'+esc(tzs(t.fromStore))+'</b></div><div><small>From Petty Cash</small><b>'+esc(tzs(t.fromPettyCash))+'</b></div></div>':'')
+   +(money&&t.itemsWithoutPrice?'<p class="sp-note">'+t.itemsWithoutPrice+' issued item(s) have no price recorded yet (counted as 0).</p>':'')
    +'<div class="sp-tabs">'+tabs.map(x=>'<button type="button" data-sp="'+x[0]+'" class="'+(spTab===x[0]?'on':'')+'">'+esc(x[1])+'</button>').join('')+'</div><div class="sp-wrap">'+(rows.length?table(cols,rows):'<p>No records for this selection.</p>')+'</div>';
   $('status').textContent=t.requested+' requested · '+t.issued+' issued · '+t.purchased+' bought';
 }
 async function loadSpares(){
-  spStyle();$('note').textContent='Requested by the technician, issued for the job or service, and bought. The total cost is calculated automatically from Procurement, store prices and Petty Cash.';
+  spStyle();
   const p=new URLSearchParams();for(const k of ['customer','machine','technician','from','to'])if(f[k].value)p.set(k,f[k].value);
-  spData=await api('/api/spare-usage-report?'+p);spRender();
+  spData=await api('/api/spare-usage-report?'+p);$('note').textContent='Requested by the technician, issued for the job or service, and bought.'+(spData.pricesVisible===false?'':' The total cost is calculated automatically from Procurement, store prices and Petty Cash.');spRender();
 }
 $('records').addEventListener('click',e=>{const b=e.target.closest('[data-sp]');if(!b)return;spTab=b.dataset.sp;localStorage.setItem('belm_spare_tab',spTab);spRender();});
 

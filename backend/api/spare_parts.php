@@ -24,7 +24,7 @@ require_page_access($user, 'spare-parts');
 /**
  * V1072: BELM buys and sells spare parts, so the Purchase (cost) price is a BELM-internal figure.
  * It is shown to Admin, HOD (Workshop Manager), Store Keeper, Procurement and Finance only. Everyone else with Inventory access
- * (e.g. Technician, HOD) keeps the Selling price but gets purchase_price = null.
+ * keeps the Selling price but gets purchase_price = null. V1100: a Technician gets neither price.
  * Customers are buyers: they never reach this endpoint and never see BELM stock.
  */
 function belm_can_see_purchase_price(array $user): bool {
@@ -328,6 +328,7 @@ if ($method === 'GET' && !$action) {
     foreach ($parts as &$part) {
         $part['pricesVisible'] = $pricesVisible;
         if (!$pricesVisible) $part['purchase_price'] = null;
+        if (($user['roleName'] ?? '') === 'Technician') $part['selling_price'] = null;
         $countStmt = db()->prepare('SELECT COUNT(*) FROM spare_part_equivalents WHERE spare_part_id = ?');
         $countStmt->execute([$part['id']]);
         $part['equivalentCount'] = (int)$countStmt->fetchColumn();

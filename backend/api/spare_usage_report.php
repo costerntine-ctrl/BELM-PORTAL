@@ -114,6 +114,14 @@ usort($requested, $cmp); usort($issued, $cmp); usort($purchased, $cmp);
 $totals = ['fromProcurement' => $tot['procurement'], 'fromStore' => $tot['store'], 'fromPettyCash' => $tot['petty'], 'grandTotal' => $tot['procurement'] + $tot['store'] + $tot['petty'], 'itemsWithoutPrice' => $tot['noPrice'],
     'requested' => count($requested), 'issued' => count($issued), 'purchased' => count($purchased)];
 $out = ['requested' => $requested, 'issued' => $issued, 'purchased' => $purchased, 'totals' => $totals];
+// V1100: a Technician follows his requests, issues and purchases, but never sees spare prices or costs.
+$hidePrices = $role === 'technician';
+if ($hidePrices) {
+    $strip = static function (array $r): array { unset($r['cost'], $r['costSource']); return $r; };
+    $out = ['requested' => $requested, 'issued' => array_map($strip, $issued), 'purchased' => array_map($strip, $purchased),
+        'totals' => ['requested' => count($requested), 'issued' => count($issued), 'purchased' => count($purchased)]];
+}
+$out['pricesVisible'] = !$hidePrices;
 $format = strtolower(trim((string)($_GET['format'] ?? 'json')));
 if ($format === 'json') json_out($out);
 
@@ -123,10 +131,15 @@ foreach ($requested as $r) $lines[] = ['REQUESTED', $r['date'], $r['ref'], $r['c
 foreach ($issued as $r) $lines[] = ['ISSUED', $r['date'], $r['ref'], $r['customer'] . ' / ' . $r['machine'], $r['technician'], $r['spare'], $r['partNumber'], $r['quantity'], $r['costSource'], number_format((float)$r['cost'], 0)];
 foreach ($purchased as $r) $lines[] = ['BOUGHT', $r['date'], $r['ref'], $r['customer'] . ' / ' . $r['machine'], $r['technician'], $r['spare'], $r['partNumber'], $r['quantity'], $r['source'] . ($r['supplier'] ? ' - ' . $r['supplier'] : ''), $n($r['cost'])];
 $lines[] = ['TOTAL', '', '', '', '', 'Spares used: Procurement ' . number_format($tot['procurement'], 0) . ' | Store ' . number_format($tot['store'], 0), '', '', 'Petty cash ' . number_format($tot['petty'], 0), number_format($totals['grandTotal'], 0)];
+if ($hidePrices) {
+    array_pop($lines); // the TOTAL line is cost only
+    foreach ($lines as $k => $l) { array_pop($l); if ($l[0] === 'ISSUED') $l[8] = 'Issued'; $lines[$k] = $l; }
+    $lines[0][8] = 'STATUS / SOURCE';
+}
 if ($format === 'csv') {
     header('Content-Type: text/csv; charset=utf-8'); header('Content-Disposition: attachment; filename="BELM-spare-parts-report.csv"');
     foreach ($lines as $l) echo implode(',', array_map(static function ($v) { $s = (string)$v; if (preg_match('/^[\s]*[=+@-]/', $s)) $s = "'" . $s; return '"' . str_replace('"', '""', $s) . '"'; }, $l)) . "\r\n";
     exit;
 }
-output_table_pdf('BELM-spare-parts-report.pdf', 'Spare Parts Request Report', ['Period: ' . ($from ?: 'Beginning') . ' to ' . ($to ?: 'Today'), 'Requested: ' . count($requested) . '  |  Issued: ' . count($issued) . '  |  Bought: ' . count($purchased), 'TOTAL COST OF SPARES USED: TZS ' . number_format($totals['grandTotal'], 0), 'Generated: ' . date('d/m/Y H:i')], $lines);
+output_table_pdf('BELM-spare-parts-report.pdf', 'Spare Parts Request Report', array_values(array_filter(['Period: ' . ($from ?: 'Beginning') . ' to ' . ($to ?: 'Today'), 'Requested: ' . count($requested) . '  |  Issued: ' . count($issued) . '  |  Bought: ' . count($purchased), $hidePrices ? null : 'TOTAL COST OF SPARES USED: TZS ' . number_format($totals['grandTotal'], 0), 'Generated: ' . date('d/m/Y H:i')])), $lines);
 exit;

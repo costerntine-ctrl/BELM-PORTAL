@@ -351,7 +351,10 @@ if ($method === 'GET') {
            CASE WHEN spr.status = 'PURCHASE_REQUIRED' THEN 0 ELSE 1 END,
            spr.created_at DESC"
     );
-    json_out($stmt->fetchAll());
+    $rows = $stmt->fetchAll();
+    if (($user['roleName'] ?? '') === 'Technician') foreach ($rows as &$row) unset($row['selling_price']); // V1100
+    unset($row);
+    json_out($rows);
 }
 
 // Inventory marks the alert for purchasing or closes it after stock is added.

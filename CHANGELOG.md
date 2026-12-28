@@ -1,5 +1,12 @@
 # BELM Portal — Change Log
 
+## Spare prices hidden from the Technician (V1100) — 28 Dec 2026
+
+- Spare Parts Request Reports: the four TZS boxes and the cost columns are gone for Technicians, on screen and in the CSV / PDF. Requested, issued and bought items, quantities and status still show.
+- Request Spare / Oil / Fuel: no costs for people who only request (Technician, Operator), including the timeline text and the PDF / CSV.
+- The server no longer sends spare prices to a Technician (service parts, inventory, purchase receipts, Machinery Cost Report). The "purchased, ready to issue" message carries no price.
+- Admin, HOD - WORKSHOP, Store Keeper, Procurement and Finance see prices as before.
+
 ## Operator Reports moved off the Technician (V1099) — 28 Dec 2026
 
 - My Reports no longer shows "Operator Reports" (Daily Machine Operation, Daily Operator Checklist, Fuel Consumption, Machine Fault / Breakdown) to Technicians, BELM or customer side. The server refuses them too.

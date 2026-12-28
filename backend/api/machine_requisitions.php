@@ -144,6 +144,23 @@ function mr_procurement_unit_cost(PDO $pdo, string $kind, string $description, s
     return null;
 }
 
+// V1100: whoever only asks for spares (Technician, Operator) never receives prices or costs - not in the
+// items, not inside the timeline text. Admin, HOD, Store Keeper and Procurement still get them.
+function mr_without_prices(array $reqs): array {
+    foreach ($reqs as &$r) {
+        unset($r['totalCost']);
+        foreach ($r['items'] as &$i) unset($i['unit_cost'], $i['purchase_total'], $i['issued_cost'], $i['cost_source']);
+        unset($i);
+        $r['events'] = array_values(array_filter($r['events'], static fn($e) => $e['action'] !== 'PRICED'));
+        foreach ($r['events'] as &$e) if (in_array($e['action'], ['PURCHASED', 'ISSUED'], true)) {
+            $e['note'] = preg_replace(['/ for TZS [\d,.]+ \(TZS [\d,.]+ per [^)]*\)/', '/ - cost TZS [\d,.]+( \(no price recorded\))?/'], '', (string)$e['note']);
+        }
+        unset($e);
+    }
+    unset($r);
+    return $reqs;
+}
+
 function mr_recompute_status(PDO $pdo, string $reqId): string {
     $items = $pdo->prepare('SELECT * FROM machine_requisition_items WHERE requisition_id=?'); $items->execute([$reqId]); $items = $items->fetchAll();
     $r = $pdo->prepare('SELECT * FROM machine_requisitions WHERE id=?'); $r->execute([$reqId]); $r = $r->fetch();
@@ -244,6 +261,7 @@ if ($ctx['scope'] === 'CUSTOMER') {
 // may start a request or send it for approval. A HOD never requests from the Store Keeper himself.
 $isAdminBypass = $ctx['scope'] === 'CUSTOMER' ? !empty($ctx['admin']) : $role === 'super admin';
 $canRequest = $isTech || $isAdminBypass;
+$hidePrices = !$isManager && !$isStore && !$isProc;
 
 // ---------------------------------------------------------------- stock lookup
 if ($method === 'GET' && $action === 'stock') {
@@ -274,7 +292,8 @@ if ($method === 'GET' && $action === 'list') {
     elseif ($scope === 'procurement') { if (!$isProc && !$isManager) json_error('Procurement only.', 403); $where[] = "r.status IN ('PROCUREMENT','APPROVED')"; }
     elseif ($scope === 'all') { if (!$isManager && !$isStore && !$isProc) $where[] = 'r.requested_by_id=' . $pdo->quote((string)$ctx['uid']); }
     $rows = mr_load($pdo, $where, $args);
-    $role_flags = ['technician' => $isTech, 'store' => $isStore, 'hod' => $isManager, 'procurement' => $isProc, 'canRequest' => $canRequest];
+    if ($hidePrices) $rows = mr_without_prices($rows);
+    $role_flags = ['technician' => $isTech, 'store' => $isStore, 'hod' => $isManager, 'procurement' => $isProc, 'canRequest' => $canRequest, 'pricesVisible' => !$hidePrices];
     json_out(['requisitions' => $rows, 'roles' => $role_flags, 'side' => $ctx['scope'], 'bypass' => ['store' => $ctx['bypassStore'], 'procurement' => $ctx['bypassProcurement']]]);
 }
 
@@ -466,7 +485,7 @@ if ($method === 'POST' && $action === 'purchase') {
         $pdo->prepare("UPDATE machine_requisition_items SET procurement_status=?,supplier=?,purchase_qty=?,purchase_total=?,unit_cost=?,purchased_by=?,purchased_at=NOW() WHERE id=?")
             ->execute([$isBuy ? 'PURCHASED' : 'PRICED', trim((string)($x['supplier'] ?? '')) ?: null, $qty, $total, $unitCost, mr_actor($user), $i['id']]);
         mr_event($pdo, $id, $i['id'], $isBuy ? 'PURCHASED' : 'PRICED', $i['description'] . ($isBuy ? ': bought ' : ': store stock price - purchased ') . $qty . ' ' . $i['unit'] . ' for TZS ' . number_format($total, 0) . ' (TZS ' . number_format($unitCost, 2) . ' per ' . $i['unit'] . ')' . (trim((string)($x['supplier'] ?? '')) !== '' ? ' from ' . trim((string)$x['supplier']) : ''), $user, $role);
-        $bought[] = $i['description'] . ' x ' . $qty . ' ' . $i['unit'] . ' (TZS ' . number_format($total, 0) . ')';
+        $bought[] = $i['description'] . ' x ' . $qty . ' ' . $i['unit']; // no price: the Technician receives this message too
     }
     if ($bought) mr_handoff($r, ['store_keeper', 'workshop_manager', 'technician'], 'PURCHASED - READY TO ISSUE', 'Procurement completed: ' . implode('; ', $bought) . ".\nNext: Store Keeper issues to " . $r['requested_by_name'] . '.');
     json_out(['ok' => true, 'status' => mr_recompute_status($pdo, $id)]);
@@ -546,15 +565,21 @@ if ($method === 'GET' && $action === 'report') {
     }
     unset($r);
     $out = ['requisitions' => $reqs, 'totals' => ['spare' => $tot['SPARE'], 'oil' => $tot['OIL'], 'fuel' => $tot['FUEL'], 'all' => array_sum($tot), 'oilLitres' => $litres['OIL'], 'fuelLitres' => $litres['FUEL']]];
+    if ($hidePrices) {
+        $reqs = mr_without_prices($reqs);
+        $out = ['requisitions' => $reqs, 'totals' => ['oilLitres' => $litres['OIL'], 'fuelLitres' => $litres['FUEL']]];
+    }
+    $out['pricesVisible'] = !$hidePrices;
     $format = strtolower(trim((string)($_GET['format'] ?? 'json')));
     if ($format === 'json') json_out($out);
     $lines = [['REQUEST', 'MACHINE', 'STEP / ITEM', 'DETAIL', 'BY', 'DATE']];
     foreach ($reqs as $r) {
         $mach = trim($r['machine'] . ' ' . ($r['fleet_number'] ? '#' . $r['fleet_number'] : '')) . ' (' . $r['customer_name'] . ')';
         foreach ($r['events'] as $e) $lines[] = [$r['ref_no'], $mach, $e['action'], (string)$e['note'], $e['actor_name'], substr((string)$e['created_at'], 0, 16)];
-        foreach ($r['items'] as $i) if ($i['issued_at'] !== null) $lines[] = [$r['ref_no'], $mach, 'COST ' . $i['kind'], $i['description'] . ' ' . $i['issued_qty'] . ' ' . $i['unit'] . ' @ ' . number_format((float)$i['issued_cost'] / max(0.0001, (float)$i['issued_qty']), 2), 'TZS ' . number_format((float)$i['issued_cost'], 0), ''];
+        if (!$hidePrices) foreach ($r['items'] as $i) if ($i['issued_at'] !== null) $lines[] = [$r['ref_no'], $mach, 'COST ' . $i['kind'], $i['description'] . ' ' . $i['issued_qty'] . ' ' . $i['unit'] . ' @ ' . number_format((float)$i['issued_cost'] / max(0.0001, (float)$i['issued_qty']), 2), 'TZS ' . number_format((float)$i['issued_cost'], 0), ''];
     }
-    $lines[] = ['TOTAL', '', 'Spares ' . number_format($tot['SPARE'], 0) . ' | Oil ' . number_format($tot['OIL'], 0) . ' (' . $litres['OIL'] . ' L) | Fuel ' . number_format($tot['FUEL'], 0) . ' (' . $litres['FUEL'] . ' L)', 'TZS ' . number_format(array_sum($tot), 0), '', ''];
+    if ($hidePrices) $lines[] = ['TOTAL', '', 'Oil ' . $litres['OIL'] . ' L | Fuel ' . $litres['FUEL'] . ' L', '', '', ''];
+    else $lines[] = ['TOTAL', '', 'Spares ' . number_format($tot['SPARE'], 0) . ' | Oil ' . number_format($tot['OIL'], 0) . ' (' . $litres['OIL'] . ' L) | Fuel ' . number_format($tot['FUEL'], 0) . ' (' . $litres['FUEL'] . ' L)', 'TZS ' . number_format(array_sum($tot), 0), '', ''];
     if ($format === 'csv') {
         header('Content-Type: text/csv; charset=utf-8'); header('Content-Disposition: attachment; filename="BELM-machine-requests-report.csv"');
         foreach ($lines as $l) echo implode(',', array_map(fn($v) => '"' . str_replace('"', '""', (string)$v) . '"', $l)) . "\r\n";

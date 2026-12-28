@@ -45,8 +45,6 @@
     c('CHECKLIST','Daily Check List Report','Daily machine check-ups and checklists for your assigned machines.','/tech?view=machines&reportCategory=checklists'),
     c('MALFUNCTION','Machine Malfunctioning Report','Problems reported with Report It for each machine, the alert to the Workshop Manager and the Job Card created.','/malfunction-reports/?view=machine-reports&actor=technician'),
     c('DIAGNOSIS','Diagnosis Report','Diagnosis / inspection, new or repeated issue, findings, root cause and solution from assigned Job Cards.','/breakdown-workflow/?actor=technician&view=diagnosis'),
-    c('OPERATOR','Operator Report','Operator messages, daily condition and reported machine issues.','/tech?view=machines&reportCategory=operator'),
-    c('FUEL','Fuel Report','Fuel quantity, cost and consumption records.','/tech?view=machines&reportCategory=fuel'),
     c('JOB CARD','Job Card Reports','Assigned, active and completed Job Card records.','/tech?view=machines&reportCategory=job-cards'),
     c('MAINTENANCE','Maintenance Work Report','Prepared by the Technician: maintenance work, testing and completion.','/tech?view=machines&reportCategory=maintenance')
   ])],
@@ -114,7 +112,8 @@
    groups=role==='technician'?[section('My Reports','Original records for your assigned work.',technicalCards)]:[section('Technician Reports','Original records; no duplicate report entry.',technicalCards),...other];
    if(administrator){groups=groups.filter(g=>!/customer & machine|company operations/i.test(g.title));groups.unshift(section('Customer Report','Machine summary grouped by customer.',[c('MACHINES','Customer Machine Summary','Machine counts and recorded operational status by customer.','/technical-report-centre/?type=customers')]));}
  }
- if(!analysisCentre&&['super_admin','customer_admin','general_manager','workshop_manager','technician','operator'].includes(role)){
+ // V1099: operator records are the Operator's own duty (Admin and HOD review them); a Technician does not get them.
+ if(!analysisCentre&&['super_admin','customer_admin','general_manager','workshop_manager','operator'].includes(role)){
    const opCards=[['daily','Daily Machine Operation Report'],['checklist','Daily Operator Checklist Report'],['fuel','Fuel Consumption Report'],['fault','Machine Fault / Breakdown Report']].map(([key,title])=>c('OPERATOR',title,'Original operator records within your authorised scope.','/technical-report-centre/?type=operator-'+key));
    groups=groups.filter(g=>!/operator|machine operation reports/i.test(g.title));
    groups.forEach(g=>g.cards=g.cards.filter(card=>!['OPERATOR','FUEL'].includes(card.tag)));

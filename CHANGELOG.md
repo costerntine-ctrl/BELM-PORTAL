@@ -1,5 +1,10 @@
 # BELM Portal — Change Log
 
+## Operator Reports moved off the Technician (V1099) — 28 Dec 2026
+
+- My Reports no longer shows "Operator Reports" (Daily Machine Operation, Daily Operator Checklist, Fuel Consumption, Machine Fault / Breakdown) to Technicians, BELM or customer side. The server refuses them too.
+- Machine Operator keeps all four in My Reports; My Reports is now also in the menu of operators who sign in with a PIN. Admin and HOD - WORKSHOP still review them.
+
 ## Old Technician machine card removed (V1098) — 28 Dec 2026
 
 - Technician machine page (`/tech?view=machines`): the old big card (white status box, blue / green / yellow buttons, thick yellow frame) is gone. It now shows the same standard machine card, with photo, as Admin, HOD and Customer.

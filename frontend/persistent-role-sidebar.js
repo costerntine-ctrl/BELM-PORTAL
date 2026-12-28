@@ -92,7 +92,7 @@
    // V1028: HOD requests and funds sit together under one heading.
    rows.push(entry(label,href,(!customer&&role==='workshop'&&['Spare Requests','Petty Cash'].includes(label))?'Requests & Funds':'Workspace'));
   }
-  if(user.type==='operator')return [entry('Dashboard',home),entry('Machine Operations','/operator/')];
+  if(user.type==='operator')return [entry('Dashboard',home),entry('Machine Operations','/operator/'),entry('My Reports','/role-reports/','Reports')];
   rows.push(entry(role==='store'?'Spare Request Notifications':'Operational Communication','/role-communications/',(!customer&&role==='workshop')?'Communication':'Workspace'));
   if(!customer||!departmentStates||departmentStates.generalReport!=='REMOVED'){
    rows.push(entry(role==='admin'?'General Report':'My Reports',report,'Reports'));

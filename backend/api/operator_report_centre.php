@@ -19,9 +19,10 @@ if ($p['type']==='staff') {
  $s=db()->prepare('SELECT id,customer_id,machine_id FROM machine_operators WHERE id=?');$s->execute([$p['id']??'']);$u=$s->fetch();if(!$u)json_error('Operator unavailable',401);
  $cid=$u['customer_id'];$machine=$u['machine_id'];$uid=$u['id'];$role='operator';$own=true;
 } else json_error('Not allowed',403);
+// V1099: Operator reports belong to the Operator; Admin and HOD review them. Not a Technician duty.
+if($tech)json_error('Operator reports are for the Machine Operator, Admin and HOD.',403);
 $where=['m.deleted_at IS NULL','c.deleted_at IS NULL','c.is_active=1'];$args=[];
 if($cid!==''){$where[]='m.customer_id=?';$args[]=$cid;}if($machine!==''){$where[]='m.id=?';$args[]=$machine;}
-if($tech){$where[]="(EXISTS (SELECT 1 FROM machine_technician_assignments a WHERE a.machine_id=m.id AND a.technician_id=? AND a.ended_at IS NULL) OR EXISTS (SELECT 1 FROM digital_job_cards j WHERE j.machine_id=m.id AND j.technician_id=? AND j.status NOT IN ('COMPLETED','CANCELLED')))";$args[]=$uid;$args[]=$uid;}
 $base="m.id AS machine_id,c.id AS customer_id,c.name AS customer,TRIM(COALESCE(m.brand,'')||' '||COALESCE(m.model,'')) AS machine,m.fleet_number";
 $queries=[];
 if($kind==='daily'||$kind==='checklist'||$kind==='fault'){

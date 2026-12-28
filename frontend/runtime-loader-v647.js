@@ -22,7 +22,7 @@
     if(!technician)return;
     // V658 bypasses the legacy portal-tools bundle for Technician pages so
     // a stale/invalid legacy bundle cannot leave raw machine buttons visible.
-    await loadScript('/technician-dashboard-v658.js?v=1098-standard-card');
+    await loadScript('/technician-dashboard-v658.js?v=1099-operator-reports');
     // V749: Daily Checklists -> machine action now exposes one Machine General
     // Report dashboard with arranged report cards and real View/PDF/CSV period actions.
     await loadScript('/technician-machine-general-report-v749.js?v=749-machine-general-report');

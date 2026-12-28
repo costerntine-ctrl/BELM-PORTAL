@@ -52,7 +52,7 @@
   }
 
   // V947: machine-report flow (?reportCategory=...) = pick a machine, then open its report. No big machine cards here.
-  const REPORT_NAMES={checklists:'Daily Check List Report',operator:'Operator Report',fuel:'Fuel Report','job-cards':'Job Card Reports',maintenance:'Maintenance Work Report'};
+  const REPORT_NAMES={checklists:'Daily Check List Report','job-cards':'Job Card Reports',maintenance:'Maintenance Work Report'};
   const reportCategory=()=>{const c=new URLSearchParams(location.search).get('reportCategory')||'';return REPORT_NAMES[c]?c:''};
   function reportRow(machine,cat){
     const c=condition(machine),model=machine.model||machine.machineModel||'Machine',type=machine.machineType||machine.machine_type||'Machine',serial=machine.serialNumber||machine.serial_number||machine.regNumber||machine.reg_number||'—',fleet=machine.fleetNumber||machine.fleet_number||'—';

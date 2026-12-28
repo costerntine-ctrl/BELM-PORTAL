@@ -2,7 +2,7 @@
   const token=localStorage.getItem('belm_admin_token')||'';
   if(!token)return;
   const $=id=>document.getElementById(id);
-  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot',"'":'&#039;'}[c]));
+  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
   let allRows=[];let active='SPARE_PARTS';let visible=[];
 
   async function loadAudit(){
@@ -53,14 +53,6 @@
   document.querySelectorAll('[data-purchase-category]').forEach(btn=>btn.addEventListener('click',()=>{active=btn.dataset.purchaseCategory;render();document.getElementById('purchaseListPanel')?.scrollIntoView({behavior:'smooth',block:'start'});}));
   $('purchaseCsvButton')?.addEventListener('click',csv);$('purchasePdfButton')?.addEventListener('click',pdf);$('purchaseRefreshButton')?.addEventListener('click',loadAudit);
 
-  // Preserve purchase value without a schema-breaking migration: the existing
-  // procurement note remains the authoritative order record and audit source.
-  $('orderForm')?.addEventListener('submit',()=>{
-    const amount=Number($('purchaseAmount')?.value||0);const note=$('orderNote');if(!note||!amount)return;
-    const cleaned=String(note.value||'').replace(/\[?BOUGHT_TSH\s*:\s*[\d,.]+\]?\s*/ig,'').trim();
-    note.value=`BOUGHT_TSH: ${amount}${cleaned?' | '+cleaned:''}`.slice(0,500);
-  },true);
-  document.addEventListener('click',e=>{if(e.target.closest('[data-order]')&&$('purchaseAmount'))$('purchaseAmount').value='';});
   window.addEventListener('load',()=>setTimeout(()=>loadAudit().catch(()=>{}),900));
   $('refreshButton')?.addEventListener('click',()=>setTimeout(()=>loadAudit().catch(()=>{}),600));
 })();

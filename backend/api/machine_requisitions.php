@@ -478,6 +478,10 @@ if ($method === 'POST' && $action === 'purchase') {
         $i = mr_item($pdo, $id, (string)($x['itemId'] ?? ''));
         if (!in_array($i['hod_decision'], ['PROCUREMENT', 'APPROVE'], true)) json_error('This item has no HOD decision yet.', 409);
         if ($i['issued_at'] !== null) json_error($i['description'] . ' was already issued.', 409);
+        if ($r['scope'] === 'BELM') { // V1102: never buy twice what is already in the Finance-approved purchase process
+            $pf = $pdo->prepare("SELECT 1 FROM procurement_flow WHERE source='machine' AND source_id=? AND stage IN ('APPROVAL','APPROVED','ORDERED','IN_TRANSIT')"); $pf->execute([$i['id']]);
+            if ($pf->fetchColumn()) json_error($i['description'] . ' is already in the Purchase Process. Continue it there.', 409);
+        }
         $isBuy = $i['hod_decision'] === 'PROCUREMENT';
         $qty = (float)($x['quantity'] ?? 0); $total = (float)($x['totalCost'] ?? 0);
         if ($qty <= 0 || $total <= 0) json_error('Enter the quantity bought and the total purchase cost.', 422);

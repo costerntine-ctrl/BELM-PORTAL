@@ -200,6 +200,7 @@ switch($resource){
     case 'store-overview': dispatch('store_overview.php');
     case 'malfunction-reports': dispatch('malfunction_reports.php',['action'=>$segments[1]??'']);
     case 'breakdown-workflow': dispatch('breakdown_workflow.php',['action'=>$segments[1]??'','id'=>$segments[2]??'']);
+    case 'procurement-flow': dispatch('procurement_flow.php');
     case 'belm-procurement': dispatch('belm_procurement.php',['id'=>$segments[1]??'']);
     case 'belm-vat-ledger': dispatch('belm_vat_ledger.php');
     case 'bank-manager':

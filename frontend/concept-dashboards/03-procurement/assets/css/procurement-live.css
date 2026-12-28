@@ -1,0 +1,11 @@
+.pf-line{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:18px 0 16px}
+.pf-line a{position:relative;display:block;padding:16px;border:1px solid var(--bs-line);border-radius:14px;background:var(--bs-card);color:var(--bs-text);text-decoration:none}
+.pf-line a:hover{border-color:#2f7cf5}.pf-line a:focus-visible{outline:3px solid #6ea8ff;outline-offset:2px}
+.pf-line b{display:block;font-size:30px;line-height:1.15;font-variant-numeric:tabular-nums}.pf-line span{display:block;font-weight:800;font-size:14px}.pf-line small{display:block;color:var(--bs-muted)}
+.pf h2{margin:0;font-size:18px;color:var(--bs-text)}.pf-cardhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.pf-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.pf-item{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid var(--bs-line)}.pf-item:last-child{border-bottom:0;padding-bottom:0}
+.pf-item>div{min-width:0;flex:1 1 200px;overflow-wrap:anywhere}.pf-item small{display:block;color:var(--bs-muted)}
+.pf{color:var(--bs-text);font:15px/1.5 Inter,Arial,sans-serif}
+@media(max-width:1100px){.pf-two{grid-template-columns:1fr}.pf-line{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
+html body.belm-admin .belm-btn-gold,html body.belm-admin .belm-btn-gold *{color:#0a2a63!important}html body.belm-admin .belm-role-chip__role{color:#cfe0fb!important}

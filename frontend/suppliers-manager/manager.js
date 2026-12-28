@@ -131,6 +131,7 @@
         <div class="supplier-info">
           <span>📍 ${escapeHtml(supplier.location || "Location not recorded")}</span>
           <span>☎ ${escapeHtml(supplier.phone || "Phone not recorded")}</span>
+          ${supplier.wechat ? `<span>WeChat: ${escapeHtml(supplier.wechat)}</span>` : ""}
           ${supplier.email ? `<a href="mailto:${escapeHtml(supplier.email)}">✉ ${escapeHtml(supplier.email)}</a>` : ""}
           ${supplier.website ? `<a href="${escapeHtml(supplier.website)}" target="_blank" rel="noopener">🌐 ${escapeHtml(supplier.website)}</a>` : ""}
         </div>
@@ -168,6 +169,7 @@
     document.getElementById("specialty").value = supplier?.specialty || "";
     document.getElementById("phone").value = supplier?.phone || "";
     document.getElementById("whatsapp").value = supplier?.whatsapp || "";
+    document.getElementById("wechat").value = supplier?.wechat || "";
     document.getElementById("email").value = supplier?.email || "";
     document.getElementById("website").value = supplier?.website || "";
     document.getElementById("location").value = supplier?.location || "";
@@ -185,6 +187,7 @@
       specialty: document.getElementById("specialty").value.trim(),
       phone: document.getElementById("phone").value.trim(),
       whatsapp: document.getElementById("whatsapp").value.trim(),
+      wechat: document.getElementById("wechat").value.trim(),
       email: document.getElementById("email").value.trim(),
       website: document.getElementById("website").value.trim(),
       location: document.getElementById("location").value.trim(),

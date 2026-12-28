@@ -25,6 +25,7 @@ function normalize_supplier(array $body): array {
         'specialty' => trim((string)($body['specialty'] ?? '')) ?: null,
         'phone' => trim((string)($body['phone'] ?? '')) ?: null,
         'whatsapp' => trim((string)($body['whatsapp'] ?? '')) ?: null,
+        'wechat' => mb_substr(trim((string)($body['wechat'] ?? '')), 0, 80) ?: null,
         'email' => $email !== '' ? $email : null,
         'website' => $website !== '' ? $website : null,
         'location' => trim((string)($body['location'] ?? '')) ?: null,
@@ -107,10 +108,10 @@ if ($method === 'GET') {
 if ($method === 'POST') {
     $supplier = normalize_supplier(body());
     $newId = uuid();
-    db()->prepare('INSERT INTO suppliers (id, name, specialty, phone, whatsapp, email, website, location, notes, verified, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,NOW())')
+    db()->prepare('INSERT INTO suppliers (id, name, specialty, phone, whatsapp, wechat, email, website, location, notes, verified, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,NOW())')
         ->execute([
             $newId, $supplier['name'], $supplier['specialty'], $supplier['phone'],
-            $supplier['whatsapp'], $supplier['email'], $supplier['website'],
+            $supplier['whatsapp'], $supplier['wechat'], $supplier['email'], $supplier['website'],
             $supplier['location'], $supplier['notes'], $supplier['verified'],
         ]);
     $assessment = supplier_trust_assessment($supplier);
@@ -122,10 +123,10 @@ if ($method === 'PUT') {
     $b = body();
     require_edit_confirmation($user, $b);
     $supplier = normalize_supplier($b);
-    $stmt = db()->prepare('UPDATE suppliers SET name=?, specialty=?, phone=?, whatsapp=?, email=?, website=?, location=?, notes=?, verified=? WHERE id=? AND deleted_at IS NULL');
+    $stmt = db()->prepare('UPDATE suppliers SET name=?, specialty=?, phone=?, whatsapp=?, wechat=?, email=?, website=?, location=?, notes=?, verified=? WHERE id=? AND deleted_at IS NULL');
     $stmt->execute([
         $supplier['name'], $supplier['specialty'], $supplier['phone'],
-        $supplier['whatsapp'], $supplier['email'], $supplier['website'],
+        $supplier['whatsapp'], $supplier['wechat'], $supplier['email'], $supplier['website'],
         $supplier['location'], $supplier['notes'], $supplier['verified'], $id,
     ]);
     if ($stmt->rowCount() === 0) json_error('Supplier not found.', 404);

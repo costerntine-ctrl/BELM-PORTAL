@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict');const read=f=>require('node:fs').readFileSync(f,'utf8');
+const api=read('backend/api/procurement_flow.php'),dash=read('frontend/concept-dashboards/03-procurement/index.html'),nav=read('frontend/persistent-role-sidebar.js');
+for(const x of ["'order' => 'procure'","'approve' => 'approve'","'receive' => 'receive'",'Finance must approve the purchase first.','cannot approve it.','pg_advisory_xact_lock'])assert(api.includes(x),x);
+assert(!/\['procure' =>[^\]]*Workshop Manager/.test(api));
+for(const x of ['Balfour Beatty','PO-2025-0047','APM Terminals','Apr 2025'])assert(!dash.includes(x),'sample data must stay removed: '+x);
+for(const x of ['/procurement-flow/?view=approval','/procurement-flow/?view=delivery','/procurement-flow/?view=all'])assert(nav.includes(x),x);
+assert.match(read('backend/index.php'),/case 'procurement-flow'/);
+assert.match(read('backend/api/belm_procurement.php'),/\$method === 'PUT'\) json_error/);
+for(const t of ['procurement_flow','procurement_quotes','procurement_flow_events'])assert(read('backend/schema.sql').includes('CREATE TABLE IF NOT EXISTS '+t+' ('),t);
+const ui=read('frontend/procurement-flow/flow.js');
+for(const x of ["'payment' => 'approve'","'chat' => 'procure'","'costs' => 'procure'",'Finance needs proof of the price.',"['landed_tzs'] > $r['quotes'][0]['landed_tzs']","date_default_timezone_set('Africa/Dar_es_Salaam')"])assert(api.includes(x),x);
+for(const x of ['Copy for WeChat','Open WhatsApp','IMPORT','payForm','progressForm'])assert(ui.includes(x),x);
+for(const t of ['procurement_chat','procurement_payments'])assert(read('backend/schema.sql').includes('CREATE TABLE IF NOT EXISTS '+t+' ('),t);
+console.log('PASS: purchase process is shared and guarded by role');

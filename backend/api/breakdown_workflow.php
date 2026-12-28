@@ -1690,6 +1690,8 @@ if ($method === 'PUT' && $action === 'spare-status' && $id !== '') {
         if (!$isAdmin && in_array($status, $financeStatuses, true) && !in_array($role, $financeRoles, true)) {
             json_error('BELM Procurement or Accounts permission required for this spare status.', 403);
         }
+        // V1102: BELM purchases are approved and ordered in one place only.
+        if (in_array($status, $financeStatuses, true)) json_error('Use Procurement > Purchase Process: quotation, Finance approval, then Purchase Order.', 409);
     }
     // Disallow either company from changing the other company's spare workflow.
     $customerOwned = !empty($case['is_machinery_admin']) && strtoupper((string)($case['source_type'] ?? '')) !== 'SERVICE_REQUEST';

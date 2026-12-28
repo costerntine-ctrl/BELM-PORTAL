@@ -128,12 +128,12 @@
       "my-profile.php":"/settings-manager/?module=profile"
     },
     "03-procurement": {
-      "spare-purchase-requests.php":"/belm-procurement/?view=requests&module=procurement",
+      "spare-purchase-requests.php":"/procurement-flow/",
       "purchase-records.php":"/belm-procurement/?view=records&module=procurement",
-      "pending-proforma.php":"/belm-procurement/?view=proforma&module=procurement",
-      "purchase-orders.php":"/belm-procurement/?view=orders&module=procurement",
+      "pending-proforma.php":"/procurement-flow/?view=proforma",
+      "purchase-orders.php":"/procurement-flow/?view=orders",
       "suppliers.php":"/suppliers-manager/",
-      "delivery-tracking.php":"/belm-procurement/?view=delivery&module=procurement",
+      "delivery-tracking.php":"/procurement-flow/?view=delivery",
       "purchase-reports.php":"/belm-procurement/?view=reports&module=procurement",
       "department-analysis.php":"/belm-procurement/?view=analysis&module=procurement",
       "my-profile.php":"/settings-manager/?module=profile"
@@ -199,14 +199,6 @@
       "UPDATE DIAGNOSIS": "/technician-job-cards/",
       "REQUEST SPARE": "/spare-parts-manager/?view=requests&source=technician",
       "START TESTING": "/technician-job-cards/?view=testing"
-    },
-    "03-procurement": {
-      "REQUEST QUOTATION": "/belm-procurement/?view=requests&module=procurement",
-      "COMPARE PROFORMA": "/belm-procurement/?view=proforma&module=procurement",
-      "CREATE PO": "/belm-procurement/?view=orders&module=procurement",
-      "REVIEW": "/belm-procurement/?view=proforma&module=procurement",
-      "SUBMIT FOR APPROVAL": "/belm-procurement/?view=proforma&module=procurement",
-      "VIEW DETAILS": "/belm-procurement/?view=delivery&module=procurement"
     },
     "05-inspection-repair": {
       "NEW INSPECTION": "/concept-dashboards/11-workshop-manager/job-cards.html",

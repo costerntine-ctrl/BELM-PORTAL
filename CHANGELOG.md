@@ -1,5 +1,23 @@
 # BELM Portal — Change Log
 
+## One purchase process shared by all roles (V1102) — 28 Dec 2026
+
+- The Procurement dashboard showed sample rows (Balfour Beatty, PO-2025-0047 ...). They are gone; it now shows only real purchases from Job Cards, Store shortages and Machine Requests.
+- New page `/procurement-flow/`: Procurement adds supplier quotations with the proforma file and submits one; Finance approves or returns it with a reason; Procurement issues the Purchase Order (PO-YYYY-0001, PDF); the Store Keeper receives it, in full or in part.
+- A price that is not the lowest needs a reason. The person who submits cannot approve (except Admin). The server checks the role at every step.
+- Receipt updates the source: Job Card returns to repair when no other spare is missing, Inventory stock and purchase price go up, a Machine Request becomes ready to issue.
+- Each hand-off sends a message to the next role. Technicians are told when parts are ready and never see prices.
+- Menus: Finance "Purchase Approvals", Store "Incoming Purchases", HOD "Purchase Tracking". HOD follows only.
+- Pending Proforma, Purchase Orders and Delivery Tracking used to jump back to the dashboard; they open now. Purchase Records opens again.
+- BELM orders can no longer be placed without Finance approval from the old buttons. Direct purchase in Machine Requests stays for small buys, but not for an item already submitted to Finance.
+- Supplier chat on every purchase: price request, order, progress and document messages ready in English or Chinese; opens WhatsApp or copies for WeChat; replies, screenshots, voice notes, PDFs and exported chats are saved with the purchase. WhatsApp and WeChat are not connected automatically.
+- Finance needs proof of the price: a proforma file or a saved reply of the chosen supplier.
+- Import quotations: delivery terms, freight, insurance, duty, VAT and clearing. Quotations are compared by cost to Store, and the buying price of the spare uses it. Real costs can be corrected before the Store receives.
+- Import shipment steps (shipped, arrived in Dar, customs, on the way to Store) and a list of missing shipping documents.
+- Finance records deposit and balance with the slip ("Supplier Payments"). It does not move money in Bank Controller.
+- Suppliers can have a WeChat ID.
+- New tables only (procurement_flow, procurement_quotes, procurement_flow_events, procurement_chat, procurement_payments) and one new column (suppliers.wechat); no existing data is changed.
+
 ## Bank Controller cards open their own full page (V1101) — 28 Dec 2026
 
 - The Bank Controller dashboard shows only the Financial Snapshot. Accounts, Debt & Profit, VAT & TRA, Review, Withdrawals, Customer Debt and Bank Audit are each a full page of their own with their own link, opened from a card or from the bar on top. "← Bank Dashboard" and the browser / phone Back button return to the dashboard.

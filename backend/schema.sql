@@ -689,6 +689,7 @@ CREATE TABLE IF NOT EXISTS suppliers (
 );
 
 ALTER TABLE suppliers ADD COLUMN IF NOT EXISTS website VARCHAR(500);
+ALTER TABLE suppliers ADD COLUMN IF NOT EXISTS wechat VARCHAR(80);
 ALTER TABLE suppliers ADD COLUMN IF NOT EXISTS verified SMALLINT NOT NULL DEFAULT 0;
 CREATE INDEX IF NOT EXISTS idx_spare_requests_procurement_supplier ON spare_part_requests(procurement_supplier_id);
 
@@ -1978,3 +1979,63 @@ CREATE TABLE IF NOT EXISTS customer_staff_requests (
   reviewed_at TIMESTAMPTZ NULL
 );
 CREATE INDEX IF NOT EXISTS idx_customer_staff_requests_customer ON customer_staff_requests(customer_id, status, submitted_at DESC);
+
+-- V1102: one purchase process (quotations -> Finance approval -> purchase order -> delivery -> Store receipt)
+-- for every BELM purchase, whatever its source. One row per source request; the source tables stay the owners of the request.
+CREATE SEQUENCE IF NOT EXISTS procurement_po_seq START WITH 1;
+CREATE TABLE IF NOT EXISTS procurement_flow (
+  id VARCHAR(36) PRIMARY KEY,
+  source VARCHAR(20) NOT NULL,
+  source_id VARCHAR(36) NOT NULL,
+  stage VARCHAR(20) NOT NULL DEFAULT 'SOURCING',
+  quote_id VARCHAR(36) NULL,
+  choice_reason VARCHAR(500) NULL,
+  submitted_by_id VARCHAR(36) NULL, submitted_by_name VARCHAR(255) NULL, submitted_at TIMESTAMPTZ NULL,
+  approved_by_name VARCHAR(255) NULL, approved_at TIMESTAMPTZ NULL,
+  returned_note VARCHAR(500) NULL,
+  po_number VARCHAR(40) NULL, ordered_by_name VARCHAR(255) NULL, ordered_at TIMESTAMPTZ NULL, expected_at DATE NULL,
+  shipped_at TIMESTAMPTZ NULL, tracking_ref VARCHAR(120) NULL, transport VARCHAR(20) NULL, ship_step VARCHAR(20) NULL, ship_step_at TIMESTAMPTZ NULL,
+  received_qty NUMERIC(14,2) NOT NULL DEFAULT 0, received_by_name VARCHAR(255) NULL, received_at TIMESTAMPTZ NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (source, source_id)
+);
+CREATE TABLE IF NOT EXISTS procurement_quotes (
+  id VARCHAR(36) PRIMARY KEY,
+  source VARCHAR(20) NOT NULL, source_id VARCHAR(36) NOT NULL,
+  supplier_id VARCHAR(36) NOT NULL REFERENCES suppliers(id),
+  currency VARCHAR(3) NOT NULL DEFAULT 'TZS', amount NUMERIC(16,2) NOT NULL, rate NUMERIC(14,4) NOT NULL DEFAULT 1, amount_tzs NUMERIC(16,2) NOT NULL,
+  -- Import only: freight and insurance are in the quotation currency, the rest is paid in TZS. landed_tzs = goods + all of them (cost to Store).
+  is_import SMALLINT NOT NULL DEFAULT 0, incoterm VARCHAR(3) NULL, pay_terms VARCHAR(200) NULL,
+  freight NUMERIC(16,2) NOT NULL DEFAULT 0, insurance NUMERIC(16,2) NOT NULL DEFAULT 0,
+  duty_tzs NUMERIC(16,2) NOT NULL DEFAULT 0, vat_tzs NUMERIC(16,2) NOT NULL DEFAULT 0, clearing_tzs NUMERIC(16,2) NOT NULL DEFAULT 0, landed_tzs NUMERIC(16,2) NOT NULL,
+  lead_days INTEGER NULL, reference VARCHAR(120) NULL, note VARCHAR(500) NULL,
+  file_data TEXT NULL, file_mime VARCHAR(80) NULL, file_name VARCHAR(255) NULL,
+  created_by_name VARCHAR(255) NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, removed_at TIMESTAMPTZ NULL
+);
+CREATE INDEX IF NOT EXISTS idx_procurement_quotes_source ON procurement_quotes(source, source_id);
+CREATE TABLE IF NOT EXISTS procurement_flow_events (
+  id VARCHAR(36) PRIMARY KEY,
+  source VARCHAR(20) NOT NULL, source_id VARCHAR(36) NOT NULL,
+  action VARCHAR(40) NOT NULL, note VARCHAR(1000) NULL, actor_name VARCHAR(255) NOT NULL, actor_role VARCHAR(60) NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_procurement_flow_events_source ON procurement_flow_events(source, source_id, created_at);
+-- What was said with the supplier (WeChat, WhatsApp, email, phone) and the files he sent, kept with the purchase.
+CREATE TABLE IF NOT EXISTS procurement_chat (
+  id VARCHAR(36) PRIMARY KEY,
+  source VARCHAR(20) NOT NULL, source_id VARCHAR(36) NOT NULL,
+  supplier_id VARCHAR(36) NOT NULL REFERENCES suppliers(id),
+  channel VARCHAR(12) NOT NULL, direction VARCHAR(3) NOT NULL, kind VARCHAR(20) NOT NULL DEFAULT 'CHAT', message TEXT NULL, said_on DATE NOT NULL,
+  file_data TEXT NULL, file_mime VARCHAR(80) NULL, file_name VARCHAR(255) NULL,
+  created_by_name VARCHAR(255) NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, removed_at TIMESTAMPTZ NULL
+);
+CREATE INDEX IF NOT EXISTS idx_procurement_chat_source ON procurement_chat(source, source_id);
+-- Money paid to the supplier (deposit, balance), in the quotation currency.
+CREATE TABLE IF NOT EXISTS procurement_payments (
+  id VARCHAR(36) PRIMARY KEY,
+  source VARCHAR(20) NOT NULL, source_id VARCHAR(36) NOT NULL,
+  kind VARCHAR(12) NOT NULL, amount NUMERIC(16,2) NOT NULL, currency VARCHAR(3) NOT NULL, paid_on DATE NOT NULL, reference VARCHAR(120) NULL,
+  file_data TEXT NULL, file_mime VARCHAR(80) NULL, file_name VARCHAR(255) NULL,
+  created_by_name VARCHAR(255) NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, removed_at TIMESTAMPTZ NULL
+);
+CREATE INDEX IF NOT EXISTS idx_procurement_payments_source ON procurement_payments(source, source_id);

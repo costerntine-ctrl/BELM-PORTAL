@@ -34,3 +34,27 @@ html[data-theme="dark"] :is(dialog,.modal,.modal-card,.rv-box,.dialog){backgroun
 /* sidebar */
 html[data-theme="dark"] :is(#belmAdminSidebar,.prs-sidebar,.persistent-role-sidebar,aside.sidebar,nav.sidebar){background:#071a3a!important;border-color:var(--op-line)!important}
 html[data-theme="dark"] .belm-global-theme-toggle{background:#0d1626;color:#fff;border-color:var(--op-line)}
+
+/* V1103 - readable text everywhere: boxes that stayed white get the dark surface, and buttons keep a text colour that fits their own fill. */
+html[data-theme="dark"] body :is(aside.entry,section.list,.page-head,.datetime-box,.balance-card,.invoice-list-card,.customer-info,.item-row,.inventory-picker,.hd-panel,.sync-box,.notice,.step,article[id^="legal"],.total,.inventory-hint){background:var(--op-surface)!important;border-color:var(--op-line)!important;color:var(--op-text)!important}
+html[data-theme="dark"] body :is(aside.entry,section.list,.page-head,.datetime-box,.balance-card,.invoice-list-card,.customer-info,.item-row,.inventory-picker,.hd-panel,.sync-box,.notice,.step,article[id^="legal"],.total) :is(h1,h2,h3,h4,b,strong,td,p,label,li,div,small,span):not([class*="badge"]):not([class*="icon"]):not([class*="pill"]):not([class*="btn"]){color:var(--op-text)!important}
+html[data-theme="dark"] body .hd-panel li{background:var(--op-surface2)!important}
+html[data-theme="dark"] body :is(.stat-value,.panel-title,.summary-value){color:#f4f7fb!important}
+html[data-theme="dark"] body :is(.small-btn,.btn.ghost,.lang-toggle,#privacyLink,.hd-bell,.entry button.ghost,.list .filters button,[class*="qa-btn--light"]){background:var(--op-surface2)!important;border:1px solid #3a5378!important;color:var(--op-text)!important}
+html[data-theme="dark"] body :is(.belm-btn-gold,.belm-btn--gold,.belm-btn-start,.belm-qa__btn--gold,[class*="qa-btn--amber"],.action-yellow,.ms-btn.y,.role-card,.contact-icon.mail),
+html[data-theme="dark"] body :is(.belm-btn-gold,.belm-btn--gold,.belm-btn-start,.belm-qa__btn--gold,[class*="qa-btn--amber"],.action-yellow,.ms-btn.y) *{color:#0a2a63!important}
+html[data-theme="dark"] body :is(.belm-qa__btn--green,.action-green,a.whatsapp){background:#0b7a32!important;color:#fff!important}
+html[data-theme="dark"] body :is(.belm-qa__btn--green,.action-green) *{color:#fff!important}
+html[data-theme="dark"] body :is([class*="qa-btn--blue"],[class*="qa-btn--green"],[class*="qa-btn--navy"]){color:#fff!important}
+html[data-theme="dark"] body :is(.role-button,.role-button *,.general-centre-tabs a.active,.general-centre-tabs a[aria-current],.is-active,.is-active span,.hd-hero-button,.hd-hero-button span){color:#0a2a63!important}
+html[data-theme="dark"] body :is(.page-head-btn,.action-blue,.action-purple,.belm-workshop-action:not(.action-yellow),.belm-workshop-feed-viewall,.tool>i){color:#fff!important}
+html[data-theme="dark"] body :is(.verified,.hd-attention-count){background:#d3f3dd!important;color:#0b5a2a!important}
+html[data-theme="dark"] body :is(.schedule-time,.belm-workflow__circle span,.legal-nav a,.pi-invoice-generator>div:first-child>span){color:var(--op-link)!important}
+html[data-theme="dark"] body .legal-nav{background:var(--op-surface)!important}html[data-theme="dark"] body .legal-nav a{background:transparent!important}
+html[data-theme="dark"] body .supplier-actions .delete{color:#ff9d9d!important}
+html[data-theme="dark"] body .topheader{background:var(--op-surface)!important;border-color:var(--op-line)!important}
+html[data-theme="dark"] body .topheader :is(.portal-title h1,.portal-title p,.icon-btn,.user-name,b,strong){color:var(--op-text)!important}
+html[data-theme="dark"] body:not(#belmx) .list .filters button.active{background:#184ca7!important;border-color:#184ca7!important;color:#fff!important}
+html[data-theme="dark"] body:not(#belmx) .role-button .role-arrow{color:#fff!important}
+html[data-theme="dark"] body:not(#belmx) .hd-attention-count{color:#0b5a2a!important}
+html[data-theme="dark"] body :is(.donut-center-value,.donut-svg text,.panel td){fill:#e8eef8!important;color:#c8d6ea!important}

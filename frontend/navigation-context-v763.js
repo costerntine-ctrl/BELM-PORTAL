@@ -27,6 +27,7 @@
   })();
 
 
+  if(!window.__belmBackButton&&!document.querySelector('script[src^="/back-button.js"]')){const backScript=document.createElement('script');backScript.src='/back-button.js?v=1103';document.head.appendChild(backScript);}
   if(!document.querySelector('script[src^="/role-theme-selector-v809.js"]')){
     const themeScript=document.createElement('script');
     themeScript.src='/role-theme-selector-v809.js?v=55-sidebar-report-fix';

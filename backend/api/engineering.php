@@ -650,7 +650,7 @@ if ($method === 'GET' && $action === 'dashboard') {
     $statusCounts = db()->query(
         "SELECT COALESCE(status, 'NOT_CHECKED') AS status, COUNT(*) AS total
          FROM machines
-         WHERE deleted_at IS NULL
+         WHERE deleted_at IS NULL AND customer_id IN (SELECT id FROM customers WHERE deleted_at IS NULL)
          GROUP BY status"
     )->fetchAll();
     $statusSummary = ['GREEN' => 0, 'YELLOW' => 0, 'RED' => 0, 'NOT_CHECKED' => 0];
@@ -665,7 +665,7 @@ if ($method === 'GET' && $action === 'dashboard') {
         "SELECT m.id, m.brand, m.model, m.machine_type, c.name AS customer_name
          FROM machines m
          JOIN customers c ON c.id = m.customer_id
-         WHERE m.deleted_at IS NULL"
+         WHERE m.deleted_at IS NULL AND c.deleted_at IS NULL"
     )->fetchAll();
     $reminders = [];
     foreach ($machines as $machine) {

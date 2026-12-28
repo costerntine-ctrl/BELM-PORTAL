@@ -228,3 +228,31 @@ html[data-theme="dark"] .customer-info {
 
 /* V347 permanent Expense persistence / visibility */
 .expense-storage-status,.expense-storage-note{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0;padding:11px 13px;border:1px solid #8bcda9;border-radius:10px;background:#eaf8f0;color:#075f36;font-size:12px}.expense-storage-status strong{font-size:10px;letter-spacing:.06em}.expense-storage-status span{font-weight:800}.expense-storage-status small{flex-basis:100%;color:#4e6b5d}.expense-storage-status.error{border-color:#e5a6a6;background:#fdf0f0;color:#8f2020}.expense-storage-status.error small{color:#8f5555}.expense-storage-note{border-color:var(--line);background:var(--canvas);color:var(--ink)}.expense-storage-note strong{color:var(--yellow);font-size:10px;letter-spacing:.05em;text-transform:uppercase}.expense-storage-note span{color:var(--muted);line-height:1.45}.sync-error-value{color:var(--red)!important;font-size:15px!important}.tab-count{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-left:5px;padding:0 5px;border-radius:999px;background:var(--yellow);color:#332700;font-size:10px}html[data-theme="dark"] .expense-storage-status{border-color:#285f45;background:#102a21;color:#8fe3b4}html[data-theme="dark"] .expense-storage-status small{color:#a9cbb7}html[data-theme="dark"] .expense-storage-status.error{border-color:#7b3d46;background:#321b22;color:#ffb4b4}html[data-theme="dark"] .expense-storage-note{background:#111b2c}
+
+/* V1103: labels, tabs and the Expenses list must be readable on the dark page colours. */
+.badge { padding: 5px 11px; background: #dbe7fb !important; color: #123a80 !important; font-size: 12px; white-space: nowrap; }
+.badge.PAID, .badge.COMPLETED, .badge.on { background: #d3f3dd !important; color: #0b5a2a !important; }
+.badge.OVERDUE, .badge.CANCELLED { background: #fbd9d6 !important; color: #8a1c13 !important; }
+.badge.UNPAID, .badge.PARTIALLY_PAID, .badge.PENDING { background: #fdecc2 !important; color: #6b4600 !important; }
+.tabs button.active, html[data-theme="dark"] .tabs button.active { border-color: #184ca7 !important; background: #184ca7 !important; color: #fff !important; }
+.tabs button.active span:first-child { background: #ffe400; color: #0a2a63; }
+.export-pdf-button { min-height: 40px; display: inline-flex; align-items: center; border-color: #184ca7 !important; background: #184ca7 !important; color: #fff !important; font-size: 13px; }
+.export-pdf-button:hover { background: #143f8b !important; }
+.expense-summary { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: baseline; margin: 0; padding: 14px 20px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.expense-summary strong { color: var(--ink); font-size: 15px; }
+.expense-table { font-size: 14px; }
+.expense-table th { font-size: 12px; }
+.expense-table td { vertical-align: middle; }
+.expense-table .money { text-align: right; font-variant-numeric: tabular-nums; }
+.expense-table .row-actions { flex-direction: row; justify-content: flex-end; }
+.expense-table .row-actions button { min-height: 38px; padding: 7px 14px; font-size: 13px; }
+html[data-theme] .expense-table .row-actions .delete { border-color: #c0474a; color: #ff9d9d !important; }
+@media (max-width: 760px) {
+  .expense-table thead { display: none; }
+  .expense-table, .expense-table tbody, .expense-table tr, .expense-table td { display: block; }
+  .expense-table tr { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  .expense-table td { display: flex; justify-content: space-between; gap: 16px; padding: 5px 0; border: 0; text-align: right; }
+  .expense-table td::before { content: attr(data-label); color: var(--muted); text-align: left; }
+  .expense-table td:last-child::before { content: none; }
+  .expense-table td:last-child { justify-content: flex-end; padding-top: 10px; }
+}

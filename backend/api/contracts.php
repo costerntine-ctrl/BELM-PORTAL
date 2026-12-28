@@ -30,7 +30,7 @@ if ($method === 'GET' && $action === 'summary') {
         "SELECT COUNT(DISTINCT m.id)
            FROM machines m
            JOIN customer_contracts cc ON cc.customer_id=m.customer_id
-          WHERE m.deleted_at IS NULL
+          WHERE m.deleted_at IS NULL AND m.customer_id IN (SELECT id FROM customers WHERE deleted_at IS NULL)
             AND cc.status='ACTIVE'
             AND CURRENT_DATE BETWEEN cc.start_date AND cc.end_date"
     )->fetchColumn();

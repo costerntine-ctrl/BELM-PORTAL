@@ -176,7 +176,7 @@ function grouped_counts(string $sql, array $params = []): array {
 if ($action === 'summary' && $method === 'GET') {
     // Summary is accessible to all authenticated users
     $customers = (int)db()->query('SELECT COUNT(*) FROM customers WHERE deleted_at IS NULL')->fetchColumn();
-    $machines = (int)db()->query('SELECT COUNT(*) FROM machines WHERE deleted_at IS NULL')->fetchColumn();
+    $machines = (int)db()->query('SELECT COUNT(*) FROM machines WHERE deleted_at IS NULL AND customer_id IN (SELECT id FROM customers WHERE deleted_at IS NULL)')->fetchColumn();
     $openRequests = (int)db()->query("SELECT COUNT(*) FROM service_requests WHERE status IN ('OPEN','ASSIGNED','IN_PROGRESS')")->fetchColumn();
     $parts = db()->query('SELECT stock_qty, reorder_threshold FROM spare_parts WHERE deleted_at IS NULL')->fetchAll();
     $lowStockParts = count(array_filter($parts, static fn(array $part): bool =>
@@ -317,7 +317,7 @@ if ($action === 'all-overview' && $method === 'GET') {
         'period' => $bounds,
         'totals' => [
             'customers' => (int)db()->query('SELECT COUNT(*) FROM customers WHERE deleted_at IS NULL')->fetchColumn(),
-            'machines' => (int)db()->query('SELECT COUNT(*) FROM machines WHERE deleted_at IS NULL')->fetchColumn(),
+            'machines' => (int)db()->query('SELECT COUNT(*) FROM machines WHERE deleted_at IS NULL AND customer_id IN (SELECT id FROM customers WHERE deleted_at IS NULL)')->fetchColumn(),
             'employees' => (int)db()->query('SELECT COUNT(*) FROM users WHERE deleted_at IS NULL')->fetchColumn(),
             'activeEmployees' => (int)db()->query('SELECT COUNT(*) FROM users WHERE deleted_at IS NULL AND is_active = 1')->fetchColumn(),
             'pendingApplications' => $pendingApplications,
@@ -344,7 +344,7 @@ if ($action === 'all-overview' && $method === 'GET') {
         ),
         'machineStatus' => grouped_counts(
             "SELECT COALESCE(status, 'UNKNOWN') AS name, COUNT(*) AS total
-             FROM machines WHERE deleted_at IS NULL GROUP BY COALESCE(status, 'UNKNOWN')"
+             FROM machines WHERE deleted_at IS NULL AND customer_id IN (SELECT id FROM customers WHERE deleted_at IS NULL) GROUP BY COALESCE(status, 'UNKNOWN')"
         ),
         'attendanceToday' => grouped_counts(
             'SELECT status AS name, COUNT(*) AS total

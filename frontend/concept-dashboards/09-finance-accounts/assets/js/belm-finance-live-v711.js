@@ -66,9 +66,11 @@ document.addEventListener('DOMContentLoaded', function () {
     invoices.forEach(function(i){var key=monthKey(i.issueDate||i.createdAt);var m=months.find(function(x){return x.key===key;});if(m)m.income+=Number(i.total||0);});
     expenses.forEach(function(e){var key=monthKey(e.date||e.createdAt);var m=months.find(function(x){return x.key===key;});if(m)m.expense+=Number(e.amount||0);});
     var max=Math.max(1,...months.map(function(m){return Math.max(m.income,m.expense);}));
+    // Scale to the real amounts (thousands or millions), and keep every bar inside the chart.
+    var unit=Math.pow(10,Math.floor(Math.log10(max))),scaleTop=[1,2,4,5,8,10].map(function(n){return n*unit;}).find(function(n){return n>=max;}),short=function(v){return v>=1e6?+(v/1e6).toFixed(2)+'M':v>=1e3?+(v/1e3).toFixed(2)+'K':String(+v.toFixed(2));};
     var groups=[...document.querySelectorAll('.bar-chart .bar-group')];
-    groups.forEach(function(g,i){var m=months[i];if(!m)return;var a=g.querySelector('.bar--income'),b=g.querySelector('.bar--expense'),l=g.querySelector('.bar-month-label');if(a){a.style.height=Math.max(4,Math.round(m.income/max*300))+'px';a.title=money(m.income);}if(b){b.style.height=Math.max(4,Math.round(m.expense/max*300))+'px';b.title=money(m.expense);}if(l)l.textContent=m.label;});
-    var y=[...document.querySelectorAll('.bar-chart-yaxis span')];if(y.length===5){var top=Math.ceil(max/1000000);y[0].textContent=top+'M';y[1].textContent=Math.round(top*.75)+'M';y[2].textContent=Math.round(top*.5)+'M';y[3].textContent=Math.round(top*.25)+'M';y[4].textContent='0';}
+    groups.forEach(function(g,i){var m=months[i];if(!m)return;var a=g.querySelector('.bar--income'),b=g.querySelector('.bar--expense'),l=g.querySelector('.bar-month-label');if(a){a.style.height=Math.max(4,Math.round(m.income/scaleTop*150))+'px';a.title=money(m.income);}if(b){b.style.height=Math.max(4,Math.round(m.expense/scaleTop*150))+'px';b.title=money(m.expense);}if(l)l.textContent=m.label;});
+    var y=[...document.querySelectorAll('.bar-chart-yaxis span')];if(y.length===5)y.forEach(function(el,k){el.textContent=short(scaleTop*(4-k)/4);});
 
     var active=invoices.filter(function(i){return String(i.status||'').toUpperCase()!=='CANCELLED';});
     var paid=active.filter(function(i){return String(i.status||'').toUpperCase()==='PAID'||Number(i.balance||0)<=0.005;}).length;

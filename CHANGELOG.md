@@ -1,5 +1,13 @@
 # BELM Portal — Change Log
 
+## Red Back button and correct machine count (V1103) — 29 Dec 2026
+
+- A machine whose customer was deleted (Dump Truck) was still counted: the Main Dashboard said 5 and the machine list 4. Machines of deleted customers are now left out of the dashboard, reports, checklist template sync, service and fuel alerts, contracts and the machine lists for requests. Nothing is erased; restoring the customer from the Recycle Bin brings its machine back.
+- One red Back button at the top left of every page that has Back; on a phone it is beside Menu. It stays in place while scrolling. It uses the page's own Back action, and closes an opened section or record first. The old scattered Back buttons are hidden.
+- Expenses (Billing): the category was white text on a white label; it is readable now. The list has one line per expense with Re-edit and Delete side by side, cards on a phone, a blue mark on the open tab, and a short summary instead of the database notes.
+- The same white-on-white fault is fixed in the shared colours for the Finance dashboard, Expense Payment, Invoice List, Proforma, Spare Requests, Home Dashboard, legal pages and the yellow, green and light buttons.
+- Finance dashboard: the income/expense chart no longer runs over its title and its scale is right way up; the sample percentages (+12%, +18% ...) that were never real are removed.
+
 ## One purchase process shared by all roles (V1102) — 28 Dec 2026
 
 - The Procurement dashboard showed sample rows (Balfour Beatty, PO-2025-0047 ...). They are gone; it now shows only real purchases from Job Cards, Store shortages and Machine Requests.

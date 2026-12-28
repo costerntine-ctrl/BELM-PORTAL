@@ -7,7 +7,7 @@ try{if(!window.__belmReadOnlyGuard&&document.readyState==='loading'&&!document.q
   const script=document.createElement('script');script.src='/persistent-role-sidebar.js?v=1102-purchase';document.head.appendChild(script);
 })();
 // V1029d: one portal palette (Operator look) on every page.
-try{if(!document.getElementById('belmOperatorPalette')){const l=document.createElement('link');l.id='belmOperatorPalette';l.rel='stylesheet';l.href='/belm-operator-palette.css?v=1029d';document.head.appendChild(l)}}catch(_){}
+try{if(!document.getElementById('belmOperatorPalette')){const l=document.createElement('link');l.id='belmOperatorPalette';l.rel='stylesheet';l.href='/belm-operator-palette.css?v=1103';document.head.appendChild(l)}}catch(_){}
 // V485 embedded-module fit: Workshop modules use one outer WM shell.
 try{if(new URLSearchParams(location.search).get('embed')==='1')document.documentElement.classList.add('belm-embedded')}catch(_){}
 (function () {
@@ -451,3 +451,5 @@ try{if(new URLSearchParams(location.search).get('embed')==='1')document.document
     boot();
   }
 })();
+/* V1103: one red Back button, top left on every page. */
+;(function(){if(!window.__belmBackButton&&!document.querySelector('script[src^="/back-button.js"]')){const backScript=document.createElement('script');backScript.src='/back-button.js?v=1103';document.head.appendChild(backScript);}})();

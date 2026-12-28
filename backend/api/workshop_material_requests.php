@@ -105,7 +105,7 @@ $role=wmr_role($user);
 
 if($method==='GET' && $action==='customers'){
     $cs=$pdo->query("SELECT id,name FROM customers WHERE deleted_at IS NULL AND COALESCE(TRIM(name),'')<>'' ORDER BY name")->fetchAll()?:[];
-    $ms=$pdo->query("SELECT id,customer_id,brand,model,fleet_number,reg_number,serial_number,machine_type FROM machines WHERE deleted_at IS NULL ORDER BY brand,model")->fetchAll()?:[];
+    $ms=$pdo->query("SELECT id,customer_id,brand,model,fleet_number,reg_number,serial_number,machine_type FROM machines WHERE deleted_at IS NULL AND customer_id IN (SELECT id FROM customers WHERE deleted_at IS NULL) ORDER BY brand,model")->fetchAll()?:[];
     $byCustomer=[];
     foreach($ms as $m){
         $label=trim(implode(' ',array_filter([trim((string)($m['brand']??'')),trim((string)($m['model']??''))])));

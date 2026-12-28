@@ -213,7 +213,7 @@ if ($method === 'GET' && $action === 'machine-type-sync') {
     require_page_access($user, 'customers');
     $machineTypes = db()->query(
         "SELECT machine_type, COUNT(*) AS machine_count
-         FROM machines WHERE deleted_at IS NULL AND machine_type IS NOT NULL AND machine_type <> ''
+         FROM machines WHERE deleted_at IS NULL AND customer_id IN (SELECT id FROM customers WHERE deleted_at IS NULL) AND machine_type IS NOT NULL AND machine_type <> ''
          GROUP BY machine_type ORDER BY machine_type ASC"
     )->fetchAll();
     $templateTypes = db()->query(
@@ -258,7 +258,7 @@ if ($method === 'POST' && $action === 'machine-type-sync') {
     $from = trim((string)($b['from'] ?? ''));
     $to = trim((string)($b['to'] ?? ''));
     if ($from === '' || $to === '') json_error('Both the current and correct machine type are required.');
-    $stmt = db()->prepare('UPDATE machines SET machine_type = ?, updated_at = NOW() WHERE machine_type = ? AND deleted_at IS NULL');
+    $stmt = db()->prepare('UPDATE machines SET machine_type = ?, updated_at = NOW() WHERE machine_type = ? AND deleted_at IS NULL AND customer_id IN (SELECT id FROM customers WHERE deleted_at IS NULL)');
     $stmt->execute([$to, $from]);
     $count = $stmt->rowCount();
     log_activity($user, 'machine-type-synced', 'machine', null, ['from' => $from, 'to' => $to, 'count' => $count]);
@@ -349,7 +349,7 @@ if ($method === 'GET' && $action === 'diagnostics') {
          FROM customers"
     )->fetch();
 
-    $machineCount = (int)db()->query('SELECT COUNT(*) FROM machines WHERE deleted_at IS NULL')->fetchColumn();
+    $machineCount = (int)db()->query('SELECT COUNT(*) FROM machines WHERE deleted_at IS NULL AND customer_id IN (SELECT id FROM customers WHERE deleted_at IS NULL)')->fetchColumn();
     $portalUserCount = (int)db()->query('SELECT COUNT(*) FROM customer_users')->fetchColumn();
 
     json_out([

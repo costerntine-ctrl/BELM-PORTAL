@@ -374,3 +374,8 @@ ul { margin: 0; padding: 0; list-style: none; }
 @media (max-width: 1000px) {
   .tables-grid, .bottom-grid, .balances-row, .summary-grid { grid-template-columns: 1fr; }
 }
+
+/* V1103: the axis reads from the top down and lines up with the bars (150px). */
+.bar-chart { margin-left: 34px; padding-left: 10px; }
+.bar-chart-yaxis { left: -42px; width: 36px; top: auto; bottom: 18px; height: 162px; flex-direction: column; }
+.bar { max-height: 150px; }

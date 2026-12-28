@@ -18,7 +18,7 @@ function admin_alert_table_exists(PDO $pdo, string $table): bool {
 $machineRows = $pdo->query(
     "SELECT id, service_kit
      FROM machines
-     WHERE deleted_at IS NULL"
+     WHERE deleted_at IS NULL AND customer_id IN (SELECT id FROM customers WHERE deleted_at IS NULL)"
 )->fetchAll();
 $machinesDue = 0;
 foreach ($machineRows as $machine) {
@@ -81,7 +81,7 @@ if (admin_alert_table_exists($pdo, 'usage_logs') && admin_alert_table_exists($pd
          SELECT COUNT(*)
          FROM operator_fuel o
          LEFT JOIN procurement_fuel p ON p.machine_id=o.machine_id
-         JOIN machines m ON m.id=o.machine_id AND m.deleted_at IS NULL
+         JOIN machines m ON m.id=o.machine_id AND m.deleted_at IS NULL AND m.customer_id IN (SELECT id FROM customers WHERE deleted_at IS NULL)
          WHERE p.latest_procurement_date IS NULL
             OR o.latest_operator_date > p.latest_procurement_date"
     )->fetchColumn();
@@ -89,7 +89,7 @@ if (admin_alert_table_exists($pdo, 'usage_logs') && admin_alert_table_exists($pd
     $fuelRefillDue = (int)$pdo->query(
         "SELECT COUNT(DISTINCT u.machine_id)
          FROM usage_logs u
-         JOIN machines m ON m.id=u.machine_id AND m.deleted_at IS NULL
+         JOIN machines m ON m.id=u.machine_id AND m.deleted_at IS NULL AND m.customer_id IN (SELECT id FROM customers WHERE deleted_at IS NULL)
          WHERE UPPER(COALESCE(u.category,''))='FUEL'"
     )->fetchColumn();
 }

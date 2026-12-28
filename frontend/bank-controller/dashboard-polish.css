@@ -54,3 +54,16 @@
   .bank-jumpbar a{white-space:nowrap}
   .bank-jump-actions{display:none}
 }
+
+/* V1101: every section is a full page of its own; the dashboard shows only the snapshot */
+.bank-page-head{display:none}
+.bank-compact-page main>.dashboard-section:not(#secSnapshot):not(.bank-page-current){display:none}
+.bank-page-open .bank-hero,.bank-page-open #bankJumpbar,.bank-page-open #secSnapshot{display:none!important}
+.bank-page-open .bank-page-head{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:0 0 18px}
+.bank-page-head h1{margin:0;font-size:clamp(22px,2.6vw,30px)}
+.bank-page-head button{min-height:44px;padding:8px 16px;border:1px solid #3f6fb5;border-radius:10px;background:#184ca7;color:#fff;font-weight:800;cursor:pointer}
+.bank-page-open .dashboard-section{margin-top:0}
+.bank-page-open .bank-page-current .table-wrap{max-height:none!important}
+@media (max-width:760px){.bank-page-open .dashboard-section-head{align-items:stretch}}
+html:not([data-theme="light"]) .bank-compact-page #companyMetrics .metric-card .metric-go{color:#7fb0ff!important;opacity:1}
+@media (min-width:1051px){.bank-page-open .bank-management-section{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}}

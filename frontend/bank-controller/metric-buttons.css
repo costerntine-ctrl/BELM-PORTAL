@@ -24,8 +24,6 @@
 .bank-compact-page #companyMetrics .metric-button:hover .metric-go { opacity: 1; text-decoration: underline; }
 .bank-compact-page #companyMetrics .metric-button:active { transform: translateY(-1px); }
 .bank-compact-page #companyMetrics .metric-button:focus-visible { outline: 3px solid var(--yellow, #f5b301); outline-offset: 2px; }
-.metric-target-flash { animation: metricFlash 1.4s ease; }
-@keyframes metricFlash { 0%, 100% { box-shadow: none; } 30% { box-shadow: 0 0 0 4px rgba(245, 179, 1, .7); } }
 @media (max-width: 1100px) { .bank-compact-page #companyMetrics { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
 @media (max-width: 600px) { .bank-compact-page #companyMetrics { grid-template-columns: 1fr !important; } }
-@media (prefers-reduced-motion: reduce) { .metric-target-flash { animation: none; } .bank-compact-page #companyMetrics .metric-card { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .bank-compact-page #companyMetrics .metric-card { transition: none; } }

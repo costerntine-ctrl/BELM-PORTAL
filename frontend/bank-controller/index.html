@@ -10,8 +10,8 @@
   <link rel="stylesheet" href="/management-analytics.css?v=917-unified">
   <link rel="stylesheet" href="/bank-controller/app.css?v=395-bank-edit-audit">
   <link rel="stylesheet" href="/bank-controller/compact.css?v=2-professional-bank-dashboard">
-  <link rel="stylesheet" href="/bank-controller/metric-buttons.css?v=1071-metric-buttons">
-  <link rel="stylesheet" href="/bank-controller/dashboard-polish.css?v=1075-polish">
+  <link rel="stylesheet" href="/bank-controller/metric-buttons.css?v=1101-pages">
+  <link rel="stylesheet" href="/bank-controller/dashboard-polish.css?v=1101-pages">
   <link rel="stylesheet" href="/theme-global.css?v=917-unified">
   <script src="/theme-manager.js?v=917-unified"></script>
   <link rel="stylesheet" href="/password-visibility.css?v=917-unified">
@@ -49,7 +49,6 @@
     </section>
 
     <nav class="bank-jumpbar" id="bankJumpbar" aria-label="Dashboard sections">
-      <a href="#secSnapshot">Snapshot</a>
       <a href="#secAccounts">Accounts</a>
       <a href="#secDebt">Debt &amp; Profit</a>
       <a href="#secVat">VAT &amp; TRA</a>
@@ -202,6 +201,10 @@
         </div>
       </section>
     </section>
+    <section class="dashboard-section" id="secCustomerDebt" aria-labelledby="customerDebtTitle">
+      <div class="dashboard-section-head"><div><p class="section-kicker">CUSTOMER DEBT</p><h2 id="customerDebtTitle">Invoices owing &amp; settled</h2></div></div>
+      <div class="panel" id="customerDebtBody"></div>
+    </section>
   </main>
 
   <dialog id="accountDialog">
@@ -254,20 +257,14 @@
     </form>
   </dialog>
 
-  <dialog id="customerDebtDialog" class="wide-dialog">
-    <div class="dialog-card compact">
-      <div class="dialog-head"><div><p class="eyebrow">Customer Debt</p><h2>Invoices owing &amp; settled</h2></div><button class="icon-close" id="closeCustomerDebtDialog" type="button">×</button></div>
-      <div id="customerDebtBody"></div>
-    </div>
-  </dialog>
 
   <script src="/admin-access.js?v=20261203-back-session"></script>
-  <script src="/bank-controller/app.js?v=1076-auto-finance"></script>
-  <script src="/bank-controller/metric-buttons.js?v=1071-metric-buttons"></script>
+  <script src="/bank-controller/app.js?v=1101-pages"></script>
+  <script src="/bank-controller/metric-buttons.js?v=1101-pages"></script>
   <script src="/bank-controller/vat-sync.js?v=1-paid-invoice-vat"></script>
   <script src="/bank-controller/vat-ledger-ui.js?v=20"></script>
   <script src="/bank-controller/finance-review.js?v=23"></script>
 <script src="./company-debt-profit.js?v=920-debt-profit"></script>
-<script src="/bank-controller/dashboard-nav.js?v=1075-polish"></script>
+<script src="/bank-controller/dashboard-nav.js?v=1101-pages"></script>
 </body>
 </html>

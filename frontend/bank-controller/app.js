@@ -106,10 +106,8 @@
   }
 
   async function openCustomerDebtDrilldown() {
-    const dialog = document.getElementById("customerDebtDialog");
     const body = document.getElementById("customerDebtBody");
     body.innerHTML = '<p class="muted">Loading…</p>';
-    dialog.showModal();
     try {
       const result = await api("/bank-manager?action=customer-debt");
       const receiptBadge = (receipts) => receipts.length
@@ -143,13 +141,6 @@
   }
 
   window.belmOpenCustomerDebt = openCustomerDebtDrilldown;
-  document.getElementById("companyMetrics")?.addEventListener("click", (event) => {
-    const card = event.target.closest("[data-metric-click]");
-    if (card && card.dataset.metricClick === "Customer Debt") openCustomerDebtDrilldown();
-  });
-  document.getElementById("closeCustomerDebtDialog")?.addEventListener("click", () =>
-    document.getElementById("customerDebtDialog").close());
-
 
   function populateAccountSelect() {
     const select = document.getElementById("accountSelect");

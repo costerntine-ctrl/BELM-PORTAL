@@ -1,5 +1,11 @@
 # BELM Portal — Change Log
 
+## Bank Controller cards open their own full page (V1101) — 28 Dec 2026
+
+- The Bank Controller dashboard shows only the Financial Snapshot. Accounts, Debt & Profit, VAT & TRA, Review, Withdrawals, Customer Debt and Bank Audit are each a full page of their own with their own link, opened from a card or from the bar on top. "← Bank Dashboard" and the browser / phone Back button return to the dashboard.
+- Fixed: "Provisional Operating Loss / Margin" and "Cost of Goods" cards did nothing when pressed.
+- Links such as /bank-controller/?view=vat open the right page. With a single bank account it is selected automatically.
+
 ## Spare prices hidden from the Technician (V1100) — 28 Dec 2026
 
 - Spare Parts Request Reports: the four TZS boxes and the cost columns are gone for Technicians, on screen and in the CSV / PDF. Requested, issued and bought items, quantities and status still show.
